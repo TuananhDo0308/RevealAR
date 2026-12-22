@@ -55,9 +55,11 @@ function loadScriptOnce(src: string): Promise<void> {
         return;
       }
       existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(new Error(`Failed ${src}`)), {
-        once: true,
-      });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error(`Failed ${src}`)),
+        { once: true }
+      );
       return;
     }
 
@@ -104,6 +106,7 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
   const [activeTargetIndex, setActiveTargetIndex] = useState<number | null>(null);
   const [modalTarget, setModalTarget] = useState<Target | null>(null);
 
@@ -128,6 +131,35 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
     let cancelled = false;
     const container = containerRef.current;
     if (!container || !campaign.mindFileUrl) return;
+
+    // Ensure document background never occludes MindAR's camera <video>
+    const prevHtmlBg = document.documentElement.style.background;
+    const prevBodyBg = document.body.style.background;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.background = "transparent";
+    document.body.style.background = "transparent";
+    document.body.style.overflow = "hidden";
+
+    // Keep MindAR's injected <video> visible above body & below WebGL canvas
+    const styleVideo = (video: HTMLVideoElement) => {
+      video.setAttribute("playsinline", "");
+      video.setAttribute("webkit-playsinline", "");
+      video.muted = true;
+      video.autoplay = true;
+      video.style.position = "fixed";
+      video.style.inset = "0";
+      video.style.width = "100vw";
+      video.style.height = "100dvh";
+      video.style.objectFit = "cover";
+      video.style.zIndex = "0";
+      video.style.display = "block";
+      video.style.opacity = "1";
+    };
+
+    const observer = new MutationObserver(() => {
+      document.querySelectorAll("video").forEach((v) => styleVideo(v));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
 
     logEvent("session_start");
 
@@ -160,9 +192,20 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
               const el = this.el as {
                 object3D: {
                   visible: boolean;
-                  position: { copy: (v: unknown) => void; distanceTo: (v: unknown) => number; lerp: (v: unknown, a: number) => void };
-                  quaternion: { copy: (q: unknown) => void; angleTo: (q: unknown) => number; slerp: (q: unknown, a: number) => void };
-                  scale: { copy: (v: unknown) => void; lerp: (v: unknown, a: number) => void };
+                  position: {
+                    copy: (v: unknown) => void;
+                    distanceTo: (v: unknown) => number;
+                    lerp: (v: unknown, a: number) => void;
+                  };
+                  quaternion: {
+                    copy: (q: unknown) => void;
+                    angleTo: (q: unknown) => number;
+                    slerp: (q: unknown, a: number) => void;
+                  };
+                  scale: {
+                    copy: (v: unknown) => void;
+                    lerp: (v: unknown, a: number) => void;
+                  };
                 };
               };
               const obj = el.object3D;
@@ -229,26 +272,30 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
           : `imageTargetSrc: ${campaign.mindFileUrl}; uiScanning: no; uiLoading: no; uiError: no;`;
 
         const scene = document.createElement("a-scene");
+        scene.setAttribute("embedded", "");
         scene.setAttribute("mindar-image", mindarAttr);
         scene.setAttribute("color-space", "sRGB");
         scene.setAttribute(
           "renderer",
-          "colorManagement: true, physicallyCorrectLights: true, antialias: true"
+          "alpha: true; colorManagement: true; physicallyCorrectLights: true; antialias: true"
         );
         scene.setAttribute("vr-mode-ui", "enabled: false");
         scene.setAttribute(
           "device-orientation-permission-ui",
           "enabled: false"
         );
-        scene.style.width = "100%";
-        scene.style.height = "100%";
-        scene.style.position = "absolute";
+        scene.style.width = "100vw";
+        scene.style.height = "100dvh";
+        scene.style.position = "fixed";
         scene.style.inset = "0";
+        scene.style.zIndex = "1";
+        scene.style.background = "transparent";
 
         const assets = document.createElement("a-assets");
         textureMap.forEach((dataUrl, key) => {
           const img = document.createElement("img");
           img.id = `tex-${key.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+          img.crossOrigin = "anonymous";
           img.src = dataUrl;
           assets.appendChild(img);
         });
@@ -305,18 +352,28 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
         });
 
         scene.addEventListener("arReady", () => {
-          if (!cancelled) setStatus("ready");
+          if (cancelled) return;
+          document.querySelectorAll("video").forEach((v) => styleVideo(v));
+          setStatus("ready");
         });
 
-        scene.addEventListener("arError", () => {
-          if (!cancelled) setStatus("error");
+        scene.addEventListener("arError", (ev: Event) => {
+          if (cancelled) return;
+          const detail = (ev as CustomEvent)?.detail;
+          setErrorDetail(
+            typeof detail?.error === "string" ? detail.error : null
+          );
+          setStatus("error");
         });
 
         container.innerHTML = "";
         container.appendChild(scene);
       } catch (err) {
         console.error("[ARScanner] Init error:", err);
-        if (!cancelled) setStatus("error");
+        if (!cancelled) {
+          setErrorDetail(err instanceof Error ? err.message : null);
+          setStatus("error");
+        }
       }
     }
 
@@ -324,10 +381,16 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
 
     return () => {
       cancelled = true;
+      observer.disconnect();
+      document.documentElement.style.background = prevHtmlBg;
+      document.body.style.background = prevBodyBg;
+      document.body.style.overflow = prevBodyOverflow;
+
       // Clean up active camera streams when leaving /s/[slug]
       document.querySelectorAll("video").forEach((video) => {
         const stream = video.srcObject as MediaStream | null;
         stream?.getTracks().forEach((track) => track.stop());
+        video.remove();
       });
       if (container) {
         container.innerHTML = "";
@@ -340,11 +403,22 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
     activeTargetIndex !== null ? targets[activeTargetIndex] ?? null : null;
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-black text-white">
+    <div className="revealar-scanner-root relative h-dvh w-screen overflow-hidden bg-transparent text-white">
+      <style jsx global>{`
+        .revealar-scanner-root canvas.a-canvas {
+          position: fixed !important;
+          inset: 0 !important;
+          width: 100vw !important;
+          height: 100dvh !important;
+          z-index: 1 !important;
+          background: transparent !important;
+        }
+      `}</style>
+
       {/* Full-screen WebAR Scene Container */}
       <div
         ref={containerRef}
-        className="absolute inset-0 h-full w-full"
+        className="fixed inset-0 z-1 h-dvh w-screen bg-transparent"
         onClick={() => {
           if (activeTarget) {
             setModalTarget(activeTarget);
@@ -355,7 +429,7 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
 
       {/* Loading Overlay */}
       {status === "loading" ? (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/90 px-6 text-center backdrop-blur-md">
+        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/92 px-6 text-center backdrop-blur-md">
           <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-white/10">
             <Loader2 className="size-7 animate-spin text-white" />
           </div>
@@ -367,9 +441,14 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
 
       {/* Camera Error Overlay */}
       {status === "error" ? (
-        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/95 px-6 text-center">
+        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/95 px-6 text-center">
           <ScanLine className="mb-3 size-10 text-red-400" />
           <p className="max-w-sm text-sm text-zinc-200">{t("cameraError")}</p>
+          {errorDetail ? (
+            <p className="mt-2 max-w-sm font-mono text-xs text-zinc-500">
+              {errorDetail}
+            </p>
+          ) : null}
           <Button
             className="mt-4"
             variant="secondary"
@@ -381,30 +460,45 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
         </div>
       ) : null}
 
-      {/* Bottom Floating Bar when Target Detected */}
-      {status === "ready" && activeTarget ? (
-        <div className="pointer-events-none absolute right-0 bottom-6 left-0 z-20 flex justify-center px-4">
-          <button
-            type="button"
-            onClick={() => {
-              setModalTarget(activeTarget);
-              logEvent("card_tap", activeTarget.id);
-            }}
-            className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/20 bg-zinc-950/80 px-4 py-2.5 text-sm font-medium text-white shadow-xl backdrop-blur-md transition active:scale-95"
-          >
-            <span className="size-2 rounded-full bg-emerald-400" />
-            <span className="max-w-[200px] truncate">{activeTarget.name}</span>
-            <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
-              <Info className="size-3" />
-              {t("tapDetails")}
-            </span>
-          </button>
+      {/* Top-Left Live Campaign Pill when Ready */}
+      {status === "ready" ? (
+        <div className="pointer-events-none fixed top-3 left-3 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+          <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+          <span className="max-w-[180px] truncate">{campaign.title}</span>
+        </div>
+      ) : null}
+
+      {/* Bottom Floating Bar: Target Detected OR Scanning Hint */}
+      {status === "ready" ? (
+        <div className="pointer-events-none fixed right-0 bottom-6 left-0 z-20 flex justify-center px-4">
+          {activeTarget ? (
+            <button
+              type="button"
+              onClick={() => {
+                setModalTarget(activeTarget);
+                logEvent("card_tap", activeTarget.id);
+              }}
+              className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/20 bg-zinc-950/80 px-4 py-2.5 text-sm font-medium text-white shadow-xl backdrop-blur-md transition active:scale-95"
+            >
+              <span className="size-2 rounded-full bg-emerald-400" />
+              <span className="max-w-[200px] truncate">{activeTarget.name}</span>
+              <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
+                <Info className="size-3" />
+                {t("tapDetails")}
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/50 px-4 py-2 text-xs text-white/90 backdrop-blur-md">
+              <ScanLine className="size-3.5 text-emerald-400" />
+              <span>{t("readyHint")}</span>
+            </div>
+          )}
         </div>
       ) : null}
 
       {/* Subtle Watermark (Free Plan) */}
       {campaign.settings.showWatermark ? (
-        <div className="pointer-events-none absolute top-3 right-3 z-20 rounded-full bg-black/50 px-2.5 py-1 text-[10px] font-medium text-white/75 backdrop-blur-sm">
+        <div className="pointer-events-none fixed top-3 right-3 z-20 rounded-full bg-black/50 px-2.5 py-1 text-[10px] font-medium text-white/75 backdrop-blur-sm">
           {t("poweredBy")}
         </div>
       ) : null}
