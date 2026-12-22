@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: revealar-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: revealar
+      POSTGRES_PASSWORD: revealar_dev_password
+      POSTGRES_DB: revealar
+    ports:
+      - "5433:5432"
+    volumes:
+      - revealar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U revealar -d revealar"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  revealar_pgdata:
