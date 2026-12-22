@@ -1,17 +1,20 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
-import { count, eq } from "drizzle-orm";
-import { Layers, Plus, QrCode, ScanLine } from "lucide-react";
+import { asc, count, desc, eq, inArray } from "drizzle-orm";
+import { Layers, QrCode, ScanLine } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { db, isDatabaseConfigured } from "@/db";
 import { campaigns, scanEvents, targets } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import {
+  CampaignsGrid,
+  type CampaignCardItem,
+} from "@/components/dashboard/campaigns-grid";
+import { CreateCampaignDialog } from "@/components/dashboard/create-campaign-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -25,26 +28,53 @@ async function DashboardContent() {
     getTranslations("dashboard"),
   ]);
 
-  let campaignCount = 0;
+  let campaignItems: CampaignCardItem[] = [];
   let targetCount = 0;
   let scanCount = 0;
 
   if (session?.user && isDatabaseConfigured()) {
     try {
       const userCampaigns = await db
-        .select({ id: campaigns.id })
+        .select()
         .from(campaigns)
-        .where(eq(campaigns.userId, session.user.id));
+        .where(eq(campaigns.userId, session.user.id))
+        .orderBy(desc(campaigns.updatedAt));
 
-      campaignCount = userCampaigns.length;
-
-      if (campaignCount > 0) {
-        const [{ value: tCount }] = await db
-          .select({ value: count() })
+      if (userCampaigns.length > 0) {
+        const ids = userCampaigns.map((c) => c.id);
+        const allTargets = await db
+          .select({
+            campaignId: targets.campaignId,
+            imageUrl: targets.imageUrl,
+            targetIndex: targets.targetIndex,
+          })
           .from(targets)
-          .innerJoin(campaigns, eq(targets.campaignId, campaigns.id))
-          .where(eq(campaigns.userId, session.user.id));
-        targetCount = Number(tCount ?? 0);
+          .where(inArray(targets.campaignId, ids))
+          .orderBy(asc(targets.targetIndex));
+
+        targetCount = allTargets.length;
+
+        const targetMeta = new Map<
+          string,
+          { count: number; coverImageUrl: string | null }
+        >();
+        for (const tgt of allTargets) {
+          const existing = targetMeta.get(tgt.campaignId);
+          if (!existing) {
+            targetMeta.set(tgt.campaignId, {
+              count: 1,
+              coverImageUrl: tgt.imageUrl,
+            });
+          } else {
+            existing.count += 1;
+          }
+        }
+
+        campaignItems = userCampaigns.map((c) => ({
+          ...c,
+          targetsCount: targetMeta.get(c.id)?.count ?? 0,
+          coverImageUrl: targetMeta.get(c.id)?.coverImageUrl ?? null,
+        }));
 
         const [{ value: sCount }] = await db
           .select({ value: count() })
@@ -54,7 +84,7 @@ async function DashboardContent() {
         scanCount = Number(sCount ?? 0);
       }
     } catch {
-      // Tables may not be pushed yet; render 0s gracefully
+      // Tables may not be pushed yet; render empty state gracefully
     }
   }
 
@@ -73,10 +103,7 @@ async function DashboardContent() {
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline">{storageMode}</Badge>
-          <Button disabled title={t("createCampaignTooltip")}>
-            <Plus className="size-4" />
-            {t("createCampaign")}
-          </Button>
+          <CreateCampaignDialog />
         </div>
       </div>
 
@@ -89,7 +116,7 @@ async function DashboardContent() {
             <Layers className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{campaignCount}</div>
+            <div className="text-2xl font-bold">{campaignItems.length}</div>
           </CardContent>
         </Card>
 
@@ -118,17 +145,7 @@ async function DashboardContent() {
         </Card>
       </div>
 
-      <Card className="border-dashed">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-muted">
-            <ScanLine className="size-6 text-muted-foreground" />
-          </div>
-          <CardTitle>{t("empty.title")}</CardTitle>
-          <CardDescription className="max-w-md">
-            {t("empty.description")}
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <CampaignsGrid initialCampaigns={campaignItems} />
     </div>
   );
 }
