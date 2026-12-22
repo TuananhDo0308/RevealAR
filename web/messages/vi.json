@@ -12,7 +12,16 @@
     "signUp": "Đăng ký",
     "signOut": "Đăng xuất",
     "getStartedFree": "Bắt đầu miễn phí",
-    "freePlan": "Gói Miễn phí"
+    "freePlan": "Gói Miễn phí",
+    "save": "Lưu thay đổi",
+    "saving": "Đang lưu...",
+    "saved": "Đã lưu",
+    "unsaved": "Chưa lưu",
+    "cancel": "Hủy",
+    "delete": "Xóa",
+    "duplicate": "Nhân bản",
+    "back": "Quay lại",
+    "loading": "Đang tải..."
   },
   "home": {
     "badge": "Nền tảng WebAR Spatial Cards",
@@ -69,7 +78,7 @@
       "settings": "Cài đặt"
     },
     "badges": {
-      "phase1": "Phase 1",
+      "phase1": "Mới",
       "phase4": "Phase 4"
     }
   },
@@ -77,7 +86,15 @@
     "title": "Chiến dịch AR",
     "description": "Quản lý các bộ ảnh AR và thẻ không gian 3D của bạn.",
     "createCampaign": "Tạo chiến dịch mới",
-    "createCampaignTooltip": "Sẽ mở ở Phase 1: Spatial Studio",
+    "openStudio": "Mở Studio",
+    "deleteConfirmTitle": "Xóa chiến dịch này?",
+    "deleteConfirmDescription": "Toàn bộ ảnh mục tiêu và thẻ AR bên trong chiến dịch sẽ bị xóa vĩnh viễn.",
+    "targetsCount": "{count} ảnh mục tiêu",
+    "status": {
+      "draft": "Bản nháp",
+      "published": "Đã xuất bản",
+      "archived": "Lưu trữ"
+    },
     "storage": {
       "vercelBlob": "Vercel Blob",
       "local": "Lưu trữ Local Dev"
@@ -89,7 +106,143 @@
     },
     "empty": {
       "title": "Chưa có chiến dịch nào",
-      "description": "Nền tảng Phase 0 (PostgreSQL + Drizzle, Better Auth, Storage, i18n) đã sẵn sàng. Bước tiếp theo ở Phase 1 sẽ kích hoạt RevealAR Spatial Studio để bạn upload ảnh và kéo thả thẻ AR 3D."
+      "description": "Tạo chiến dịch đầu tiên, chọn mẫu giao diện và kéo thả các thẻ AR 3D quanh bức ảnh của bạn ngay trong Spatial Studio."
+    },
+    "createDialog": {
+      "title": "Tạo chiến dịch AR mới",
+      "description": "Đặt tên chiến dịch và chọn mẫu giao diện khởi tạo. Bạn có thể kéo thả tùy biến tự do sau khi vào Studio.",
+      "nameLabel": "Tên chiến dịch",
+      "namePlaceholder": "VD: Triển lãm Di sản 2026 hoặc Menu Mùa Hè",
+      "descriptionLabel": "Mô tả ngắn (tùy chọn)",
+      "descriptionPlaceholder": "Ghi chú nhanh về chiến dịch này...",
+      "templateLabel": "Chọn mẫu giao diện khởi tạo",
+      "submit": "Tạo & Mở Studio",
+      "creating": "Đang tạo...",
+      "error": "Không thể tạo chiến dịch. Vui lòng thử lại."
+    }
+  },
+  "templates": {
+    "visionos": {
+      "name": "VisionOS Glass",
+      "description": "Kính mờ tối hiện đại, hợp showroom, triển lãm công nghệ."
+    },
+    "heritage": {
+      "name": "Di sản & Bảo tàng",
+      "description": "Giấy dó kem ấm & viền vàng cổ điển, hợp bảo tàng, du lịch."
+    },
+    "minimal": {
+      "name": "Tối giản sáng",
+      "description": "Nền trắng tương phản cao, hợp menu, brochure, tài liệu."
+    },
+    "product": {
+      "name": "Sản phẩm & Bán lẻ",
+      "description": "Có nhãn giá nổi bật và nút mua hàng, hợp bao bì & F&B."
+    }
+  },
+  "studio": {
+    "backToDashboard": "Dashboard",
+    "undo": "Hoàn tác (Ctrl+Z)",
+    "redo": "Làm lại (Ctrl+Shift+Z)",
+    "toggleGrid": "Lưới & Bắt dính",
+    "preview3d": "Xem nghiêng 3D",
+    "preview2d": "Chỉnh sửa 2D",
+    "zoomOut": "Thu nhỏ",
+    "zoomIn": "Phóng to",
+    "resetZoom": "Đặt lại tỷ lệ",
+    "exportJson": "Xuất JSON",
+    "saveError": "Không thể lưu thay đổi. Vui lòng thử lại.",
+    "uploadError": "Upload ảnh thất bại. Chỉ hỗ trợ PNG/JPEG/WebP tối đa 10MB.",
+    "uploading": "Đang tải ảnh lên...",
+    "tabs": {
+      "layers": "Lớp & Ảnh",
+      "blocks": "Thêm thẻ",
+      "templates": "Mẫu"
+    },
+    "targets": {
+      "heading": "Ảnh mục tiêu ({count})",
+      "addTarget": "Thêm ảnh",
+      "replaceImage": "Đổi ảnh mục tiêu",
+      "targetName": "Tên ảnh mục tiêu",
+      "deleteTarget": "Xóa ảnh này"
+    },
+    "layers": {
+      "heading": "Các thẻ AR ({count})",
+      "empty": "Chưa có thẻ nào. Chuyển sang tab \"Thêm thẻ\" để tạo thẻ đầu tiên."
+    },
+    "blocks": {
+      "heading": "Thêm thẻ vào không gian AR",
+      "hint": "Bấm để thêm thẻ mới quanh ảnh, sau đó kéo thả trực tiếp trên khung thiết kế.",
+      "types": {
+        "title": {
+          "name": "Thẻ Tiêu đề",
+          "description": "Thanh tiêu đề & phụ đề phía trên hoặc dưới ảnh."
+        },
+        "info": {
+          "name": "Thẻ Thông tin",
+          "description": "Mô tả và danh sách các điểm nổi bật."
+        },
+        "cta": {
+          "name": "Thẻ Hành động (CTA)",
+          "description": "Thông tin kèm nút mở Google Maps, Web, Zalo, Gọi điện."
+        },
+        "badge": {
+          "name": "Nhãn / Giá nổi bật",
+          "description": "Badge nhỏ gọn hiển thị giá, khuyến mãi hoặc tag."
+        },
+        "image": {
+          "name": "Thẻ Ảnh / Logo",
+          "description": "Hiển thị logo thương hiệu hoặc ảnh phụ."
+        }
+      }
+    },
+    "templatesPanel": {
+      "heading": "Chủ đề & Bố cục mẫu",
+      "switchTheme": "Đổi giao diện",
+      "applyLayout": "Áp lại bố cục mẫu",
+      "applyLayoutHint": "Thay các thẻ hiện tại bằng bố cục chuẩn của mẫu này.",
+      "accentColor": "Màu chủ đạo chiến dịch"
+    },
+    "canvas": {
+      "targetLabel": "Ảnh mục tiêu (Tâm 0, 0)",
+      "tiltHint": "Di chuột quanh khung để xem hiệu ứng nổi 3D (trục Z & góc xoay Y)",
+      "dragHint": "Kéo thẻ để đổi vị trí • Kéo góc phải dưới để chỉnh kích thước"
+    },
+    "inspector": {
+      "campaignTitle": "Cài đặt chiến dịch",
+      "campaignName": "Tên chiến dịch",
+      "campaignSlug": "Đường dẫn công khai (Slug)",
+      "antiJitter": "Khử rung 2 tầng (60 FPS)",
+      "antiJitterHint": "Khóa rung bàn tay khi quét AR trên điện thoại.",
+      "blockSettings": "Chỉnh sửa thẻ",
+      "contentTab": "Nội dung",
+      "spatialTab": "Không gian 3D",
+      "blockLabel": "Tên lớp (Layer)",
+      "visible": "Hiển thị thẻ",
+      "title": "Tiêu đề",
+      "subtitle": "Phụ đề",
+      "body": "Nội dung mô tả",
+      "bullets": "Danh sách điểm nổi bật (mỗi dòng 1 ý)",
+      "badgeText": "Nội dung nhãn (Badge)",
+      "ctaLabel": "Chữ trên nút CTA",
+      "ctaType": "Loại hành động",
+      "ctaTypes": {
+        "url": "Mở liên kết (Website)",
+        "maps": "Chỉ đường (Google Maps)",
+        "phone": "Gọi điện thoại",
+        "zalo": "Nhắn tin Zalo"
+      },
+      "ctaUrl": "Đường dẫn / Số điện thoại",
+      "imageUrl": "Ảnh hiển thị",
+      "uploadBlockImage": "Tải ảnh cho thẻ",
+      "posX": "Vị trí ngang (X)",
+      "posY": "Vị trí dọc (Y)",
+      "posZ": "Độ nổi gần camera (Z)",
+      "width": "Chiều rộng (W)",
+      "height": "Chiều cao (H)",
+      "rotationY": "Góc nghiêng 3D (Rotation Y)",
+      "borderRadius": "Bo góc (px)",
+      "opacity": "Độ đục nền",
+      "blockAccent": "Màu nhấn riêng của thẻ"
     }
   }
 }
