@@ -44,6 +44,7 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { InspectorPanel } from "./inspector-panel";
 import { SpatialCanvas } from "./spatial-canvas";
+import { PublishDialog } from "@/features/ar/publish-dialog";
 import {
   createBlockByType,
   generateBlockId,
@@ -371,7 +372,7 @@ export function StudioWorkspace({
     );
   }
 
-  async function handleSaveAll() {
+  async function handleSaveAll(): Promise<boolean> {
     setErrorBanner(null);
     setSaving(true);
     try {
@@ -387,7 +388,7 @@ export function StudioWorkspace({
 
       if (!campaignRes.ok) {
         setErrorBanner(t("saveError"));
-        return;
+        return false;
       }
 
       if (activeTarget) {
@@ -407,13 +408,15 @@ export function StudioWorkspace({
 
         if (!targetRes.ok) {
           setErrorBanner(t("saveError"));
-          return;
+          return false;
         }
       }
 
       setDirty(false);
+      return true;
     } catch {
       setErrorBanner(t("saveError"));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -532,13 +535,18 @@ export function StudioWorkspace({
           </Button>
         </div>
 
-        {/* Right Save & Export */}
+        {/* Right Save, Export & Publish */}
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" onClick={handleExportJson}>
             <Download className="size-3.5" />
-            <span className="hidden sm:inline">{t("exportJson")}</span>
+            <span className="hidden lg:inline">{t("exportJson")}</span>
           </Button>
-          <Button size="sm" disabled={saving || !dirty} onClick={handleSaveAll}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={saving || !dirty}
+            onClick={handleSaveAll}
+          >
             {saving ? (
               <Loader2 className="size-3.5 animate-spin" />
             ) : (
@@ -546,6 +554,12 @@ export function StudioWorkspace({
             )}
             {tCommon("save")}
           </Button>
+          <PublishDialog
+            campaign={campaign}
+            targets={targets}
+            onSaveBeforePublish={handleSaveAll}
+            onPublished={(updated) => setCampaign(updated)}
+          />
         </div>
       </header>
 

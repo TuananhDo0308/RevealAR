@@ -244,5 +244,48 @@
       "opacity": "Độ đục nền",
       "blockAccent": "Màu nhấn riêng của thẻ"
     }
+  },
+  "publish": {
+    "button": "Xuất bản",
+    "republishButton": "Cập nhật xuất bản",
+    "dialogTitle": "Xuất bản & Chia sẻ WebAR",
+    "dialogDescription": "Hệ thống sẽ biên dịch ảnh mục tiêu thành tệp nhận diện (.mind) ngay trên trình duyệt để khách hàng quét trực tiếp bằng camera.",
+    "compileReady": "Sẵn sàng biên dịch {count} ảnh mục tiêu thành tệp nhận diện AR.",
+    "startPublish": "Biên dịch & Xuất bản ngay",
+    "compiling": "Đang biên dịch ảnh mục tiêu ({progress}%)...",
+    "uploadingMind": "Đang tải tệp .mind lên lưu trữ...",
+    "savingPublish": "Đang kích hoạt liên kết công khai...",
+    "publishedSuccess": "Đã xuất bản thành công!",
+    "error": "Không thể xuất bản chiến dịch. Vui lòng thử lại.",
+    "scannerLink": "Link mở Camera WebAR",
+    "galleryLink": "Link Desktop Gallery (để test quét)",
+    "copyLink": "Sao chép",
+    "copied": "Đã sao chép",
+    "downloadQr": "Tải mã QR (PNG)",
+    "openScanner": "Mở Camera WebAR",
+    "openGallery": "Mở Gallery",
+    "httpsHint": "Lưu ý: Mở trên máy tính (localhost) bật camera được ngay. Để quét bằng điện thoại, hãy deploy lên Vercel hoặc dùng HTTPS tunnel."
+  },
+  "scanner": {
+    "loadingTitle": "Đang khởi động Camera WebAR...",
+    "loadingSubtitle": "Vui lòng cho phép trình duyệt truy cập camera",
+    "readyHint": "Hướng camera vào ảnh mục tiêu để hiển thị thẻ AR 3D",
+    "notFoundTitle": "Chiến dịch chưa được xuất bản",
+    "notFoundDescription": "Liên kết WebAR này chưa tồn tại hoặc vẫn đang ở trạng thái bản nháp.",
+    "backHome": "Về trang chủ",
+    "tapDetails": "Chi tiết",
+    "closeModal": "Đóng",
+    "poweredBy": "Tạo bởi RevealAR",
+    "cameraError": "Không thể mở camera. Hãy kiểm tra quyền truy cập camera và kết nối HTTPS.",
+    "retry": "Thử lại"
+  },
+  "gallery": {
+    "scanQrTitle": "Quét bằng điện thoại",
+    "scanQrHint": "Mở camera điện thoại quét mã QR, sau đó hướng vào bức ảnh trên màn hình này.",
+    "openScannerHere": "Mở Camera tại đây",
+    "slideCounter": "{current} / {total}",
+    "keyboardHint": "Dùng phím ← →, cuộn chuột hoặc vuốt để chuyển ảnh",
+    "emptyTitle": "Chiến dịch chưa có ảnh mục tiêu",
+    "emptyDescription": "Hãy thêm ảnh mục tiêu và xuất bản trong RevealAR Studio."
   }
 }

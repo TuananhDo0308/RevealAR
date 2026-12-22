@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Layers, Loader2, ScanLine, Trash2 } from "lucide-react";
+import { Camera, Image as ImageIcon, Layers, Loader2, ScanLine, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Campaign } from "@/db/schema";
 import {
@@ -115,7 +115,7 @@ export function CampaignsGrid({ initialCampaigns }: CampaignsGridProps) {
             </div>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-between gap-2 border-t pt-3">
+          <CardFooter className="flex items-center justify-between gap-1.5 border-t pt-3">
             <Button
               size="sm"
               className="flex-1"
@@ -123,6 +123,27 @@ export function CampaignsGrid({ initialCampaigns }: CampaignsGridProps) {
             >
               {t("openStudio")}
             </Button>
+
+            {campaign.status === "published" ? (
+              <>
+                <Button
+                  size="icon-sm"
+                  variant="outline"
+                  title={`/s/${campaign.slug}`}
+                  render={<Link href={`/s/${campaign.slug}`} target="_blank" />}
+                >
+                  <Camera className="size-4" />
+                </Button>
+                <Button
+                  size="icon-sm"
+                  variant="outline"
+                  title={`/g/${campaign.slug}`}
+                  render={<Link href={`/g/${campaign.slug}`} target="_blank" />}
+                >
+                  <ImageIcon className="size-4" />
+                </Button>
+              </>
+            ) : null}
 
             <AlertDialog>
               <AlertDialogTrigger
