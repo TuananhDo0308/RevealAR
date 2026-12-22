@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { headers } from "next/headers";
 import { count, eq } from "drizzle-orm";
 import { Layers, Plus, QrCode, ScanLine } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { db, isDatabaseConfigured } from "@/db";
 import { campaigns, scanEvents, targets } from "@/db/schema";
 import { auth } from "@/lib/auth";
@@ -17,9 +18,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function DashboardContent() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const [session, t] = await Promise.all([
+    auth.api.getSession({
+      headers: await headers(),
+    }),
+    getTranslations("dashboard"),
+  ]);
 
   let campaignCount = 0;
   let targetCount = 0;
@@ -55,23 +59,23 @@ async function DashboardContent() {
   }
 
   const storageMode = process.env.BLOB_READ_WRITE_TOKEN
-    ? "Vercel Blob"
-    : "Local Dev Storage";
+    ? t("storage.vercelBlob")
+    : t("storage.local");
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Campaigns</h1>
-          <p className="text-sm text-muted-foreground">
-            Quản lý các bộ ảnh AR và thẻ không gian 3D của bạn.
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {t("title")}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="outline">{storageMode}</Badge>
-          <Button disabled title="Sẽ mở ở Phase 1: Spatial Studio">
+          <Button disabled title={t("createCampaignTooltip")}>
             <Plus className="size-4" />
-            Tạo Campaign mới
+            {t("createCampaign")}
           </Button>
         </div>
       </div>
@@ -80,7 +84,7 @@ async function DashboardContent() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Tổng Campaigns
+              {t("stats.totalCampaigns")}
             </CardTitle>
             <Layers className="size-4 text-muted-foreground" />
           </CardHeader>
@@ -92,7 +96,7 @@ async function DashboardContent() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Ảnh mục tiêu (Targets)
+              {t("stats.totalTargets")}
             </CardTitle>
             <QrCode className="size-4 text-muted-foreground" />
           </CardHeader>
@@ -104,7 +108,7 @@ async function DashboardContent() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Lượt quét AR
+              {t("stats.totalScans")}
             </CardTitle>
             <ScanLine className="size-4 text-muted-foreground" />
           </CardHeader>
@@ -119,12 +123,9 @@ async function DashboardContent() {
           <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-muted">
             <ScanLine className="size-6 text-muted-foreground" />
           </div>
-          <CardTitle>Chưa có Campaign nào</CardTitle>
+          <CardTitle>{t("empty.title")}</CardTitle>
           <CardDescription className="max-w-md">
-            Nền tảng Phase 0 (Neon Postgres + Drizzle, Better Auth, Vercel Blob)
-            đã sẵn sàng. Bước tiếp theo ở <strong>Phase 1</strong> sẽ kích hoạt{" "}
-            <strong>RevealAR Spatial Studio</strong> để bạn upload ảnh và kéo
-            thả thẻ AR 3D.
+            {t("empty.description")}
           </CardDescription>
         </CardHeader>
       </Card>

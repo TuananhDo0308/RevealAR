@@ -12,6 +12,7 @@ import {
   Settings,
   Sparkles,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { signOut } from "@/lib/auth-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -46,45 +47,49 @@ interface AppSidebarProps {
   };
 }
 
-const NAV_ITEMS = [
-  {
-    title: "Campaigns",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-    badge: null,
-  },
-  {
-    title: "Spatial Studio",
-    href: "/dashboard#studio",
-    icon: Layers,
-    badge: "Phase 1",
-  },
-  {
-    title: "Analytics",
-    href: "/dashboard#analytics",
-    icon: BarChart3,
-    badge: "Phase 4",
-  },
-  {
-    title: "Settings",
-    href: "/dashboard#settings",
-    icon: Settings,
-    badge: null,
-  },
-];
-
 function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "U";
+  return (
+    name
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "U"
+  );
 }
 
 export function AppSidebar({ user }: AppSidebarProps) {
+  const tCommon = useTranslations("common");
+  const tSidebar = useTranslations("sidebar");
   const pathname = usePathname();
   const router = useRouter();
+
+  const navItems = [
+    {
+      title: tSidebar("nav.campaigns"),
+      href: "/dashboard",
+      icon: LayoutDashboard,
+      badge: null,
+    },
+    {
+      title: tSidebar("nav.studio"),
+      href: "/dashboard#studio",
+      icon: Layers,
+      badge: tSidebar("badges.phase1"),
+    },
+    {
+      title: tSidebar("nav.analytics"),
+      href: "/dashboard#analytics",
+      icon: BarChart3,
+      badge: tSidebar("badges.phase4"),
+    },
+    {
+      title: tSidebar("nav.settings"),
+      href: "/dashboard#settings",
+      icon: Settings,
+      badge: null,
+    },
+  ];
 
   async function handleSignOut() {
     await signOut();
@@ -97,17 +102,16 @@ export function AppSidebar({ user }: AppSidebarProps) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton
-              size="lg"
-              render={<Link href="/dashboard" />}
-            >
+            <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
               <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <ScanLine className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">RevealAR</span>
+                <span className="truncate font-semibold">
+                  {tCommon("brandName")}
+                </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  Spatial WebAR Studio
+                  {tCommon("brandTagline")}
                 </span>
               </div>
             </SidebarMenuButton>
@@ -117,14 +121,14 @@ export function AppSidebar({ user }: AppSidebarProps) {
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>{tSidebar("workspaceGroup")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href;
                 return (
-                  <SidebarMenuItem key={item.title}>
+                  <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={item.title}
@@ -196,12 +200,15 @@ export function AppSidebar({ user }: AppSidebarProps) {
                 <DropdownMenuSeparator />
                 <DropdownMenuItem disabled>
                   <Sparkles className="size-4" />
-                  Free Plan
+                  {tCommon("freePlan")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={handleSignOut}
+                >
                   <LogOut className="size-4" />
-                  Đăng xuất
+                  {tCommon("signOut")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { signIn } from "@/lib/auth-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function LoginPage() {
+  const t = useTranslations("auth.login");
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,14 +40,14 @@ export default function LoginPage() {
       });
 
       if (result.error) {
-        setError(result.error.message || "Email hoặc mật khẩu không đúng.");
+        setError(result.error.message || t("invalidCredentials"));
         return;
       }
 
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Không thể đăng nhập lúc này. Hãy kiểm tra kết nối DB.");
+      setError(t("genericError"));
     } finally {
       setLoading(false);
     }
@@ -54,10 +56,8 @@ export default function LoginPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Đăng nhập</CardTitle>
-        <CardDescription>
-          Nhập email và mật khẩu để vào RevealAR Studio.
-        </CardDescription>
+        <CardTitle className="text-xl">{t("title")}</CardTitle>
+        <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
@@ -68,11 +68,11 @@ export default function LoginPage() {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("emailLabel")}</Label>
             <Input
               id="email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("emailPlaceholder")}
               autoComplete="email"
               required
               value={email}
@@ -82,11 +82,11 @@ export default function LoginPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Mật khẩu</Label>
+            <Label htmlFor="password">{t("passwordLabel")}</Label>
             <Input
               id="password"
               type="password"
-              placeholder="••••••••"
+              placeholder={t("passwordPlaceholder")}
               autoComplete="current-password"
               required
               value={password}
@@ -99,15 +99,15 @@ export default function LoginPage() {
         <CardFooter className="flex flex-col gap-3 pt-2">
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? <Loader2 className="size-4 animate-spin" /> : null}
-            Đăng nhập
+            {t("submit")}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Chưa có tài khoản?{" "}
+            {t("noAccount")}{" "}
             <Link
               href="/register"
               className="font-medium text-foreground underline underline-offset-4"
             >
-              Đăng ký ngay
+              {t("registerLink")}
             </Link>
           </p>
         </CardFooter>

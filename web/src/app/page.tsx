@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Layers, QrCode, ScanLine, Sparkles } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +10,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [tCommon, tHome] = await Promise.all([
+    getTranslations("common"),
+    getTranslations("home"),
+  ]);
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <header className="border-b">
@@ -18,15 +24,15 @@ export default function HomePage() {
             <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
               <ScanLine className="size-4" />
             </span>
-            <span>RevealAR</span>
+            <span>{tCommon("brandName")}</span>
           </Link>
 
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" render={<Link href="/login" />}>
-              Đăng nhập
+              {tCommon("signIn")}
             </Button>
             <Button size="sm" render={<Link href="/register" />}>
-              Bắt đầu miễn phí
+              {tCommon("getStartedFree")}
             </Button>
           </div>
         </div>
@@ -35,22 +41,20 @@ export default function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
         <Badge variant="secondary" className="mb-4 gap-1.5">
           <Sparkles className="size-3.5" />
-          WebAR Spatial Cards SaaS
+          {tHome("badge")}
         </Badge>
 
         <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl">
-          Biến mọi bức ảnh, poster, menu thành thẻ AR không gian 3D
+          {tHome("heroTitle")}
         </h1>
 
         <p className="mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
-          Upload ảnh mục tiêu, chọn template hoặc kéo thả thẻ thông tin ngay
-          trên trình duyệt, xuất mã QR và để khách hàng quét trực tiếp không cần
-          cài app.
+          {tHome("heroDescription")}
         </p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Button size="lg" render={<Link href="/register" />}>
-            Tạo tài khoản miễn phí
+            {tHome("ctaPrimary")}
             <ArrowRight className="size-4" />
           </Button>
           <Button
@@ -58,7 +62,7 @@ export default function HomePage() {
             variant="outline"
             render={<Link href="/dashboard" />}
           >
-            Vào Dashboard
+            {tHome("ctaSecondary")}
           </Button>
         </div>
 
@@ -67,11 +71,10 @@ export default function HomePage() {
             <CardHeader>
               <Layers className="mb-2 size-5 text-primary" />
               <CardTitle className="text-base">
-                Template + Drag & Drop
+                {tHome("features.editorTitle")}
               </CardTitle>
               <CardDescription>
-                Chọn sẵn 4 mẫu thẻ đẹp chuẩn VisionOS/Heritage rồi tự do kéo thả
-                vị trí và kích thước quanh bức ảnh.
+                {tHome("features.editorDescription")}
               </CardDescription>
             </CardHeader>
           </Card>
@@ -80,11 +83,10 @@ export default function HomePage() {
             <CardHeader>
               <ScanLine className="mb-2 size-5 text-primary" />
               <CardTitle className="text-base">
-                WebAR Khử Rung 2 Tầng
+                {tHome("features.scannerTitle")}
               </CardTitle>
               <CardDescription>
-                Quét trực tiếp trên Safari & Chrome di động, thẻ bám chắc không
-                rung nhờ thuật toán chống rung 60 FPS.
+                {tHome("features.scannerDescription")}
               </CardDescription>
             </CardHeader>
           </Card>
@@ -93,11 +95,10 @@ export default function HomePage() {
             <CardHeader>
               <QrCode className="mb-2 size-5 text-primary" />
               <CardTitle className="text-base">
-                Xuất QR & Đo Lượt Quét
+                {tHome("features.analyticsTitle")}
               </CardTitle>
               <CardDescription>
-                Tự compile file nhận diện ảnh trên trình duyệt, tải QR đi in và
-                theo dõi lượt quét theo thời gian thực.
+                {tHome("features.analyticsDescription")}
               </CardDescription>
             </CardHeader>
           </Card>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { signUp } from "@/lib/auth-client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export default function RegisterPage() {
+  const t = useTranslations("auth.register");
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,7 +33,7 @@ export default function RegisterPage() {
     setError(null);
 
     if (password.length < 8) {
-      setError("Mật khẩu cần tối thiểu 8 ký tự.");
+      setError(t("passwordTooShort"));
       return;
     }
 
@@ -46,14 +48,14 @@ export default function RegisterPage() {
       });
 
       if (result.error) {
-        setError(result.error.message || "Không thể tạo tài khoản.");
+        setError(result.error.message || t("createFailed"));
         return;
       }
 
       router.push("/dashboard");
       router.refresh();
     } catch {
-      setError("Không thể đăng ký lúc này. Hãy kiểm tra kết nối DB.");
+      setError(t("genericError"));
     } finally {
       setLoading(false);
     }
@@ -62,10 +64,8 @@ export default function RegisterPage() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-xl">Tạo tài khoản</CardTitle>
-        <CardDescription>
-          Bắt đầu tạo trải nghiệm WebAR Spatial Cards miễn phí.
-        </CardDescription>
+        <CardTitle className="text-xl">{t("title")}</CardTitle>
+        <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>
         <CardContent className="space-y-4">
@@ -76,11 +76,11 @@ export default function RegisterPage() {
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor="name">Họ và tên</Label>
+            <Label htmlFor="name">{t("nameLabel")}</Label>
             <Input
               id="name"
               type="text"
-              placeholder="Nguyễn Văn A"
+              placeholder={t("namePlaceholder")}
               autoComplete="name"
               required
               value={name}
@@ -90,11 +90,11 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">{t("emailLabel")}</Label>
             <Input
               id="email"
               type="email"
-              placeholder="you@example.com"
+              placeholder={t("emailPlaceholder")}
               autoComplete="email"
               required
               value={email}
@@ -104,11 +104,11 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Mật khẩu</Label>
+            <Label htmlFor="password">{t("passwordLabel")}</Label>
             <Input
               id="password"
               type="password"
-              placeholder="Tối thiểu 8 ký tự"
+              placeholder={t("passwordPlaceholder")}
               autoComplete="new-password"
               required
               minLength={8}
@@ -122,15 +122,15 @@ export default function RegisterPage() {
         <CardFooter className="flex flex-col gap-3 pt-2">
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? <Loader2 className="size-4 animate-spin" /> : null}
-            Tạo tài khoản
+            {t("submit")}
           </Button>
           <p className="text-center text-xs text-muted-foreground">
-            Đã có tài khoản?{" "}
+            {t("hasAccount")}{" "}
             <Link
               href="/login"
               className="font-medium text-foreground underline underline-offset-4"
             >
-              Đăng nhập
+              {t("loginLink")}
             </Link>
           </p>
         </CardFooter>

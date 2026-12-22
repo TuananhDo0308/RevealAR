@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "title": "RevealAR — Studio Thẻ AR Không Gian",
+    "titleTemplate": "%s | RevealAR",
+    "description": "Biến mọi bức ảnh, poster, menu hay hiện vật thành thẻ thông tin AR 3D tương tác ngay trên trình duyệt điện thoại."
+  },
+  "common": {
+    "brandName": "RevealAR",
+    "brandTagline": "Studio Thẻ AR Không Gian",
+    "workspaceLabel": "Không gian làm việc RevealAR",
+    "signIn": "Đăng nhập",
+    "signUp": "Đăng ký",
+    "signOut": "Đăng xuất",
+    "getStartedFree": "Bắt đầu miễn phí",
+    "freePlan": "Gói Miễn phí"
+  },
+  "home": {
+    "badge": "Nền tảng WebAR Spatial Cards",
+    "heroTitle": "Biến mọi bức ảnh, poster, menu thành thẻ AR không gian 3D",
+    "heroDescription": "Upload ảnh mục tiêu, chọn template hoặc kéo thả thẻ thông tin ngay trên trình duyệt, xuất mã QR và để khách hàng quét trực tiếp không cần cài app.",
+    "ctaPrimary": "Tạo tài khoản miễn phí",
+    "ctaSecondary": "Vào Dashboard",
+    "features": {
+      "editorTitle": "Template + Kéo thả tự do",
+      "editorDescription": "Chọn sẵn 4 mẫu thẻ đẹp chuẩn VisionOS/Di sản rồi tự do kéo thả vị trí và kích thước quanh bức ảnh.",
+      "scannerTitle": "WebAR Khử rung 2 tầng",
+      "scannerDescription": "Quét trực tiếp trên Safari & Chrome di động, thẻ bám chắc không rung nhờ thuật toán chống rung 60 FPS.",
+      "analyticsTitle": "Xuất QR & Đo lượt quét",
+      "analyticsDescription": "Tự compile file nhận diện ảnh trên trình duyệt, tải QR đi in và theo dõi lượt quét theo thời gian thực."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Đăng nhập",
+      "description": "Nhập email và mật khẩu để vào RevealAR Studio.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "ban@example.com",
+      "passwordLabel": "Mật khẩu",
+      "passwordPlaceholder": "••••••••",
+      "submit": "Đăng nhập",
+      "noAccount": "Chưa có tài khoản?",
+      "registerLink": "Đăng ký ngay",
+      "invalidCredentials": "Email hoặc mật khẩu không đúng.",
+      "genericError": "Không thể đăng nhập lúc này. Hãy kiểm tra kết nối cơ sở dữ liệu."
+    },
+    "register": {
+      "title": "Tạo tài khoản",
+      "description": "Bắt đầu tạo trải nghiệm WebAR Spatial Cards miễn phí.",
+      "nameLabel": "Họ và tên",
+      "namePlaceholder": "Nguyễn Văn A",
+      "emailLabel": "Email",
+      "emailPlaceholder": "ban@example.com",
+      "passwordLabel": "Mật khẩu",
+      "passwordPlaceholder": "Tối thiểu 8 ký tự",
+      "submit": "Tạo tài khoản",
+      "hasAccount": "Đã có tài khoản?",
+      "loginLink": "Đăng nhập",
+      "passwordTooShort": "Mật khẩu cần tối thiểu 8 ký tự.",
+      "createFailed": "Không thể tạo tài khoản.",
+      "genericError": "Không thể đăng ký lúc này. Hãy kiểm tra kết nối cơ sở dữ liệu."
+    }
+  },
+  "sidebar": {
+    "workspaceGroup": "Không gian làm việc",
+    "nav": {
+      "campaigns": "Chiến dịch (Campaigns)",
+      "studio": "Spatial Studio",
+      "analytics": "Thống kê",
+      "settings": "Cài đặt"
+    },
+    "badges": {
+      "phase1": "Phase 1",
+      "phase4": "Phase 4"
+    }
+  },
+  "dashboard": {
+    "title": "Chiến dịch AR",
+    "description": "Quản lý các bộ ảnh AR và thẻ không gian 3D của bạn.",
+    "createCampaign": "Tạo chiến dịch mới",
+    "createCampaignTooltip": "Sẽ mở ở Phase 1: Spatial Studio",
+    "storage": {
+      "vercelBlob": "Vercel Blob",
+      "local": "Lưu trữ Local Dev"
+    },
+    "stats": {
+      "totalCampaigns": "Tổng chiến dịch",
+      "totalTargets": "Ảnh mục tiêu (Targets)",
+      "totalScans": "Lượt quét AR"
+    },
+    "empty": {
+      "title": "Chưa có chiến dịch nào",
+      "description": "Nền tảng Phase 0 (PostgreSQL + Drizzle, Better Auth, Storage, i18n) đã sẵn sàng. Bước tiếp theo ở Phase 1 sẽ kích hoạt RevealAR Spatial Studio để bạn upload ảnh và kéo thả thẻ AR 3D."
+    }
+  }
+}

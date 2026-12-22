@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { Separator } from "@/components/ui/separator";
@@ -16,9 +17,12 @@ async function AuthenticatedShell({
 }: {
   children: React.ReactNode;
 }) {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
+  const [session, tCommon] = await Promise.all([
+    auth.api.getSession({
+      headers: await headers(),
+    }),
+    getTranslations("common"),
+  ]);
 
   if (!session?.user) {
     redirect("/login");
@@ -32,7 +36,7 @@ async function AuthenticatedShell({
           <SidebarTrigger className="-ml-1" />
           <Separator orientation="vertical" className="mr-2 h-4" />
           <span className="text-sm font-medium text-muted-foreground">
-            RevealAR Workspace
+            {tCommon("workspaceLabel")}
           </span>
         </header>
         <main className="flex-1 p-4 md:p-6">{children}</main>
