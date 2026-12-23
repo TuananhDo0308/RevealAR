@@ -387,7 +387,7 @@
     "canvas": {
       "targetLabel": "Target Image (Origin 0, 0)",
       "tiltHint": "Move cursor to preview 3D parallax depth",
-      "dragHint": "Drag canvas to marquee-select • Hold Space or (H) to pan • Shift+Click to multi-select",
+      "dragHint": "Scroll / 2-finger swipe to pan • Pinch or ⌘+Scroll to zoom • Drag canvas to marquee-select • ⇧1 center",
       "orbitHint": "Drag to orbit 3D • Scroll to zoom • Shift+Click to multi-select • Use X/Y/Z gizmo to move or resize",
       "moveTool": "Move 3D (Translate)",
       "rotateTool": "Rotate 3D",

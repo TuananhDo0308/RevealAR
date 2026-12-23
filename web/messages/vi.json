@@ -387,7 +387,7 @@
     "canvas": {
       "targetLabel": "Ảnh nhận diện (Tâm 0, 0)",
       "tiltHint": "Di chuột quanh khung để xem chiều sâu 3D",
-      "dragHint": "Kéo nền để quét chọn nhiều • Giữ Space hoặc chọn (H) để trượt khung • Shift+Click chọn nhiều",
+      "dragHint": "Vuốt 2 ngón / cuộn để di chuyển khung • Pinch hoặc ⌘+Cuộn để zoom • Kéo nền để quét chọn • ⇧1 căn giữa",
       "orbitHint": "Kéo chuột xoay 3D • Cuộn để zoom • Shift+Click chọn nhiều • Kéo trục X/Y/Z để chỉnh vị trí hoặc kích thước",
       "moveTool": "Di chuyển 3D (Move)",
       "rotateTool": "Xoay 3D (Rotate)",

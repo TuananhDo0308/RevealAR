@@ -417,6 +417,7 @@ export function SpatialViewport3D({
           makeDefault
           enableDamping
           dampingFactor={0.08}
+          screenSpacePanning
           minDistance={1.2}
           maxDistance={12}
         />
