@@ -91,6 +91,7 @@ export function StudioWorkspace({
         canUndo={state.canUndo}
         canRedo={state.canRedo}
         canPaste={state.canPaste}
+        canUngroup={state.canUngroup}
         hasSelection={state.selectedBlockIds.length > 0}
         showGrid={showGrid}
         showLeftPanel={showLeftPanel}
@@ -107,10 +108,11 @@ export function StudioWorkspace({
             settings: { ...state.campaign.settings, studioBg: nextBg },
           })
         }
-        onAddBlock={state.addBlock}
         onCopy={state.copySelectedBlocks}
         onPaste={state.pasteBlocks}
         onDuplicate={state.duplicateSelectedBlocks}
+        onGroup={state.groupSelectedBlocks}
+        onUngroup={state.ungroupSelectedBlocks}
         onDelete={state.deleteSelectedBlocks}
         onUndo={state.undo}
         onRedo={state.redo}
@@ -171,6 +173,8 @@ export function StudioWorkspace({
                   onAddTarget={state.addTarget}
                   onDeleteTarget={state.deleteTarget}
                   onAddBlock={state.addBlock}
+                  onCreateGroup={state.groupSelectedBlocks}
+                  onReparentBlock={state.reparentBlock}
                   onSelectBlock={state.selectBlock}
                   onToggleBlockVisibility={(block) =>
                     state.updateBlock(
@@ -179,7 +183,20 @@ export function StudioWorkspace({
                       true,
                     )
                   }
-                  onDuplicateBlock={state.duplicateBlock}
+                  onToggleBlockLock={(block) =>
+                    state.updateBlock(
+                      block.id,
+                      { locked: !block.locked },
+                      true,
+                    )
+                  }
+                  onToggleBlockCollapse={(block) =>
+                    state.updateBlock(
+                      block.id,
+                      { collapsed: !block.collapsed },
+                      false,
+                    )
+                  }
                   onDeleteBlock={state.deleteBlock}
                 />
               ) : leftTab === "blocks" ? (

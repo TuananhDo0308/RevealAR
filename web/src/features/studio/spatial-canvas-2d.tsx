@@ -369,8 +369,12 @@ export function SpatialCanvas2D({
                     <Rnd
                       key={block.id}
                       scale={zoom}
-                      disableDragging={isPanMode}
-                      enableResizing={!isPanMode && selectedBlockIds.length <= 1}
+                      disableDragging={isPanMode || Boolean(block.locked)}
+                      enableResizing={
+                        !isPanMode &&
+                        !block.locked &&
+                        selectedBlockIds.length <= 1
+                      }
                       size={{ width: wPx, height: hPx }}
                       position={{ x: leftPx, y: topPx }}
                       dragGrid={showGrid ? [gridPx, gridPx] : [1, 1]}
@@ -437,10 +441,13 @@ export function SpatialCanvas2D({
                         const dy = round2(nextY - block.y);
                         if (dx === 0 && dy === 0) return;
 
-                        if (selectedBlockIds.length > 1 && selectedSet.has(block.id)) {
+                        if (
+                          selectedBlockIds.length > 1 &&
+                          selectedSet.has(block.id)
+                        ) {
                           onMoveBlocksByDelta(selectedBlockIds, dx, dy, 0, true);
                         } else {
-                          onChangeBlock(block.id, { x: nextX, y: nextY }, true);
+                          onMoveBlocksByDelta([block.id], dx, dy, 0, true);
                         }
                       }}
                       onResizeStart={() => onSelectBlock(block.id, false)}
@@ -466,9 +473,13 @@ export function SpatialCanvas2D({
                       }}
                       className={cn(
                         "spatial-rnd-block",
-                        isSelected
-                          ? "z-30 ring-[1.5px] ring-[#2f7cf6]"
-                          : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
+                        block.type === "group"
+                          ? isSelected
+                            ? "z-10 ring-[1.5px] ring-[#2f7cf6]"
+                            : "z-10 hover:ring-1 hover:ring-white/25"
+                          : isSelected
+                            ? "z-30 ring-[1.5px] ring-[#2f7cf6]"
+                            : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
                       )}
                       style={{
                         borderRadius: resolveBlockBorderRadiusCss(

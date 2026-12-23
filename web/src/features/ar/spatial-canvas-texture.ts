@@ -161,6 +161,11 @@ export async function renderBlockToCanvas(
 
   ctx.clearRect(0, 0, width, height);
 
+  // Group is a logical container (no opaque AR card texture)
+  if (block.type === "group") {
+    return null;
+  }
+
   // 1. Freeform Text
   if (block.type === "text") {
     const fontWeightMap = {

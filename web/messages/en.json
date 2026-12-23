@@ -246,7 +246,13 @@
     "copySelected": "Copy (⌘C)",
     "pasteSelected": "Paste (⌘V)",
     "duplicateSelected": "Duplicate (⌘D)",
+    "groupSelected": "Group (⌘G)",
+    "ungroupSelected": "Ungroup (⇧⌘G)",
     "deleteSelected": "Delete (⌫)",
+    "createGroup": "New Group",
+    "dropToRoot": "Drop here to move to root",
+    "lockLayer": "Lock layer",
+    "unlockLayer": "Unlock layer",
     "undo": "Undo (⌘Z)",
     "redo": "Redo (⇧⌘Z)",
     "toggleGrid": "Grid & Snap (G)",
@@ -288,6 +294,10 @@
         "presets": "Presets"
       },
       "types": {
+        "group": {
+          "name": "Group",
+          "description": "Group multiple layers together to move and manage them as one."
+        },
         "text": {
           "name": "Text",
           "description": "Freeform typography layer with custom size, weight, alignment, and color."

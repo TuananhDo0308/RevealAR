@@ -233,35 +233,38 @@ function SpatialBlockMesh3D({
             <meshBasicMaterial
               color="#2f7cf6"
               transparent
-              opacity={0.9}
+              opacity={block.type === "group" ? 0.14 : 0.9}
+              wireframe={block.type === "group"}
               side={THREE.DoubleSide}
             />
           </mesh>
         ) : null}
 
-        <mesh
-          onClick={(e) => {
-            if (previewOnly) return;
-            e.stopPropagation();
-            const additive =
-              e.nativeEvent.shiftKey ||
-              e.nativeEvent.metaKey ||
-              e.nativeEvent.ctrlKey;
-            onSelect(additive);
-          }}
-        >
-          <planeGeometry args={[worldW, worldH]} />
-          <meshBasicMaterial
-            map={texture}
-            transparent
-            opacity={block.style.opacity ?? 0.96}
-            toneMapped={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
+        {block.type !== "group" ? (
+          <mesh
+            onClick={(e) => {
+              if (previewOnly || block.locked) return;
+              e.stopPropagation();
+              const additive =
+                e.nativeEvent.shiftKey ||
+                e.nativeEvent.metaKey ||
+                e.nativeEvent.ctrlKey;
+              onSelect(additive);
+            }}
+          >
+            <planeGeometry args={[worldW, worldH]} />
+            <meshBasicMaterial
+              map={texture}
+              transparent
+              opacity={block.style.opacity ?? 0.96}
+              toneMapped={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        ) : null}
       </group>
 
-      {isPrimarySelected && !previewOnly && groupObj ? (
+      {isPrimarySelected && !previewOnly && !block.locked && groupObj ? (
         <TransformControls
           object={groupObj}
           mode={transformMode}
@@ -277,17 +280,13 @@ function SpatialBlockMesh3D({
               const nextZ = round2(
                 Math.max(0, (groupObj.position.z - 0.06) / TARGET_WORLD_WIDTH),
               );
+              const dx = round2(nextX - block.x);
+              const dy = round2(nextY - block.y);
+              const dz = round2(nextZ - block.z);
               if (selectedBlockIds.length > 1) {
-                const dx = round2(nextX - block.x);
-                const dy = round2(nextY - block.y);
-                const dz = round2(nextZ - block.z);
                 onMoveBlocksByDelta(selectedBlockIds, dx, dy, dz, true);
               } else {
-                onChangeBlock(
-                  block.id,
-                  { x: nextX, y: nextY, z: nextZ },
-                  true,
-                );
+                onMoveBlocksByDelta([block.id], dx, dy, dz, true);
               }
             } else if (transformMode === "rotate") {
               const deg = Math.round((groupObj.rotation.y * 180) / Math.PI);
