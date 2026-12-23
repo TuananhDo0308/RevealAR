@@ -25,6 +25,7 @@ import {
   resolveBlockBorderRadiusCss,
   SpatialCardView,
 } from "./spatial-card-view";
+import { collectDescendantIds } from "./utils/hierarchy";
 
 function isLightHex(hex: string): boolean {
   const clean = hex.replace(/^#/, "");
@@ -109,6 +110,12 @@ export function SpatialCanvas2D({
   const [dragOver, setDragOver] = useState(false);
   const [spacePressed, setSpacePressed] = useState(false);
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
+  const [liveDrag, setLiveDrag] = useState<{
+    draggedId: string;
+    followerIds: Set<string>;
+    dxPx: number;
+    dyPx: number;
+  } | null>(null);
 
   const isPanMode = tool === "hand" || spacePressed;
   const selectedSet = new Set(selectedBlockIds);
@@ -419,12 +426,22 @@ export function SpatialCanvas2D({
                 .map((block) => {
                   const wPx = Math.round(block.width * targetWidthPx);
                   const hPx = Math.round(block.height * targetWidthPx);
-                  const leftPx = Math.round(
+                  const baseLeftPx = Math.round(
                     targetWidthPx / 2 + block.x * targetWidthPx - wPx / 2,
                   );
-                  const topPx = Math.round(
+                  const baseTopPx = Math.round(
                     targetHeightPx / 2 - block.y * targetWidthPx - hPx / 2,
                   );
+                  const isFollower =
+                    liveDrag !== null &&
+                    liveDrag.draggedId !== block.id &&
+                    liveDrag.followerIds.has(block.id);
+                  const leftPx = isFollower
+                    ? baseLeftPx + liveDrag.dxPx
+                    : baseLeftPx;
+                  const topPx = isFollower
+                    ? baseTopPx + liveDrag.dyPx
+                    : baseTopPx;
                   const isSelected = selectedSet.has(block.id);
 
                   return (
@@ -486,11 +503,34 @@ export function SpatialCanvas2D({
                           : undefined
                       }
                       onDragStart={() => {
+                        const activeRoots =
+                          selectedBlockIds.length > 1 &&
+                          selectedSet.has(block.id)
+                            ? selectedBlockIds
+                            : [block.id];
                         if (!selectedSet.has(block.id)) {
                           onSelectBlock(block.id, false);
                         }
+                        const followers = collectDescendantIds(
+                          blocks,
+                          activeRoots,
+                        );
+                        setLiveDrag({
+                          draggedId: block.id,
+                          followerIds: followers,
+                          dxPx: 0,
+                          dyPx: 0,
+                        });
+                      }}
+                      onDrag={(_e, d) => {
+                        const dxPx = d.x - baseLeftPx;
+                        const dyPx = d.y - baseTopPx;
+                        setLiveDrag((prev) =>
+                          prev ? { ...prev, dxPx, dyPx } : null,
+                        );
                       }}
                       onDragStop={(_e, d) => {
+                        setLiveDrag(null);
                         const centerX = d.x + wPx / 2;
                         const centerY = d.y + hPx / 2;
                         const nextX = round2(
@@ -507,7 +547,13 @@ export function SpatialCanvas2D({
                           selectedBlockIds.length > 1 &&
                           selectedSet.has(block.id)
                         ) {
-                          onMoveBlocksByDelta(selectedBlockIds, dx, dy, 0, true);
+                          onMoveBlocksByDelta(
+                            selectedBlockIds,
+                            dx,
+                            dy,
+                            0,
+                            true,
+                          );
                         } else {
                           onMoveBlocksByDelta([block.id], dx, dy, 0, true);
                         }

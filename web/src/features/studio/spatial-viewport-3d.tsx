@@ -21,6 +21,7 @@ import type {
   SpatialBlockType,
 } from "@/types";
 import { cn } from "@/lib/utils";
+import { collectDescendantIds } from "./utils/hierarchy";
 
 const TARGET_WORLD_WIDTH = 2.4;
 
@@ -135,6 +136,8 @@ function TargetPlane({
 
 interface SpatialBlockMesh3DProps {
   block: SpatialBlock;
+  allBlocks: SpatialBlock[];
+  groupMapRef: React.RefObject<Map<string, THREE.Group>>;
   isSelected: boolean;
   isPrimarySelected: boolean;
   selectedBlockIds: string[];
@@ -159,6 +162,8 @@ interface SpatialBlockMesh3DProps {
 
 function SpatialBlockMesh3D({
   block,
+  allBlocks,
+  groupMapRef,
   isSelected,
   isPrimarySelected,
   selectedBlockIds,
@@ -173,6 +178,20 @@ function SpatialBlockMesh3D({
   const { gl } = useThree();
   const [groupObj, setGroupObj] = useState<THREE.Group | null>(null);
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+  const dragOriginRef = useRef<{
+    rootStart: THREE.Vector3;
+    followerStarts: Map<string, THREE.Vector3>;
+  } | null>(null);
+
+  useEffect(() => {
+    const map = groupMapRef.current;
+    if (groupObj) {
+      map.set(block.id, groupObj);
+    }
+    return () => {
+      map.delete(block.id);
+    };
+  }, [block.id, groupMapRef, groupObj]);
 
   const worldW = block.width * TARGET_WORLD_WIDTH;
   const worldH = block.height * TARGET_WORLD_WIDTH;
@@ -271,9 +290,43 @@ function SpatialBlockMesh3D({
           size={0.85}
           onMouseDown={() => {
             if (orbitRef.current) orbitRef.current.enabled = false;
+            if (transformMode === "translate") {
+              const activeRoots =
+                selectedBlockIds.length > 1 ? selectedBlockIds : [block.id];
+              const followers = collectDescendantIds(allBlocks, activeRoots);
+              followers.delete(block.id);
+
+              const followerStarts = new Map<string, THREE.Vector3>();
+              for (const fid of followers) {
+                const fObj = groupMapRef.current.get(fid);
+                if (fObj) followerStarts.set(fid, fObj.position.clone());
+              }
+              dragOriginRef.current = {
+                rootStart: groupObj.position.clone(),
+                followerStarts,
+              };
+            }
+          }}
+          onObjectChange={() => {
+            const origin = dragOriginRef.current;
+            if (!origin || transformMode !== "translate") return;
+            const dx = groupObj.position.x - origin.rootStart.x;
+            const dy = groupObj.position.y - origin.rootStart.y;
+            const dz = groupObj.position.z - origin.rootStart.z;
+            for (const [fid, startPos] of origin.followerStarts) {
+              const fObj = groupMapRef.current.get(fid);
+              if (fObj) {
+                fObj.position.set(
+                  startPos.x + dx,
+                  startPos.y + dy,
+                  startPos.z + dz,
+                );
+              }
+            }
           }}
           onMouseUp={() => {
             if (orbitRef.current) orbitRef.current.enabled = true;
+            dragOriginRef.current = null;
             if (transformMode === "translate") {
               const nextX = round2(groupObj.position.x / TARGET_WORLD_WIDTH);
               const nextY = round2(groupObj.position.y / TARGET_WORLD_WIDTH);
@@ -325,6 +378,7 @@ export function SpatialViewport3D({
   const t = useTranslations("studio.canvas");
   const tBlocks = useTranslations("studio.blocks");
   const orbitRef = useRef<OrbitControlsImpl | null>(null);
+  const groupMapRef = useRef<Map<string, THREE.Group>>(new Map());
   const [transformMode, setTransformMode] =
     useState<TransformMode3D>("translate");
   const [cameraResetKey, setCameraResetKey] = useState(0);
@@ -399,6 +453,8 @@ export function SpatialViewport3D({
             <SpatialBlockMesh3D
               key={block.id}
               block={block}
+              allBlocks={blocks}
+              groupMapRef={groupMapRef}
               isSelected={selectedSet.has(block.id)}
               isPrimarySelected={block.id === primaryId}
               selectedBlockIds={selectedBlockIds}
