@@ -1,53 +1,38 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
-import { Separator } from "@/components/ui/separator";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { WorkspaceSidebarProvider } from "@/components/dashboard/workspace-sidebar-context";
+import { WorkspaceTopbar } from "@/components/dashboard/workspace-topbar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 async function AuthenticatedShell({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [session, tCommon] = await Promise.all([
-    auth.api.getSession({
-      headers: await headers(),
-    }),
-    getTranslations("common"),
-  ]);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
   if (!session?.user) {
     redirect("/login");
   }
 
   return (
-    <SidebarProvider>
-      <AppSidebar user={session.user} />
-      <SidebarInset className="bg-transparent">
-        <div className="sticky top-0 z-20 px-4 pt-3 pb-1 md:px-6">
-          <header className="liquid-glass-pill flex h-12 items-center justify-between px-3.5">
-            <div className="flex items-center gap-2">
-              <SidebarTrigger className="rounded-full" />
-              <Separator orientation="vertical" className="h-4" />
-              <span className="text-xs font-medium text-muted-foreground">
-                {tCommon("workspaceLabel")}
-              </span>
-            </div>
-            <ThemeToggle />
-          </header>
-        </div>
-        <main className="flex-1 px-4 pt-4 pb-10 md:px-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+    <WorkspaceSidebarProvider>
+      <SidebarProvider>
+        <AppSidebar user={session.user} />
+        <SidebarInset className="flex h-dvh flex-col overflow-hidden bg-transparent">
+          <WorkspaceTopbar />
+          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </WorkspaceSidebarProvider>
   );
 }
 

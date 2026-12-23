@@ -33,7 +33,7 @@ export function CampaignInspector({
   const targetFileRef = useRef<HTMLInputElement>(null);
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l bg-background">
+    <aside className="flex w-80 shrink-0 flex-col bg-transparent">
       <div className="border-b px-4 py-3">
         <h2 className="text-sm font-semibold">{t("campaignTitle")}</h2>
       </div>

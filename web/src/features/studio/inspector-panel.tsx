@@ -39,7 +39,7 @@ export function InspectorPanel({
   }
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l bg-background">
+    <aside className="flex w-80 shrink-0 flex-col bg-transparent">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="truncate text-sm font-semibold">{t("blockSettings")}</h2>
         <Button

@@ -105,7 +105,7 @@ async function DashboardContent() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-7">
+    <div className="mx-auto w-full max-w-6xl space-y-7 px-4 pt-4 pb-12 md:px-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-3xl font-semibold tracking-tight">
