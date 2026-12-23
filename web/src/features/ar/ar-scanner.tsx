@@ -73,13 +73,16 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
         const textureMap = new Map<string, string>();
         for (const target of targets) {
           for (const block of target.blocks) {
-            if (!block.visible) continue;
+            if (!block.visible || block.type === "group") continue;
             const dataUrl = await renderBlockToDataUrl(
               block,
               campaign.settings.theme,
-              campaign.settings.accentColor
+              campaign.settings.accentColor,
+              campaign.settings
             );
-            textureMap.set(`${target.id}:${block.id}`, dataUrl);
+            if (dataUrl) {
+              textureMap.set(`${target.id}:${block.id}`, dataUrl);
+            }
           }
         }
 

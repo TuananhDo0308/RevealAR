@@ -114,16 +114,32 @@ export function buildEighthWallSceneElement(params: {
     );
     namedTarget.addEventListener("xrextraslost", () => onTargetLost(idx));
 
-    target.blocks
-      .filter((b) => b.visible)
+    const visibleBlocks = target.blocks.filter((b) => b.visible);
+    const blockById = new Map(visibleBlocks.map((b) => [b.id, b]));
+
+    visibleBlocks
+      .filter((b) => b.type !== "group")
       .forEach((block) => {
+        const key = `${target.id}:${block.id}`;
+        if (!textureMap.has(key)) return;
+
+        let wx = block.x;
+        const wy = block.y;
+        let wz = block.z;
+
+        const parent = block.parentId ? blockById.get(block.parentId) : undefined;
+        if (parent && parent.type === "card" && parent.rotationY !== 0) {
+          const rad = (parent.rotationY * Math.PI) / 180;
+          const dx = block.x - parent.x;
+          const dn = Math.max(0.005, block.z - parent.z);
+          wx = parent.x + dx * Math.cos(rad) + dn * Math.sin(rad);
+          wz = parent.z - dx * Math.sin(rad) + dn * Math.cos(rad);
+        }
+
         const plane = document.createElement("a-plane");
-        const texId = `tex-${`${target.id}:${block.id}`.replace(
-          /[^a-zA-Z0-9_-]/g,
-          "_"
-        )}`;
+        const texId = `tex-${key.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
         plane.setAttribute("src", `#${texId}`);
-        plane.setAttribute("position", `${block.x} ${block.y} ${block.z}`);
+        plane.setAttribute("position", `${wx} ${wy} ${wz}`);
         plane.setAttribute("rotation", `0 ${block.rotationY} 0`);
         plane.setAttribute("width", String(block.width));
         plane.setAttribute("height", String(block.height));
