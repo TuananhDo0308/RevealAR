@@ -11,6 +11,7 @@ import {
   Layers,
   Loader2,
   MoreHorizontal,
+  ScanLine,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -25,7 +26,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,23 +39,42 @@ interface CampaignCardProps {
   campaign: CampaignCardItem;
   viewMode: "grid" | "list";
   deleting: boolean;
+  nowMs: number;
   onDelete: (id: string) => void;
 }
 
-function formatUpdatedDate(dateValue: Date | string): string {
+function useRelativeUpdatedLabel(
+  dateValue: Date | string,
+  nowMs: number,
+): string {
+  const tRel = useTranslations("dashboard.relativeTime");
   const date = typeof dateValue === "string" ? new Date(dateValue) : dateValue;
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("vi-VN", {
+
+  const diffMs = Math.max(0, nowMs - date.getTime());
+  const diffMin = Math.floor(diffMs / 60_000);
+  if (diffMin < 1) return tRel("justNow");
+  if (diffMin < 60) return tRel("minutesAgo", { count: diffMin });
+
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return tRel("hoursAgo", { count: diffHours });
+
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return tRel("daysAgo", { count: diffDays });
+
+  const formatted = new Intl.DateTimeFormat("vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   }).format(date);
+  return tRel("onDate", { date: formatted });
 }
 
 export function CampaignCard({
   campaign,
   viewMode,
   deleting,
+  nowMs,
   onDelete,
 }: CampaignCardProps) {
   const t = useTranslations("dashboard");
@@ -67,7 +86,7 @@ export function CampaignCard({
   const studioHref = `/studio/${campaign.id}`;
   const scannerHref = `/s/${campaign.slug}`;
   const galleryHref = `/g/${campaign.slug}`;
-  const updatedLabel = formatUpdatedDate(campaign.updatedAt);
+  const relativeUpdated = useRelativeUpdatedLabel(campaign.updatedAt, nowMs);
 
   async function handleCopyLink() {
     const url = `${window.location.origin}${scannerHref}`;
@@ -80,43 +99,28 @@ export function CampaignCard({
     }
   }
 
-  const statusPill = (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-        isPublished
-          ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-          : "border-border bg-muted text-muted-foreground",
-      )}
-    >
-      <span
-        className={cn(
-          "size-1.5 rounded-full",
-          isPublished ? "bg-emerald-500" : "bg-muted-foreground/60",
-        )}
-      />
-      {t(`status.${campaign.status}`)}
-    </span>
-  );
-
   const actionsMenu = (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+            <button
+              type="button"
               aria-label={t("actions.more")}
               disabled={deleting}
+              className={cn(
+                "flex size-7 items-center justify-center rounded-md text-zinc-300 transition-all hover:text-white",
+                viewMode === "grid"
+                  ? "border border-white/10 bg-black/70 opacity-0 backdrop-blur-sm group-hover:opacity-100 data-[popup-open]:opacity-100"
+                  : "hover:bg-white/[0.08]",
+              )}
             />
           }
         >
           {deleting ? (
-            <Loader2 className="size-4 animate-spin" />
+            <Loader2 className="size-3.5 animate-spin" />
           ) : (
-            <MoreHorizontal className="size-4" />
+            <MoreHorizontal className="size-3.5" />
           )}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
@@ -140,7 +144,7 @@ export function CampaignCard({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleCopyLink}>
                 {copied ? (
-                  <Check className="size-4 text-emerald-600" />
+                  <Check className="size-4 text-emerald-400" />
                 ) : (
                   <Copy className="size-4" />
                 )}
@@ -183,106 +187,98 @@ export function CampaignCard({
 
   if (viewMode === "list") {
     return (
-      <div className="group flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/40">
+      <div className="group flex items-center gap-3.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-white/[0.04]">
         <Link
           href={studioHref}
-          className="relative h-12 w-20 shrink-0 overflow-hidden rounded-md border bg-zinc-950"
+          className="relative h-11 w-18 shrink-0 overflow-hidden rounded-lg border border-white/[0.07] bg-black"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={campaign.coverImageUrl || "/samples/default-target.svg"}
             alt={campaign.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2.5">
-            <Link
-              href={studioHref}
-              className="truncate text-sm font-semibold hover:underline"
-            >
-              {campaign.title}
-            </Link>
-            {statusPill}
-          </div>
-          <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-            <span className="truncate font-mono">{scannerHref}</span>
+          <Link
+            href={studioHref}
+            className="block truncate text-[13px] font-medium text-foreground hover:underline"
+          >
+            {campaign.title}
+          </Link>
+          <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
+            <span>{relativeUpdated}</span>
             <span>·</span>
-            <span className="inline-flex items-center gap-1">
-              <Layers className="size-3" />
-              {t("targetsCount", { count: campaign.targetsCount })}
-            </span>
-            {updatedLabel ? (
-              <>
-                <span className="hidden sm:inline">·</span>
-                <span className="hidden sm:inline">
-                  {t("updatedAt", { date: updatedLabel })}
-                </span>
-              </>
-            ) : null}
+            <span>{t("targetsCount", { count: campaign.targetsCount })}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Button
-            size="sm"
-            variant="outline"
-            className="hidden sm:inline-flex"
-            render={<Link href={studioHref} />}
-          >
-            {t("openStudio")}
-          </Button>
-          {actionsMenu}
-        </div>
+        <span
+          className={cn(
+            "hidden items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] sm:inline-flex",
+            isPublished
+              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+              : "border-white/[0.08] bg-white/[0.04] text-muted-foreground",
+          )}
+        >
+          <span
+            className={cn(
+              "size-1.5 rounded-full",
+              isPublished ? "bg-emerald-400" : "bg-zinc-500",
+            )}
+          />
+          {t(`status.${campaign.status}`)}
+        </span>
+
+        {actionsMenu}
       </div>
     );
   }
 
   return (
-    <div className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all duration-200 hover:border-foreground/20 hover:shadow-sm">
-      <Link
-        href={studioHref}
-        className="relative block aspect-[16/10] w-full overflow-hidden border-b bg-zinc-950"
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={campaign.coverImageUrl || "/samples/default-target.svg"}
-          alt={campaign.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-        />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-        <div className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex translate-y-1 items-center gap-1 rounded-md bg-background/95 px-2.5 py-1 text-xs font-medium text-foreground opacity-0 shadow-sm transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-          {t("openStudio")}
-          <ArrowUpRight className="size-3.5" />
-        </div>
-      </Link>
+    <div className="group flex flex-col">
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.07] bg-black transition-colors duration-200 group-hover:border-white/[0.18]">
+        <Link href={studioHref} className="block h-full w-full">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={campaign.coverImageUrl || "/samples/default-target.svg"}
+            alt={campaign.title}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </Link>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 space-y-0.5">
-            <Link
-              href={studioHref}
-              className="block truncate text-sm font-semibold tracking-tight hover:underline"
-            >
-              {campaign.title}
-            </Link>
-            <p className="truncate font-mono text-xs text-muted-foreground">
-              {scannerHref}
-            </p>
-          </div>
-          {actionsMenu}
+        {/* Bottom-left Spline-style status badge */}
+        <div
+          title={t(`status.${campaign.status}`)}
+          className={cn(
+            "pointer-events-none absolute bottom-2.5 left-2.5 flex size-6 items-center justify-center rounded-md border backdrop-blur-md",
+            isPublished
+              ? "border-emerald-500/30 bg-emerald-950/70 text-emerald-400"
+              : "border-white/10 bg-black/70 text-zinc-400",
+          )}
+        >
+          {isPublished ? (
+            <ScanLine className="size-3.5" />
+          ) : (
+            <Layers className="size-3.5" />
+          )}
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
-          {statusPill}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Layers className="size-3.5" />
-              {t("targetsCount", { count: campaign.targetsCount })}
-            </span>
-          </div>
-        </div>
+        {/* Top-right hover actions menu */}
+        <div className="absolute top-2 right-2">{actionsMenu}</div>
+      </div>
+
+      <div className="mt-2.5 px-0.5">
+        <Link
+          href={studioHref}
+          className="block truncate text-[13px] font-medium text-foreground transition-colors hover:text-white"
+        >
+          {campaign.title}
+        </Link>
+        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+          {relativeUpdated}
+        </p>
       </div>
     </div>
   );

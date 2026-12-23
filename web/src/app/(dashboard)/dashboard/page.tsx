@@ -1,31 +1,28 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { asc, count, desc, eq, inArray } from "drizzle-orm";
-import { FolderKanban, QrCode, ScanLine } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 import { db, isDatabaseConfigured } from "@/db";
 import { campaigns, scanEvents, targets } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import {
-  CampaignsGrid,
-  type CampaignCardItem,
-} from "@/components/dashboard/campaigns-grid";
-import { CreateCampaignDialog } from "@/components/dashboard/create-campaign-dialog";
+import type { CampaignCardItem } from "@/types";
+import { DashboardWorkspace } from "@/components/dashboard/dashboard-workspace";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function DashboardContent() {
-  const [session, t] = await Promise.all([
-    auth.api.getSession({
-      headers: await headers(),
-    }),
-    getTranslations("dashboard"),
-  ]);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    redirect("/login");
+  }
 
   let campaignItems: CampaignCardItem[] = [];
   let targetCount = 0;
   let scanCount = 0;
 
-  if (session?.user && isDatabaseConfigured()) {
+  if (isDatabaseConfigured()) {
     try {
       const userCampaigns = await db
         .select()
@@ -81,62 +78,13 @@ async function DashboardContent() {
     }
   }
 
-  const stats = [
-    {
-      label: t("stats.totalCampaigns"),
-      value: campaignItems.length,
-      icon: FolderKanban,
-    },
-    {
-      label: t("stats.totalTargets"),
-      value: targetCount,
-      icon: QrCode,
-    },
-    {
-      label: t("stats.totalScans"),
-      value: scanCount,
-      icon: ScanLine,
-    },
-  ];
-
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        <CreateCampaignDialog />
-      </div>
-
-      <div className="grid grid-cols-1 divide-y overflow-hidden rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        {stats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <div
-              key={stat.label}
-              className="flex items-center justify-between px-5 py-4"
-            >
-              <div className="space-y-0.5">
-                <p className="text-xs font-medium text-muted-foreground">
-                  {stat.label}
-                </p>
-                <p className="text-2xl font-semibold tracking-tight tabular-nums">
-                  {stat.value}
-                </p>
-              </div>
-              <div className="flex size-9 items-center justify-center rounded-lg border bg-muted/40 text-muted-foreground">
-                <Icon className="size-4" />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <CampaignsGrid initialCampaigns={campaignItems} />
-    </div>
+    <DashboardWorkspace
+      user={session.user}
+      initialCampaigns={campaignItems}
+      totalTargets={targetCount}
+      totalScans={scanCount}
+    />
   );
 }
 
@@ -144,20 +92,8 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Skeleton className="h-7 w-40" />
-              <Skeleton className="h-4 w-72" />
-            </div>
-            <Skeleton className="h-9 w-32" />
-          </div>
-          <Skeleton className="h-20 w-full rounded-xl" />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            <Skeleton className="h-64 rounded-xl" />
-            <Skeleton className="h-64 rounded-xl" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
+        <div className="flex h-screen w-full bg-background p-6">
+          <Skeleton className="h-full w-full rounded-xl" />
         </div>
       }
     >

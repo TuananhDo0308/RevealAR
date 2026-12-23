@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang={locale}
       className={cn(
-        "h-full antialiased font-sans",
+        "dark h-full antialiased font-sans",
         beVietnamPro.variable,
         plusJakartaHeading.variable,
         jetbrainsMono.variable,

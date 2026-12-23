@@ -71,11 +71,24 @@
   },
   "sidebar": {
     "workspaceGroup": "Không gian làm việc",
+    "projectsGroup": "Chiến dịch",
+    "newProject": "Dự án mới",
+    "search": "Tìm kiếm dự án",
+    "notifications": "Thông báo",
+    "notificationsEmpty": "Chưa có thông báo mới.",
     "nav": {
-      "campaigns": "Dự án AR",
-      "studio": "Spatial Studio",
-      "analytics": "Thống kê",
-      "settings": "Cài đặt"
+      "home": "Trang chủ",
+      "myFiles": "Dự án của tôi",
+      "templates": "Mẫu thiết kế",
+      "community": "Cộng đồng",
+      "academy": "Hướng dẫn",
+      "analytics": "Thống kê"
+    },
+    "promo": {
+      "arTitle": "Quét thử WebAR",
+      "arSubtitle": "Trải nghiệm trực tiếp trên di động.",
+      "upgradeTitle": "Nâng cấp không gian",
+      "upgradeSubtitle": "Mở khóa toàn bộ tính năng RevealAR."
     },
     "badges": {
       "phase1": "Mới",
@@ -83,20 +96,43 @@
     }
   },
   "dashboard": {
-    "title": "Dự án AR",
+    "title": "Dự án của tôi",
     "description": "Quản lý các chiến dịch nhận diện ảnh và thẻ AR không gian của bạn.",
-    "createCampaign": "Tạo dự án mới",
+    "createCampaign": "Tạo mới",
+    "newFolder": "Thư mục mới",
     "openStudio": "Mở Studio",
     "searchPlaceholder": "Tìm theo tên hoặc đường dẫn...",
     "clearFilters": "Xóa bộ lọc",
+    "tabs": {
+      "myFiles": "Dự án của tôi",
+      "published": "Đã xuất bản",
+      "templates": "Mẫu thiết kế"
+    },
     "filters": {
       "all": "Tất cả",
       "published": "Đã xuất bản",
       "draft": "Bản nháp"
     },
+    "sort": {
+      "lastModified": "Chỉnh sửa gần nhất",
+      "nameAsc": "Tên A–Z",
+      "mostTargets": "Nhiều ảnh nhất"
+    },
     "view": {
       "grid": "Dạng lưới",
       "list": "Dạng danh sách"
+    },
+    "relativeTime": {
+      "justNow": "Chỉnh sửa vừa xong",
+      "minutesAgo": "Chỉnh sửa {count} phút trước",
+      "hoursAgo": "Chỉnh sửa {count} giờ trước",
+      "daysAgo": "Chỉnh sửa {count} ngày trước",
+      "onDate": "Chỉnh sửa {date}"
+    },
+    "templatesSection": {
+      "useTemplate": "Dùng mẫu này",
+      "comingSoonTitle": "Tính năng đang phát triển",
+      "comingSoonDescription": "Khu vực này sẽ sớm ra mắt ở bản cập nhật tiếp theo của RevealAR."
     },
     "actions": {
       "openStudio": "Mở trong Studio",

@@ -23,10 +23,18 @@ import { Textarea } from "@/components/ui/textarea";
 
 interface CreateCampaignDialogProps {
   variant?: "default" | "outline";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  defaultTheme?: ThemePreset;
+  hideTrigger?: boolean;
 }
 
 export function CreateCampaignDialog({
   variant = "default",
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  defaultTheme = "visionos",
+  hideTrigger = false,
 }: CreateCampaignDialogProps) {
   const t = useTranslations("dashboard");
   const tDialog = useTranslations("dashboard.createDialog");
@@ -34,12 +42,26 @@ export function CreateCampaignDialog({
   const tRoot = useTranslations();
   const router = useRouter();
 
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [theme, setTheme] = useState<ThemePreset>("visionos");
+  const [themeOverride, setThemeOverride] = useState<ThemePreset | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const theme = themeOverride ?? defaultTheme;
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  const setOpen = (next: boolean) => {
+    if (!next) {
+      setThemeOverride(null);
+    }
+    if (isControlled) {
+      controlledOnOpenChange?.(next);
+    } else {
+      setInternalOpen(next);
+    }
+  };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -76,10 +98,12 @@ export function CreateCampaignDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant={variant} />}>
-        <Plus className="size-4" />
-        {t("createCampaign")}
-      </DialogTrigger>
+      {!hideTrigger ? (
+        <DialogTrigger render={<Button variant={variant} size="sm" />}>
+          <Plus className="size-4" />
+          {t("createCampaign")}
+        </DialogTrigger>
+      ) : null}
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{tDialog("title")}</DialogTitle>
@@ -126,7 +150,7 @@ export function CreateCampaignDialog({
                   <button
                     key={tpl.id}
                     type="button"
-                    onClick={() => setTheme(tpl.id)}
+                    onClick={() => setThemeOverride(tpl.id)}
                     className={`rounded-lg border p-2 text-left transition-all ${
                       selected
                         ? "border-primary ring-2 ring-primary/20"
