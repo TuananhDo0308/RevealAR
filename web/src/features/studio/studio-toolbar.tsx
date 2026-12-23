@@ -357,10 +357,9 @@ export function StudioToolbar({
           value={studioBg}
           onChange={onChangeStudioBg}
           swatches={STUDIO_BG_SWATCHES}
-          compact
+          iconOnly
           label={t("studioBg")}
           align="center"
-          className="h-7 border-transparent bg-transparent px-1.5 hover:bg-white/[0.08]"
         />
 
         <ToolIconButton
