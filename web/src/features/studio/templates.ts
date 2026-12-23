@@ -558,6 +558,374 @@ export function createComposableBlocksByType(
     return [card, heading, body, btn];
   }
 
+  if (type === "price") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: 0.68, y: -0.22 },
+    );
+    card.label = "Thẻ Giá / Menu";
+    card.width = 0.52;
+    card.height = 0.3;
+    const childZ = round2(card.z + 0.005);
+
+    const name: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tên gói / Sản phẩm",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x - 0.08),
+      y: round2(card.y + 0.08),
+      z: childZ,
+      width: 0.3,
+      height: 0.07,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 0.9,
+        fontSize: 12,
+        fontWeight: "medium",
+        textAlign: "left",
+        textColor: "#d4d4d8",
+      },
+      content: { text: "Phiên bản đặc biệt" },
+    };
+
+    const discount: SpatialBlock = {
+      ...createBlockByType("badge", accentColor),
+      parentId: card.id,
+      label: "Nhãn giảm giá",
+      x: round2(card.x + 0.14),
+      y: round2(card.y + 0.08),
+      z: childZ,
+      width: 0.16,
+      height: 0.08,
+      rotationY: card.rotationY,
+      content: { badgeText: "-25%" },
+    };
+
+    const priceVal: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Giá bán",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x - 0.05),
+      y: round2(card.y - 0.04),
+      z: childZ,
+      width: 0.36,
+      height: 0.11,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 22,
+        fontWeight: "bold",
+        textAlign: "left",
+        textColor: "#ffffff",
+      },
+      content: { text: "490.000đ" },
+    };
+
+    const oldPrice: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Giá gốc",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x + 0.14),
+      y: round2(card.y - 0.05),
+      z: childZ,
+      width: 0.18,
+      height: 0.07,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 0.6,
+        fontSize: 11,
+        fontWeight: "normal",
+        textAlign: "right",
+        textColor: "#a1a1aa",
+      },
+      content: { text: "650.000đ" },
+    };
+
+    return [card, name, discount, priceVal, oldPrice];
+  }
+
+  if (type === "rating") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: -0.62, y: -0.36 },
+    );
+    card.label = "Đánh giá 5★";
+    card.width = 0.48;
+    card.height = 0.2;
+    const childZ = round2(card.z + 0.005);
+
+    const stars: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Số sao",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x - 0.09),
+      y: card.y,
+      z: childZ,
+      width: 0.24,
+      height: 0.1,
+      rotationY: card.rotationY,
+      style: {
+        accentColor: "#f59e0b",
+        opacity: 1,
+        fontSize: 16,
+        fontWeight: "bold",
+        textAlign: "left",
+        textColor: "#fbbf24",
+      },
+      content: { text: "★★★★★" },
+    };
+
+    const score: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Điểm số",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x + 0.12),
+      y: round2(card.y + 0.03),
+      z: childZ,
+      width: 0.18,
+      height: 0.08,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 16,
+        fontWeight: "bold",
+        textAlign: "right",
+        textColor: "#ffffff",
+      },
+      content: { text: "4.9" },
+    };
+
+    const count: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Lượt đánh giá",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x + 0.1),
+      y: round2(card.y - 0.04),
+      z: childZ,
+      width: 0.22,
+      height: 0.06,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 0.75,
+        fontSize: 10,
+        fontWeight: "normal",
+        textAlign: "right",
+        textColor: "#a1a1aa",
+      },
+      content: { text: "2.4k đánh giá" },
+    };
+
+    return [card, stars, score, count];
+  }
+
+  if (type === "stats") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: -0.68, y: 0.28 },
+    );
+    card.label = "Thẻ Số liệu (KPI)";
+    card.width = 0.44;
+    card.height = 0.26;
+    const childZ = round2(card.z + 0.005);
+
+    const value: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Giá trị KPI",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y + 0.03),
+      z: childZ,
+      width: 0.36,
+      height: 0.12,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 28,
+        fontWeight: "bold",
+        textAlign: "center",
+        textColor: accentColor,
+      },
+      content: { text: "98%" },
+    };
+
+    const desc: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Mô tả KPI",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y - 0.06),
+      z: childZ,
+      width: 0.38,
+      height: 0.07,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 0.85,
+        fontSize: 11,
+        fontWeight: "medium",
+        textAlign: "center",
+        textColor: "#d4d4d8",
+      },
+      content: { text: "Khách hàng hài lòng" },
+    };
+
+    return [card, value, desc];
+  }
+
+  if (type === "social") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: 0.66, y: 0.34 },
+    );
+    card.label = "Liên hệ / MXH";
+    card.width = 0.58;
+    card.height = 0.17;
+    card.style.borderRadius = 999;
+    const childZ = round2(card.z + 0.005);
+
+    const handle: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tên tài khoản",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x - 0.1),
+      y: card.y,
+      z: childZ,
+      width: 0.3,
+      height: 0.09,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 13,
+        fontWeight: "semibold",
+        textAlign: "left",
+        textColor: "#ffffff",
+      },
+      content: { text: "@revealar.vn" },
+    };
+
+    const followBtn: SpatialBlock = {
+      ...createBlockByType("button", accentColor),
+      parentId: card.id,
+      label: "Nút Theo dõi",
+      x: round2(card.x + 0.16),
+      y: card.y,
+      z: childZ,
+      width: 0.2,
+      height: 0.1,
+      rotationY: card.rotationY,
+      style: { accentColor, borderRadius: 999, opacity: 1 },
+      content: {
+        ctaLabel: "Theo dõi",
+        ctaUrl: "https://instagram.com",
+        ctaType: "url",
+      },
+    };
+
+    return [card, handle, followBtn];
+  }
+
+  if (type === "audio") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: 0, y: -0.46 },
+    );
+    card.label = "Thuyết minh Audio";
+    card.width = 0.66;
+    card.height = 0.18;
+    const childZ = round2(card.z + 0.005);
+
+    const playPill: SpatialBlock = {
+      ...createBlockByType("badge", accentColor),
+      parentId: card.id,
+      label: "Nút phát Audio",
+      x: round2(card.x - 0.21),
+      y: card.y,
+      z: childZ,
+      width: 0.18,
+      height: 0.09,
+      rotationY: card.rotationY,
+      content: { badgeText: "▶ 01:24" },
+    };
+
+    const titleText: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tiêu đề Audio",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x + 0.08),
+      y: round2(card.y + 0.03),
+      z: childZ,
+      width: 0.4,
+      height: 0.07,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 13,
+        fontWeight: "semibold",
+        textAlign: "left",
+        textColor: "#ffffff",
+      },
+      content: { text: "Thuyết minh tự động" },
+    };
+
+    const subText: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Mô tả Audio",
+      parentId: card.id,
+      visible: true,
+      x: round2(card.x + 0.08),
+      y: round2(card.y - 0.03),
+      z: childZ,
+      width: 0.4,
+      height: 0.06,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 0.75,
+        fontSize: 10,
+        fontWeight: "normal",
+        textAlign: "left",
+        textColor: "#a1a1aa",
+      },
+      content: { text: "Nhấn để nghe giới thiệu" },
+    };
+
+    return [card, playPill, titleText, subText];
+  }
+
   return [createBlockByType(type, accentColor, position)];
 }
 
@@ -568,28 +936,76 @@ export function createComposableBlocksByType(
 export function detachBlockIntoChildLayers(
   block: SpatialBlock,
   accentColor: string,
+  theme: ThemePreset = "visionos",
 ): { frame: SpatialBlock; children: SpatialBlock[] } {
   const accent = block.style.accentColor || accentColor;
+  const isHeritage = theme === "heritage";
+  const isMinimal = theme === "minimal";
+  const isProduct = theme === "product";
+
+  const themeFill = isHeritage
+    ? {
+        fillType: "gradient" as const,
+        fillColor: "#fdf7e4",
+        fillGradientTo: "#f2e2b6",
+        strokeColor: "#c69749",
+        strokeWidth: 2,
+      }
+    : isMinimal
+      ? {
+          fillType: "solid" as const,
+          fillColor: "#ffffff",
+          fillOpacity: 0.97,
+          strokeColor: "#18181b",
+          strokeWidth: 1,
+        }
+      : isProduct
+        ? {
+            fillType: "gradient" as const,
+            fillColor: "#091812",
+            fillGradientTo: "#06100c",
+            strokeColor: accent,
+            strokeWidth: 1,
+          }
+        : {
+            fillType: "gradient" as const,
+            fillColor: "#18181b",
+            fillGradientTo: "#09090b",
+            strokeColor: "#ffffff",
+            strokeWidth: 1,
+          };
+
+  const primaryTextColor = isHeritage
+    ? "#2a1a0e"
+    : isMinimal
+      ? "#09090b"
+      : "#fafafa";
+  const mutedTextColor = isHeritage
+    ? "#5b4129"
+    : isMinimal
+      ? "#52525b"
+      : "#d4d4d8";
+
   const frame: SpatialBlock = {
     ...block,
     type: "card",
     collapsed: false,
     style: {
       ...block.style,
-      fillType: block.style.fillType ?? "gradient",
-      fillColor: block.style.fillColor ?? "#18181b",
-      fillGradientTo: block.style.fillGradientTo ?? "#09090b",
+      fillType: block.style.fillType ?? themeFill.fillType,
+      fillColor: block.style.fillColor ?? themeFill.fillColor,
+      fillGradientTo: block.style.fillGradientTo ?? themeFill.fillGradientTo,
       fillGradientAngle: block.style.fillGradientAngle ?? 145,
-      fillOpacity: block.style.fillOpacity ?? 0.88,
+      fillOpacity: block.style.fillOpacity ?? themeFill.fillOpacity ?? 0.9,
       strokeEnabled: block.style.strokeEnabled ?? true,
-      strokeColor: block.style.strokeColor ?? "#ffffff",
-      strokeWidth: block.style.strokeWidth ?? 1,
+      strokeColor: block.style.strokeColor ?? themeFill.strokeColor,
+      strokeWidth: block.style.strokeWidth ?? themeFill.strokeWidth,
     },
     content: {},
   };
 
   const children: SpatialBlock[] = [];
-  const childZ = round2(block.z + 0.01);
+  const childZ = round2(block.z + 0.004);
   const padW = round2(Math.max(0.2, block.width - 0.08));
   const align = block.type === "title" ? "center" : "left";
 
@@ -620,10 +1036,10 @@ export function detachBlockIntoChildLayers(
       style: {
         accentColor: accent,
         opacity: 1,
-        fontSize: block.type === "title" ? 18 : 15,
+        fontSize: block.type === "title" ? 16 : 14,
         fontWeight: "bold",
         textAlign: align,
-        textColor: "#ffffff",
+        textColor: primaryTextColor,
       },
       content: { text: block.content.title },
     });
@@ -648,10 +1064,10 @@ export function detachBlockIntoChildLayers(
       style: {
         accentColor: accent,
         opacity: 0.95,
-        fontSize: 12,
+        fontSize: 11,
         fontWeight: "normal",
         textAlign: align,
-        textColor: "#d4d4d8",
+        textColor: mutedTextColor,
         lineHeight: 1.4,
       },
       content: { text: bodyLines },
@@ -666,9 +1082,9 @@ export function detachBlockIntoChildLayers(
       visible: block.visible,
       x: block.x,
       y: round2(block.y - block.height * 0.3),
-      z: round2(childZ + 0.005),
+      z: round2(childZ + 0.002),
       width: padW,
-      height: 0.12,
+      height: 0.11,
       rotationY: block.rotationY,
       content: {
         ctaLabel: block.content.ctaLabel,
@@ -681,6 +1097,24 @@ export function detachBlockIntoChildLayers(
   return { frame, children };
 }
 
+function decomposeStarterList(
+  rawBlocks: SpatialBlock[],
+  accentColor: string,
+  theme: ThemePreset,
+): SpatialBlock[] {
+  return rawBlocks.flatMap((blk) => {
+    if (blk.type === "title" || blk.type === "info" || blk.type === "cta") {
+      const { frame, children } = detachBlockIntoChildLayers(
+        blk,
+        accentColor,
+        theme,
+      );
+      return [frame, ...children];
+    }
+    return [blk];
+  });
+}
+
 export const STUDIO_TEMPLATES: TemplateDefinition[] = [
   {
     id: "visionos",
@@ -690,7 +1124,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
     previewBg: "linear-gradient(135deg, #18181b, #09090b)",
     previewText: "#fafafa",
     previewBorder: "rgba(255,255,255,0.18)",
-    createStarterBlocks: (title) => [
+    createStarterBlocks: (title) =>
+      decomposeStarterList(
+        [
       {
         id: generateBlockId("title"),
         type: "title",
@@ -751,6 +1187,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
         },
       },
     ],
+        "#6366f1",
+        "visionos",
+      ),
   },
   {
     id: "heritage",
@@ -760,7 +1199,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
     previewBg: "linear-gradient(135deg, #fdf7e4, #f2e2b6)",
     previewText: "#2a1a0e",
     previewBorder: "#c69749",
-    createStarterBlocks: (title) => [
+    createStarterBlocks: (title) =>
+      decomposeStarterList(
+        [
       {
         id: generateBlockId("title"),
         type: "title",
@@ -821,6 +1262,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
         },
       },
     ],
+        "#aa221b",
+        "heritage",
+      ),
   },
   {
     id: "minimal",
@@ -830,7 +1274,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
     previewBg: "#ffffff",
     previewText: "#09090b",
     previewBorder: "#e4e4e7",
-    createStarterBlocks: (title) => [
+    createStarterBlocks: (title) =>
+      decomposeStarterList(
+        [
       {
         id: generateBlockId("title"),
         type: "title",
@@ -891,6 +1337,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
         },
       },
     ],
+        "#18181b",
+        "minimal",
+      ),
   },
   {
     id: "product",
@@ -900,7 +1349,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
     previewBg: "linear-gradient(135deg, #064e3b, #022c22)",
     previewText: "#ecfdf5",
     previewBorder: "rgba(52, 211, 153, 0.35)",
-    createStarterBlocks: (title) => [
+    createStarterBlocks: (title) =>
+      decomposeStarterList(
+        [
       {
         id: generateBlockId("badge"),
         type: "badge",
@@ -977,6 +1428,9 @@ export const STUDIO_TEMPLATES: TemplateDefinition[] = [
         },
       },
     ],
+        "#059669",
+        "product",
+      ),
   },
 ];
 

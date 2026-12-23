@@ -1,6 +1,7 @@
 "use client";
 
 import { CANVAS_SANS_FONT } from "@/constants/ar";
+import { BASE_TARGET_WIDTH_PX } from "@/constants/studio";
 import type {
   CampaignFontFamily,
   CampaignSettings,
@@ -123,17 +124,16 @@ async function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function getBlockRadii(block: SpatialBlock, defaultRadius = 16): RadiiTuple {
+function getBlockRadii(
+  block: SpatialBlock,
+  dpr: number,
+  defaultRadius = 16,
+): RadiiTuple {
   if (block.style.borderRadii) {
     const [tl, tr, br, bl] = block.style.borderRadii;
-    return [
-      Math.min(120, tl * 2.5),
-      Math.min(120, tr * 2.5),
-      Math.min(120, br * 2.5),
-      Math.min(120, bl * 2.5),
-    ];
+    return [tl * dpr, tr * dpr, br * dpr, bl * dpr];
   }
-  const r = Math.min(120, (block.style.borderRadius ?? defaultRadius) * 2.5);
+  const r = (block.style.borderRadius ?? defaultRadius) * dpr;
   return [r, r, r, r];
 }
 
@@ -143,12 +143,12 @@ export async function renderBlockToCanvas(
   campaignAccent: string,
   settings?: CampaignSettings,
 ): Promise<HTMLCanvasElement | null> {
-  const aspect = Math.max(
-    0.3,
-    Math.min(16, block.width / Math.max(0.04, block.height)),
-  );
-  const width = 1024;
-  const height = Math.max(120, Math.min(1280, Math.round(width / aspect)));
+  // Exact 1:1 2D CSS pixel dimensions scaled up by HiDPI DPR for razor-sharp 3D parity
+  const cssW = Math.max(36, block.width * BASE_TARGET_WIDTH_PX);
+  const cssH = Math.max(20, block.height * BASE_TARGET_WIDTH_PX);
+  const dpr = Math.min(4, Math.max(2.5, 1024 / Math.max(cssW, cssH)));
+  const width = Math.round(cssW * dpr);
+  const height = Math.round(cssH * dpr);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -165,8 +165,9 @@ export async function renderBlockToCanvas(
         : 700;
   const surfaceMode = settings?.surfaceStyle ?? "glass";
   const accent = block.style.accentColor || campaignAccent || "#2f7cf6";
-  const radii = getBlockRadii(block, settings?.defaultRadius ?? 16);
-  const pad = 44;
+  const radii = getBlockRadii(block, dpr, settings?.defaultRadius ?? 16);
+  const pad = Math.round(14 * dpr);
+  const inset = Math.round(2 * dpr);
 
   ctx.clearRect(0, 0, width, height);
 
@@ -175,10 +176,10 @@ export async function renderBlockToCanvas(
     return null;
   }
 
-  // 1. Freeform Text (with optional Figma Fill, Stroke & Typography)
+  // 1. Freeform Text (1:1 parity with 2D SpatialCardView)
   if (block.type === "text") {
     if (block.style.fillType === "solid" || block.style.fillType === "gradient") {
-      drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
+      drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
       const alpha = block.style.fillOpacity ?? 0.9;
       if (block.style.fillType === "solid") {
         ctx.fillStyle = hexToRgba(block.style.fillColor || "#18181b", alpha);
@@ -192,10 +193,12 @@ export async function renderBlockToCanvas(
     }
 
     if (block.style.strokeEnabled) {
-      drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
-      ctx.lineWidth = Math.max(2, (block.style.strokeWidth ?? 1) * 3);
+      drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
+      ctx.lineWidth = Math.max(1, (block.style.strokeWidth ?? 1) * dpr);
       ctx.strokeStyle = hexToRgba(block.style.strokeColor || "#ffffff", 0.55);
-      if (block.style.strokeStyle === "dashed") ctx.setLineDash([18, 12]);
+      if (block.style.strokeStyle === "dashed") {
+        ctx.setLineDash([6 * dpr, 4 * dpr]);
+      }
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -207,41 +210,64 @@ export async function renderBlockToCanvas(
       bold: 700,
     };
     const fontWeight = fontWeightMap[block.style.fontWeight ?? "bold"];
-    const fontPx = Math.round((block.style.fontSize ?? 20) * 3.1);
+    const fontPx = Math.round((block.style.fontSize ?? 20) * dpr);
     const align = block.style.textAlign ?? "center";
     const layerFont = resolveCanvasFont(
       block.style.fontFamily ?? settings?.fontFamily,
     );
+    const textPadX = Math.round(8 * dpr);
 
     ctx.fillStyle = block.style.textColor || "#ffffff";
     ctx.font = `${fontWeight} ${fontPx}px ${layerFont}`;
     ctx.textAlign = align;
     ctx.textBaseline = "top";
-    ctx.shadowColor = hexToRgba(block.style.shadowColor || "#000000", 0.55);
-    ctx.shadowBlur = block.style.shadowEnabled ? (block.style.shadowBlur ?? 18) : 14;
-    ctx.shadowOffsetY = block.style.shadowEnabled ? (block.style.shadowY ?? 6) : 4;
+    ctx.shadowColor = hexToRgba(block.style.shadowColor || "#000000", 0.5);
+    ctx.shadowBlur = Math.round(
+      (block.style.shadowEnabled ? (block.style.shadowBlur ?? 10) : 6) * dpr,
+    );
+    ctx.shadowOffsetY = Math.round(
+      (block.style.shadowEnabled ? (block.style.shadowY ?? 3) : 2) * dpr,
+    );
 
     const textVal = block.content.text || block.content.title || block.label;
-    const lineH = Math.round(fontPx * (block.style.lineHeight ?? 1.28));
-    const lines = textVal.replace(/\r/g, "").split("\n");
-    const totalH = lines.length * lineH;
-    const startY = Math.max(pad / 2, (height - totalH) / 2);
-    const xPos =
-      align === "left" ? pad : align === "right" ? width - pad : width / 2;
+    const lineH = Math.round(fontPx * (block.style.lineHeight ?? 1.25));
+    const maxW = Math.max(20, width - textPadX * 2);
 
-    if (lines.length === 1) {
-      ctx.textBaseline = "middle";
-      ctx.fillText(textVal, xPos, height / 2, width - pad * 2);
-    } else {
-      drawWrappedText(
-        ctx,
-        textVal,
-        xPos,
-        startY,
-        width - pad * 2,
-        lineH,
-        Math.max(2, Math.floor((height - pad) / lineH)),
-      );
+    // Pre-calculate wrapped lines so vertical centering matches 2D flexbox identically
+    const paragraphs = textVal.replace(/\r/g, "").split("\n");
+    const wrapped: string[] = [];
+    for (const para of paragraphs) {
+      const words = para.split(/\s+/).filter(Boolean);
+      if (words.length === 0) {
+        wrapped.push("");
+        continue;
+      }
+      let cur = "";
+      for (const word of words) {
+        const candidate = cur ? `${cur} ${word}` : word;
+        if (ctx.measureText(candidate).width > maxW && cur) {
+          wrapped.push(cur);
+          cur = word;
+        } else {
+          cur = candidate;
+        }
+      }
+      if (cur) wrapped.push(cur);
+    }
+
+    const xPos =
+      align === "left"
+        ? textPadX
+        : align === "right"
+          ? width - textPadX
+          : width / 2;
+    const totalH = wrapped.length * lineH;
+    let curY = Math.max(Math.round(4 * dpr), (height - totalH) / 2);
+
+    for (const line of wrapped) {
+      if (curY + fontPx * 0.5 > height) break;
+      ctx.fillText(line, xPos, curY, maxW);
+      curY += lineH;
     }
     ctx.shadowBlur = 0;
     return canvas;
@@ -254,20 +280,20 @@ export async function renderBlockToCanvas(
     grad.addColorStop(0.5, accent);
     grad.addColorStop(1, "rgba(255,255,255,0)");
     ctx.fillStyle = grad;
-    const barH = Math.max(12, Math.round(height * 0.16));
-    drawRoundedRect(ctx, 16, (height - barH) / 2, width - 32, barH, barH / 2);
+    const barH = Math.max(3 * dpr, 4);
+    drawRoundedRect(ctx, inset, (height - barH) / 2, width - inset * 2, barH, barH / 2);
     ctx.fill();
     return canvas;
   }
 
-  // 3. Standalone Button
+  // 3. Standalone Button (1:1 parity with 2D)
   if (block.type === "button") {
-    drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
+    drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
     ctx.fillStyle = accent;
     ctx.fill();
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = `700 ${Math.round(Math.min(54, height * 0.38))}px ${fontStack}`;
+    ctx.font = `600 ${Math.round(13 * dpr)}px ${fontStack}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(
@@ -281,13 +307,13 @@ export async function renderBlockToCanvas(
 
   // 4. Video Block
   if (block.type === "video") {
-    drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
+    drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
     const grad = ctx.createLinearGradient(0, 0, width, height);
     grad.addColorStop(0, "#1e1b4b");
     grad.addColorStop(1, "#09090b");
     ctx.fillStyle = grad;
     ctx.fill();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = Math.max(1, 1.5 * dpr);
     ctx.strokeStyle = "rgba(255,255,255,0.2)";
     ctx.stroke();
 
@@ -295,16 +321,16 @@ export async function renderBlockToCanvas(
       const poster = await loadImage(block.content.imageUrl);
       if (poster) {
         ctx.save();
-        drawRoundedRect(ctx, 12, 12, width - 24, height - 24, radii);
+        drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
         ctx.clip();
-        ctx.drawImage(poster, 12, 12, width - 24, height - 24);
-        ctx.fillStyle = "rgba(0,0,0,0.32)";
-        ctx.fillRect(12, 12, width - 24, height - 24);
+        ctx.drawImage(poster, inset, inset, width - inset * 2, height - inset * 2);
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.fillRect(inset, inset, width - inset * 2, height - inset * 2);
         ctx.restore();
       }
     }
 
-    const playR = Math.min(82, height * 0.22);
+    const playR = Math.round(20 * dpr);
     ctx.beginPath();
     ctx.arc(width / 2, height / 2, playR, 0, Math.PI * 2);
     ctx.fillStyle = accent;
@@ -320,35 +346,40 @@ export async function renderBlockToCanvas(
 
     if (block.content.title) {
       ctx.fillStyle = "#ffffff";
-      ctx.font = `600 32px ${fontStack}`;
+      ctx.font = `500 ${Math.round(10 * dpr)}px ${fontStack}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "bottom";
       ctx.fillText(
         block.content.title,
         width / 2,
-        height - 28,
+        height - Math.round(10 * dpr),
         width - pad * 2,
       );
     }
     return canvas;
   }
 
-  // 5. Badge Pill
+  // 5. Badge Pill (1:1 parity with 2D)
   if (block.type === "badge") {
-    drawRoundedRect(ctx, 8, 8, width - 16, height - 16, radii);
+    drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
     ctx.fillStyle = accent;
     ctx.fill();
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = `700 ${Math.round(height * 0.42)}px ${fontStack}`;
+    ctx.font = `600 ${Math.round(12 * dpr)}px ${fontStack}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(block.content.badgeText || "NEW", width / 2, height / 2);
+    ctx.fillText(
+      block.content.badgeText || "NEW",
+      width / 2,
+      height / 2,
+      width - pad,
+    );
     return canvas;
   }
 
   // Card Background Surface (respecting Figma Fill, Stroke, Shadow overrides)
-  drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
+  drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
 
   const isHeritage = theme === "heritage";
   const isMinimal = theme === "minimal";
@@ -409,13 +440,15 @@ export async function renderBlockToCanvas(
 
   // Figma Stroke override or Theme default stroke
   if (block.style.strokeEnabled === true) {
-    ctx.lineWidth = Math.max(2, (block.style.strokeWidth ?? 1) * 3);
-    ctx.strokeStyle = hexToRgba(block.style.strokeColor || "#ffffff", 0.45);
-    if (block.style.strokeStyle === "dashed") ctx.setLineDash([20, 14]);
+    ctx.lineWidth = Math.max(1, (block.style.strokeWidth ?? 1) * dpr);
+    ctx.strokeStyle = hexToRgba(block.style.strokeColor || "#ffffff", 0.38);
+    if (block.style.strokeStyle === "dashed") {
+      ctx.setLineDash([6 * dpr, 4 * dpr]);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
   } else if (block.style.strokeEnabled !== false) {
-    ctx.lineWidth = isHeritage ? 6 : 3;
+    ctx.lineWidth = Math.max(1, (isHeritage ? 1.5 : 1) * dpr);
     ctx.strokeStyle =
       surfaceMode === "outline"
         ? accent
@@ -425,7 +458,7 @@ export async function renderBlockToCanvas(
             ? "rgba(24,24,27,0.16)"
             : isProduct
               ? accent
-              : "rgba(255,255,255,0.22)";
+              : "rgba(255,255,255,0.2)";
     ctx.stroke();
   }
 

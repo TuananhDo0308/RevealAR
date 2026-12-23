@@ -567,6 +567,7 @@ export function useStudioState(
         const { frame, children } = detachBlockIntoChildLayers(
           target,
           campaign.settings.accentColor,
+          campaign.settings.theme,
         );
         const result: SpatialBlock[] = [];
         for (const item of prev) {
