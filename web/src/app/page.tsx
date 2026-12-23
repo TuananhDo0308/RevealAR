@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LiquidGlassLens } from "@/components/ui/liquid-glass-lens";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export default async function HomePage() {
   const [tCommon, tHome] = await Promise.all([
@@ -30,6 +31,7 @@ export default async function HomePage() {
           </Link>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Button variant="ghost" size="sm" render={<Link href="/login" />}>
               {tCommon("signIn")}
             </Button>

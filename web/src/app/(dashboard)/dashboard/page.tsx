@@ -12,12 +12,7 @@ import {
 } from "@/components/dashboard/campaigns-grid";
 import { CreateCampaignDialog } from "@/components/dashboard/create-campaign-dialog";
 import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function DashboardContent() {
@@ -92,57 +87,70 @@ async function DashboardContent() {
     ? t("storage.vercelBlob")
     : t("storage.local");
 
+  const stats = [
+    {
+      label: t("stats.totalCampaigns"),
+      value: campaignItems.length,
+      icon: Layers,
+      iconClass: "bg-blue-500/12 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400",
+    },
+    {
+      label: t("stats.totalTargets"),
+      value: targetCount,
+      icon: QrCode,
+      iconClass: "bg-violet-500/12 text-violet-600 dark:bg-violet-400/15 dark:text-violet-400",
+    },
+    {
+      label: t("stats.totalScans"),
+      value: scanCount,
+      icon: ScanLine,
+      iconClass: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400",
+    },
+  ];
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h1>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline">{storageMode}</Badge>
+        <div className="flex items-center gap-2.5">
+          <Badge
+            variant="outline"
+            className="liquid-glass-pill h-8 px-3 text-xs font-medium"
+          >
+            {storageMode}
+          </Badge>
           <CreateCampaignDialog />
         </div>
       </div>
 
+      {/* Compact Jewel-Like Apple Spatial KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("stats.totalCampaigns")}
-            </CardTitle>
-            <Layers className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{campaignItems.length}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("stats.totalTargets")}
-            </CardTitle>
-            <QrCode className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{targetCount}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("stats.totalScans")}
-            </CardTitle>
-            <ScanLine className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{scanCount}</div>
-          </CardContent>
-        </Card>
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Card
+              key={stat.label}
+              className="flex flex-row items-center justify-between rounded-3xl p-5"
+            >
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {stat.label}
+                </p>
+                <p className="tabular-nums text-3xl font-semibold tracking-tight">
+                  {stat.value}
+                </p>
+              </div>
+              <div
+                className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${stat.iconClass}`}
+              >
+                <Icon className="size-5" />
+              </div>
+            </Card>
+          );
+        })}
       </div>
 
       <CampaignsGrid initialCampaigns={campaignItems} />
@@ -154,12 +162,12 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl space-y-4">
-          <Skeleton className="h-8 w-48" />
+        <div className="mx-auto max-w-6xl space-y-5">
+          <Skeleton className="h-10 w-52 rounded-full" />
           <div className="grid gap-4 sm:grid-cols-3">
-            <Skeleton className="h-24" />
-            <Skeleton className="h-24" />
-            <Skeleton className="h-24" />
+            <Skeleton className="h-24 rounded-3xl" />
+            <Skeleton className="h-24 rounded-3xl" />
+            <Skeleton className="h-24 rounded-3xl" />
           </div>
         </div>
       }

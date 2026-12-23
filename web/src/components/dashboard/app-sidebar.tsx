@@ -95,19 +95,23 @@ export function AppSidebar({ user }: AppSidebarProps) {
   }
 
   return (
-    <Sidebar collapsible="icon">
-      <SidebarHeader>
+    <Sidebar variant="floating" collapsible="icon">
+      <SidebarHeader className="p-3">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <SidebarMenuButton
+              size="lg"
+              className="rounded-2xl"
+              render={<Link href="/dashboard" />}
+            >
+              <div className="flex aspect-square size-9 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_6px_16px_-4px_rgba(0,113,227,0.55)]">
                 <ScanLine className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">
+                <span className="truncate font-semibold tracking-tight">
                   {tCommon("brandName")}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-[11px] text-muted-foreground">
                   {tCommon("brandTagline")}
                 </span>
               </div>
@@ -129,6 +133,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={item.title}
+                      className="h-9 rounded-full px-3 data-[active=true]:bg-primary/12 data-[active=true]:font-semibold data-[active=true]:text-primary"
                       render={<Link href={item.href} />}
                     >
                       <Icon className="size-4" />
@@ -136,7 +141,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                       {item.badge ? (
                         <Badge
                           variant="secondary"
-                          className="ml-auto px-1.5 py-0 text-[10px]"
+                          className="ml-auto rounded-full px-2 py-0 text-[10px]"
                         >
                           {item.badge}
                         </Badge>
