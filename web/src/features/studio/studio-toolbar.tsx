@@ -2,25 +2,38 @@
 
 import Link from "next/link";
 import {
-  ArrowLeft,
   Box,
   Download,
+  FileText,
   Grid3X3,
+  Image as ImageIcon,
   Loader2,
+  Menu,
+  MousePointerClick,
+  PanelLeft,
+  Play,
   Redo2,
   Save,
+  Square,
+  Tag,
+  Type,
   Undo2,
-  ZoomIn,
-  ZoomOut,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
-import type { Campaign, Target } from "@/types";
+import type { Campaign, SpatialBlockType, Target } from "@/types";
 import { PublishDialog } from "@/features/ar/publish-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
+
+export type StudioViewMode = "2d" | "3d" | "preview";
 
 interface StudioToolbarProps {
   campaign: Campaign;
@@ -30,13 +43,16 @@ interface StudioToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   showGrid: boolean;
-  preview3d: boolean;
+  showLeftPanel: boolean;
+  viewMode: StudioViewMode;
   zoom: number;
   onChangeTitle: (title: string) => void;
+  onToggleLeftPanel: () => void;
+  onChangeViewMode: (mode: StudioViewMode) => void;
+  onAddBlock: (type: SpatialBlockType) => void;
   onUndo: () => void;
   onRedo: () => void;
   onToggleGrid: () => void;
-  onTogglePreview3d: () => void;
   onChangeZoom: (zoom: number) => void;
   onExportJson: () => void;
   onSave: () => Promise<boolean>;
@@ -51,13 +67,16 @@ export function StudioToolbar({
   canUndo,
   canRedo,
   showGrid,
-  preview3d,
+  showLeftPanel,
+  viewMode,
   zoom,
   onChangeTitle,
+  onToggleLeftPanel,
+  onChangeViewMode,
+  onAddBlock,
   onUndo,
   onRedo,
   onToggleGrid,
-  onTogglePreview3d,
   onChangeZoom,
   onExportJson,
   onSave,
@@ -66,126 +85,216 @@ export function StudioToolbar({
   const t = useTranslations("studio");
   const tCommon = useTranslations("common");
 
+  const quickTools: {
+    type: SpatialBlockType;
+    icon: typeof Type;
+    label: string;
+  }[] = [
+    { type: "title", icon: Type, label: t("blocks.types.title.name") },
+    { type: "info", icon: FileText, label: t("blocks.types.info.name") },
+    { type: "badge", icon: Tag, label: t("blocks.types.badge.name") },
+    {
+      type: "cta",
+      icon: MousePointerClick,
+      label: t("blocks.types.cta.name"),
+    },
+    { type: "image", icon: ImageIcon, label: t("blocks.types.image.name") },
+  ];
+
+  const modeTabs: {
+    id: StudioViewMode;
+    label: string;
+    icon: typeof Box;
+  }[] = [
+    { id: "2d", label: t("mode2d"), icon: Square },
+    { id: "3d", label: t("mode3d"), icon: Box },
+    { id: "preview", label: t("modePreview"), icon: Play },
+  ];
+
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between gap-2 border-b px-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <Button variant="ghost" size="sm" render={<Link href="/dashboard" />}>
-          <ArrowLeft className="size-4" />
-          <span className="hidden sm:inline">{t("backToDashboard")}</span>
+    <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-sidebar px-2.5 text-sidebar-foreground">
+      {/* Left: Dashboard Menu + Project Title + Left Panel Toggle + Mode Tabs */}
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title={t("backToDashboard")}
+          className="size-7 text-muted-foreground hover:text-foreground"
+          render={<Link href="/dashboard" />}
+        >
+          <Menu className="size-4" />
         </Button>
-        <Separator orientation="vertical" className="h-5" />
+
         <Input
           value={campaign.title}
           onChange={(e) => onChangeTitle(e.target.value)}
-          className="h-8 w-44 border-transparent bg-transparent px-2 text-sm font-semibold hover:border-border focus-visible:border-ring sm:w-60"
+          className="h-7 w-32 border-transparent bg-transparent px-1.5 text-[13px] font-medium hover:border-white/[0.1] focus-visible:border-ring sm:w-44"
         />
-        <Badge
-          variant={dirty ? "secondary" : "outline"}
-          className="text-[11px]"
-        >
-          {saving
-            ? tCommon("saving")
-            : dirty
-              ? tCommon("unsaved")
-              : tCommon("saved")}
-        </Badge>
-      </div>
 
-      <div className="hidden items-center gap-1 md:flex">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title={t("undo")}
-          disabled={!canUndo}
-          onClick={onUndo}
-        >
-          <Undo2 className="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title={t("redo")}
-          disabled={!canRedo}
-          onClick={onRedo}
-        >
-          <Redo2 className="size-4" />
-        </Button>
-        <Separator orientation="vertical" className="mx-1 h-5" />
-        <Button
-          variant={showGrid ? "secondary" : "ghost"}
-          size="sm"
-          onClick={onToggleGrid}
-        >
-          <Grid3X3 className="size-3.5" />
-          {t("toggleGrid")}
-        </Button>
-        <Button
-          variant={preview3d ? "default" : "outline"}
-          size="sm"
-          onClick={onTogglePreview3d}
-        >
-          <Box className="size-3.5" />
-          {preview3d ? t("preview2d") : t("preview3d")}
-        </Button>
-        <Separator orientation="vertical" className="mx-1 h-5" />
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title={t("zoomOut")}
-          onClick={() =>
-            onChangeZoom(
-              Math.max(
-                STUDIO_ZOOM.min,
-                Math.round((zoom - STUDIO_ZOOM.step) * 10) / 10
-              )
-            )
+        <span
+          title={
+            saving
+              ? tCommon("saving")
+              : dirty
+                ? tCommon("unsaved")
+                : tCommon("saved")
           }
-        >
-          <ZoomOut className="size-4" />
-        </Button>
+          className={cn(
+            "size-1.5 shrink-0 rounded-full",
+            saving
+              ? "animate-pulse bg-amber-400"
+              : dirty
+                ? "bg-amber-400"
+                : "bg-emerald-500/80",
+          )}
+        />
+
         <button
           type="button"
-          title={t("resetZoom")}
-          onClick={() => onChangeZoom(STUDIO_ZOOM.default)}
-          className="w-11 text-center font-mono text-xs text-muted-foreground hover:text-foreground"
+          onClick={onToggleLeftPanel}
+          title={t("toggleLeftPanel")}
+          className={cn(
+            "ml-1 hidden size-7 items-center justify-center rounded-md transition-colors sm:flex",
+            showLeftPanel
+              ? "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground"
+              : "bg-white/[0.08] text-foreground",
+          )}
         >
-          {Math.round(zoom * 100)}%
+          <PanelLeft className="size-3.5" />
         </button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          title={t("zoomIn")}
-          onClick={() =>
-            onChangeZoom(
-              Math.min(
-                STUDIO_ZOOM.max,
-                Math.round((zoom + STUDIO_ZOOM.step) * 10) / 10
-              )
-            )
-          }
-        >
-          <ZoomIn className="size-4" />
-        </Button>
+
+        {/* Spline-style Mode Switcher: 2D / 3D / Preview */}
+        <div className="ml-2 hidden items-center gap-0.5 rounded-lg bg-white/[0.04] p-0.5 md:flex">
+          {modeTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = viewMode === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onChangeViewMode(tab.id)}
+                className={cn(
+                  "flex h-6 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors",
+                  active
+                    ? "bg-white/[0.12] text-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="size-3" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button variant="outline" size="sm" onClick={onExportJson}>
+      {/* Center: Spline Floating Tool Strip */}
+      <div className="hidden items-center gap-0.5 rounded-lg border border-white/[0.06] bg-white/[0.03] p-0.5 lg:flex">
+        {quickTools.map((tool) => {
+          const Icon = tool.icon;
+          return (
+            <button
+              key={tool.type}
+              type="button"
+              onClick={() => onAddBlock(tool.type)}
+              title={tool.label}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+            >
+              <Icon className="size-3.5" />
+            </button>
+          );
+        })}
+
+        <span className="mx-1 h-4 w-px bg-white/[0.08]" />
+
+        <button
+          type="button"
+          onClick={onToggleGrid}
+          title={t("toggleGrid")}
+          className={cn(
+            "flex size-7 items-center justify-center rounded-md transition-colors",
+            showGrid
+              ? "bg-white/[0.12] text-foreground"
+              : "text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
+          )}
+        >
+          <Grid3X3 className="size-3.5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          title={t("undo")}
+          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground disabled:opacity-35"
+        >
+          <Undo2 className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo}
+          title={t("redo")}
+          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground disabled:opacity-35"
+        >
+          <Redo2 className="size-3.5" />
+        </button>
+      </div>
+
+      {/* Right: Zoom % + Save + Export JSON + Publish */}
+      <div className="flex items-center gap-1.5">
+        {viewMode === "2d" ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  className="hidden h-7 items-center rounded-md px-2 font-mono text-xs text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground sm:flex"
+                />
+              }
+            >
+              {Math.round(zoom * 100)}%
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-32">
+              {[0.5, 0.75, 1, 1.25, 1.5].map((z) => (
+                <DropdownMenuItem key={z} onClick={() => onChangeZoom(z)}>
+                  {Math.round(z * 100)}%
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuItem
+                onClick={() => onChangeZoom(STUDIO_ZOOM.default)}
+              >
+                {t("resetZoom")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          title={t("exportJson")}
+          onClick={onExportJson}
+          className="hidden size-7 text-muted-foreground hover:text-foreground lg:inline-flex"
+        >
           <Download className="size-3.5" />
-          <span className="hidden lg:inline">{t("exportJson")}</span>
         </Button>
+
         <Button
           size="sm"
-          variant="outline"
+          variant="secondary"
           disabled={saving || !dirty}
           onClick={onSave}
+          className="h-7 gap-1.5 rounded-md bg-white/[0.07] px-2.5 text-xs hover:bg-white/[0.12]"
         >
           {saving ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader2 className="size-3 animate-spin" />
           ) : (
-            <Save className="size-3.5" />
+            <Save className="size-3" />
           )}
-          {tCommon("save")}
+          <span className="hidden sm:inline">{tCommon("save")}</span>
         </Button>
+
         <PublishDialog
           campaign={campaign}
           targets={targets}

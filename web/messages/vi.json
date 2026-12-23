@@ -201,6 +201,11 @@
   },
   "studio": {
     "backToDashboard": "Dashboard",
+    "toggleLeftPanel": "Ẩn/hiện bảng đối tượng",
+    "mode2d": "2D",
+    "mode3d": "3D",
+    "modePreview": "Xem trước",
+    "searchObjects": "Tìm kiếm lớp...",
     "undo": "Hoàn tác (Ctrl+Z)",
     "redo": "Làm lại (Ctrl+Shift+Z)",
     "toggleGrid": "Lưới & Bắt dính",
@@ -265,7 +270,11 @@
     "canvas": {
       "targetLabel": "Ảnh mục tiêu (Tâm 0, 0)",
       "tiltHint": "Di chuột quanh khung để xem hiệu ứng nổi 3D (trục Z & góc xoay Y)",
-      "dragHint": "Kéo thẻ để đổi vị trí • Kéo góc phải dưới để chỉnh kích thước"
+      "dragHint": "Cuộn chuột để zoom • Kéo nền để di chuyển • Kéo cạnh/góc thẻ để đổi kích thước",
+      "orbitHint": "Kéo chuột xoay 3D • Cuộn để zoom • Chọn thẻ để kéo trực tiếp trên trục X/Y/Z",
+      "moveTool": "Di chuyển 3D (Translate)",
+      "rotateTool": "Xoay 3D (Rotate)",
+      "resetCamera": "Đặt lại góc nhìn Camera"
     },
     "inspector": {
       "campaignTitle": "Cài đặt chiến dịch",

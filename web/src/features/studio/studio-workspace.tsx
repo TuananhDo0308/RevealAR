@@ -1,7 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Layers, Palette, Plus } from "lucide-react";
+import { Layers, Loader2, Palette, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
 import type { StudioWorkspaceProps } from "@/types";
@@ -13,8 +14,24 @@ import { InspectorPanel } from "./inspector-panel";
 import { BlocksTab } from "./sidebar/blocks-tab";
 import { LayersTab } from "./sidebar/layers-tab";
 import { TemplatesTab } from "./sidebar/templates-tab";
-import { SpatialCanvas } from "./spatial-canvas";
-import { StudioToolbar } from "./studio-toolbar";
+import { SpatialCanvas2D } from "./spatial-canvas-2d";
+import { StudioToolbar, type StudioViewMode } from "./studio-toolbar";
+
+const SpatialViewport3D = dynamic(
+  () =>
+    import("./spatial-viewport-3d").then((mod) => ({
+      default: mod.SpatialViewport3D,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center bg-[#0c0c0e] text-xs text-muted-foreground">
+        <Loader2 className="mr-2 size-4 animate-spin" />
+        Đang khởi tạo không gian 3D...
+      </div>
+    ),
+  },
+);
 
 export function StudioWorkspace({
   initialCampaign,
@@ -23,7 +40,8 @@ export function StudioWorkspace({
   const t = useTranslations("studio");
 
   const [showGrid, setShowGrid] = useState(true);
-  const [preview3d, setPreview3d] = useState(false);
+  const [showLeftPanel, setShowLeftPanel] = useState(true);
+  const [viewMode, setViewMode] = useState<StudioViewMode>("3d");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
 
   const state = useStudioState(initialCampaign, initialTargets, {
@@ -41,13 +59,16 @@ export function StudioWorkspace({
         canUndo={state.canUndo}
         canRedo={state.canRedo}
         showGrid={showGrid}
-        preview3d={preview3d}
+        showLeftPanel={showLeftPanel}
+        viewMode={viewMode}
         zoom={zoom}
         onChangeTitle={(title) => state.updateCampaign({ title })}
+        onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
+        onChangeViewMode={setViewMode}
+        onAddBlock={state.addBlock}
         onUndo={state.undo}
         onRedo={state.redo}
         onToggleGrid={() => setShowGrid((g) => !g)}
-        onTogglePreview3d={() => setPreview3d((p) => !p)}
         onChangeZoom={setZoom}
         onExportJson={state.exportJson}
         onSave={state.saveAll}
@@ -55,7 +76,7 @@ export function StudioWorkspace({
       />
 
       {state.errorBanner ? (
-        <div className="border-b bg-destructive/5 px-4 py-2">
+        <div className="border-b bg-destructive/10 px-4 py-2">
           <Alert variant="destructive" className="py-2">
             <AlertDescription className="text-xs">
               {state.errorBanner}
@@ -65,86 +86,103 @@ export function StudioWorkspace({
       ) : null}
 
       <div className="flex min-h-0 flex-1">
-        <aside className="flex w-72 shrink-0 flex-col border-r bg-background">
-          <Tabs
-            defaultValue="layers"
-            className="flex flex-1 flex-col overflow-hidden"
-          >
-            <div className="border-b px-3 py-2">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="layers" className="text-xs">
-                  <Layers className="size-3.5" />
-                  {t("tabs.layers")}
-                </TabsTrigger>
-                <TabsTrigger value="blocks" className="text-xs">
-                  <Plus className="size-3.5" />
-                  {t("tabs.blocks")}
-                </TabsTrigger>
-                <TabsTrigger value="templates" className="text-xs">
-                  <Palette className="size-3.5" />
-                  {t("tabs.templates")}
-                </TabsTrigger>
-              </TabsList>
-            </div>
+        {showLeftPanel ? (
+          <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-sidebar">
+            <Tabs
+              defaultValue="layers"
+              className="flex flex-1 flex-col overflow-hidden"
+            >
+              <div className="border-b border-border px-2.5 py-2">
+                <TabsList className="grid h-7 w-full grid-cols-3 bg-white/[0.04] p-0.5">
+                  <TabsTrigger value="layers" className="h-6 text-[11px]">
+                    <Layers className="size-3" />
+                    {t("tabs.layers")}
+                  </TabsTrigger>
+                  <TabsTrigger value="blocks" className="h-6 text-[11px]">
+                    <Plus className="size-3" />
+                    {t("tabs.blocks")}
+                  </TabsTrigger>
+                  <TabsTrigger value="templates" className="h-6 text-[11px]">
+                    <Palette className="size-3" />
+                    {t("tabs.templates")}
+                  </TabsTrigger>
+                </TabsList>
+              </div>
 
-            <ScrollArea className="flex-1">
-              <TabsContent value="layers" className="mt-0">
-                <LayersTab
-                  targets={state.targets}
-                  activeTarget={state.activeTarget}
-                  blocks={state.blocks}
-                  selectedBlockId={state.selectedBlockId}
-                  uploading={state.uploading}
-                  onSelectTarget={state.selectTarget}
-                  onAddTarget={state.addTarget}
-                  onDeleteTarget={state.deleteTarget}
-                  onSelectBlock={state.setSelectedBlockId}
-                  onToggleBlockVisibility={(block) =>
-                    state.updateBlock(
-                      block.id,
-                      { visible: !block.visible },
-                      true
-                    )
-                  }
-                  onDuplicateBlock={state.duplicateBlock}
-                  onDeleteBlock={state.deleteBlock}
-                />
-              </TabsContent>
+              <ScrollArea className="flex-1">
+                <TabsContent value="layers" className="mt-0">
+                  <LayersTab
+                    targets={state.targets}
+                    activeTarget={state.activeTarget}
+                    blocks={state.blocks}
+                    selectedBlockId={state.selectedBlockId}
+                    uploading={state.uploading}
+                    onSelectTarget={state.selectTarget}
+                    onAddTarget={state.addTarget}
+                    onDeleteTarget={state.deleteTarget}
+                    onSelectBlock={state.setSelectedBlockId}
+                    onToggleBlockVisibility={(block) =>
+                      state.updateBlock(
+                        block.id,
+                        { visible: !block.visible },
+                        true,
+                      )
+                    }
+                    onDuplicateBlock={state.duplicateBlock}
+                    onDeleteBlock={state.deleteBlock}
+                  />
+                </TabsContent>
 
-              <TabsContent value="blocks" className="mt-0">
-                <BlocksTab onAddBlock={state.addBlock} />
-              </TabsContent>
+                <TabsContent value="blocks" className="mt-0">
+                  <BlocksTab onAddBlock={state.addBlock} />
+                </TabsContent>
 
-              <TabsContent value="templates" className="mt-0">
-                <TemplatesTab
-                  currentTheme={state.campaign.settings.theme}
-                  accentColor={state.campaign.settings.accentColor}
-                  onChangeAccent={(accentColor) =>
-                    state.updateCampaign({
-                      settings: { ...state.campaign.settings, accentColor },
-                    })
-                  }
-                  onSwitchTheme={state.switchTheme}
-                />
-              </TabsContent>
-            </ScrollArea>
-          </Tabs>
-        </aside>
+                <TabsContent value="templates" className="mt-0">
+                  <TemplatesTab
+                    currentTheme={state.campaign.settings.theme}
+                    accentColor={state.campaign.settings.accentColor}
+                    onChangeAccent={(accentColor) =>
+                      state.updateCampaign({
+                        settings: { ...state.campaign.settings, accentColor },
+                      })
+                    }
+                    onSwitchTheme={state.switchTheme}
+                  />
+                </TabsContent>
+              </ScrollArea>
+            </Tabs>
+          </aside>
+        ) : null}
 
         {state.activeTarget ? (
-          <SpatialCanvas
-            imageUrl={state.activeTarget.imageUrl}
-            aspectRatio={state.activeTarget.aspectRatio}
-            blocks={state.activeTarget.blocks}
-            selectedBlockId={state.selectedBlockId}
-            theme={state.campaign.settings.theme}
-            campaignAccent={state.campaign.settings.accentColor}
-            showGrid={showGrid}
-            preview3d={preview3d}
-            zoom={zoom}
-            onSelectBlock={state.setSelectedBlockId}
-            onChangeBlock={state.updateBlock}
-          />
+          viewMode === "2d" ? (
+            <SpatialCanvas2D
+              imageUrl={state.activeTarget.imageUrl}
+              aspectRatio={state.activeTarget.aspectRatio}
+              blocks={state.activeTarget.blocks}
+              selectedBlockId={state.selectedBlockId}
+              theme={state.campaign.settings.theme}
+              campaignAccent={state.campaign.settings.accentColor}
+              showGrid={showGrid}
+              zoom={zoom}
+              onZoomChange={setZoom}
+              onSelectBlock={state.setSelectedBlockId}
+              onChangeBlock={state.updateBlock}
+            />
+          ) : (
+            <SpatialViewport3D
+              imageUrl={state.activeTarget.imageUrl}
+              aspectRatio={state.activeTarget.aspectRatio}
+              blocks={state.activeTarget.blocks}
+              selectedBlockId={state.selectedBlockId}
+              theme={state.campaign.settings.theme}
+              campaignAccent={state.campaign.settings.accentColor}
+              showGrid={showGrid}
+              previewOnly={viewMode === "preview"}
+              onSelectBlock={state.setSelectedBlockId}
+              onChangeBlock={state.updateBlock}
+            />
+          )
         ) : null}
 
         <InspectorPanel

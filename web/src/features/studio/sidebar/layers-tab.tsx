@@ -1,11 +1,26 @@
 "use client";
 
-import { useRef } from "react";
-import { Copy, Eye, EyeOff, Loader2, Plus, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import {
+  Copy,
+  Eye,
+  EyeOff,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  MousePointerClick,
+  Plus,
+  Search,
+  Tag,
+  Trash2,
+  Type,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { SpatialBlock, Target } from "@/types";
+import type { SpatialBlock, SpatialBlockType, Target } from "@/types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 interface LayersTabProps {
   targets: Target[];
@@ -21,6 +36,14 @@ interface LayersTabProps {
   onDuplicateBlock: (block: SpatialBlock) => void;
   onDeleteBlock: (id: string) => void;
 }
+
+const BLOCK_ICONS: Record<SpatialBlockType, typeof Type> = {
+  title: Type,
+  info: FileText,
+  cta: MousePointerClick,
+  badge: Tag,
+  image: ImageIcon,
+};
 
 export function LayersTab({
   targets,
@@ -39,12 +62,20 @@ export function LayersTab({
   const t = useTranslations("studio");
   const tCommon = useTranslations("common");
   const addTargetInputRef = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+
+  const filteredBlocks = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return blocks;
+    return blocks.filter((b) => b.label.toLowerCase().includes(q));
+  }, [blocks, query]);
 
   return (
-    <div className="space-y-4 p-3">
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-muted-foreground">
+    <div className="space-y-3 p-2.5">
+      {/* Scenes / AR Targets */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">
             {t("targets.heading", { count: targets.length })}
           </span>
           <input
@@ -58,39 +89,40 @@ export function LayersTab({
               e.target.value = "";
             }}
           />
-          <Button
-            variant="outline"
-            size="xs"
+          <button
+            type="button"
             disabled={uploading}
             onClick={() => addTargetInputRef.current?.click()}
+            title={t("targets.addTarget")}
+            className="flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground disabled:opacity-40"
           >
             {uploading ? (
               <Loader2 className="size-3 animate-spin" />
             ) : (
-              <Plus className="size-3" />
+              <Plus className="size-3.5" />
             )}
-            {t("targets.addTarget")}
-          </Button>
+          </button>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-0.5">
           {targets.map((tgt, idx) => {
             const isCurrent = tgt.id === activeTarget?.id;
             return (
               <div
                 key={tgt.id}
                 onClick={() => onSelectTarget(tgt.id)}
-                className={`group flex cursor-pointer items-center gap-2 rounded-lg border p-1.5 transition-colors ${
+                className={cn(
+                  "group flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 transition-colors",
                   isCurrent
-                    ? "border-primary bg-primary/5"
-                    : "border-transparent hover:bg-muted/60"
-                }`}
+                    ? "bg-white/[0.09] text-foreground"
+                    : "text-muted-foreground hover:bg-white/[0.04] hover:text-foreground",
+                )}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={tgt.imageUrl}
                   alt={tgt.name}
-                  className="h-9 w-12 shrink-0 rounded object-cover"
+                  className="h-7 w-10 shrink-0 rounded border border-white/[0.08] object-cover"
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">
@@ -120,70 +152,83 @@ export function LayersTab({
         </div>
       </div>
 
-      <Separator />
+      <Separator className="bg-white/[0.06]" />
 
-      <div className="space-y-2">
-        <span className="text-xs font-semibold text-muted-foreground">
+      {/* Spline-style Search Input */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("searchObjects")}
+          className="h-7 rounded-md border-white/[0.07] bg-white/[0.04] pl-8 text-xs"
+        />
+      </div>
+
+      {/* Objects / Spatial Blocks Tree */}
+      <div className="space-y-1">
+        <span className="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
           {t("layers.heading", { count: blocks.length })}
         </span>
 
-        {blocks.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">
+        {filteredBlocks.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-white/[0.08] p-3 text-center text-[11px] text-muted-foreground">
             {t("layers.empty")}
           </p>
         ) : (
-          <div className="space-y-1">
-            {blocks.map((block) => {
+          <div className="space-y-0.5">
+            {filteredBlocks.map((block) => {
               const isSelected = block.id === selectedBlockId;
+              const Icon = BLOCK_ICONS[block.type] ?? FileText;
               return (
                 <div
                   key={block.id}
                   onClick={() => onSelectBlock(block.id)}
-                  className={`group flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors ${
+                  className={cn(
+                    "group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors",
                     isSelected
-                      ? "bg-primary/10 font-medium text-primary"
-                      : "hover:bg-muted"
-                  }`}
+                      ? "bg-[#2f7cf6]/20 font-medium text-blue-300"
+                      : "text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
+                  )}
                 >
+                  <Icon className="size-3.5 shrink-0 opacity-80" />
                   <span className="flex-1 truncate">{block.label}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
+                  <button
+                    type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       onToggleBlockVisibility(block);
                     }}
+                    className="flex size-5 items-center justify-center rounded opacity-60 hover:bg-white/[0.08] hover:opacity-100"
                   >
                     {block.visible ? (
-                      <Eye className="size-3 text-muted-foreground" />
+                      <Eye className="size-3" />
                     ) : (
-                      <EyeOff className="size-3 text-muted-foreground/60" />
+                      <EyeOff className="size-3" />
                     )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
+                  </button>
+                  <button
+                    type="button"
                     title={tCommon("duplicate")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDuplicateBlock(block);
                     }}
-                    className="opacity-0 group-hover:opacity-100"
+                    className="hidden size-5 items-center justify-center rounded opacity-60 hover:bg-white/[0.08] hover:opacity-100 group-hover:flex"
                   >
-                    <Copy className="size-3 text-muted-foreground" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
+                    <Copy className="size-3" />
+                  </button>
+                  <button
+                    type="button"
                     title={tCommon("delete")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDeleteBlock(block.id);
                     }}
-                    className="opacity-0 group-hover:opacity-100"
+                    className="hidden size-5 items-center justify-center rounded text-destructive/80 hover:bg-white/[0.08] hover:text-destructive group-hover:flex"
                   >
-                    <Trash2 className="size-3 text-destructive" />
-                  </Button>
+                    <Trash2 className="size-3" />
+                  </button>
                 </div>
               );
             })}
