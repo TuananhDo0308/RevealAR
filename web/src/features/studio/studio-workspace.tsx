@@ -176,6 +176,9 @@ export function StudioWorkspace({
                   onCreateGroup={state.groupSelectedBlocks}
                   onReparentBlock={state.reparentBlock}
                   onSelectBlock={state.selectBlock}
+                  onRenameBlock={(id, label) =>
+                    state.updateBlock(id, { label }, true)
+                  }
                   onToggleBlockVisibility={(block) =>
                     state.updateBlock(
                       block.id,

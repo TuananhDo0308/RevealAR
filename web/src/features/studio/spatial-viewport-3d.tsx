@@ -196,19 +196,45 @@ function SpatialBlockMesh3D({
   const worldW = block.width * TARGET_WORLD_WIDTH;
   const worldH = block.height * TARGET_WORLD_WIDTH;
 
-  const position = useMemo<[number, number, number]>(
-    () => [
+  const parentBlock = useMemo(
+    () =>
+      block.parentId
+        ? allBlocks.find((b) => b.id === block.parentId) ?? null
+        : null,
+    [allBlocks, block.parentId],
+  );
+
+  // Align nested child planes flush onto tilted parent Cards in 3D space
+  const position = useMemo<[number, number, number]>(() => {
+    if (parentBlock && parentBlock.type !== "group" && parentBlock.rotationY !== 0) {
+      const rad = (parentBlock.rotationY * Math.PI) / 180;
+      const dx = block.x - parentBlock.x;
+      const dy = block.y - parentBlock.y;
+      const dn = Math.max(0.005, block.z - parentBlock.z);
+      const wx = parentBlock.x + dx * Math.cos(rad) + dn * Math.sin(rad);
+      const wy = parentBlock.y + dy;
+      const wz = parentBlock.z - dx * Math.sin(rad) + dn * Math.cos(rad);
+      return [
+        wx * TARGET_WORLD_WIDTH,
+        wy * TARGET_WORLD_WIDTH,
+        wz * TARGET_WORLD_WIDTH + 0.06,
+      ];
+    }
+
+    return [
       block.x * TARGET_WORLD_WIDTH,
       block.y * TARGET_WORLD_WIDTH,
       block.z * TARGET_WORLD_WIDTH + 0.06,
-    ],
-    [block.x, block.y, block.z],
-  );
+    ];
+  }, [block.x, block.y, block.z, parentBlock]);
 
   const rotation = useMemo<[number, number, number]>(
     () => [0, (block.rotationY * Math.PI) / 180, 0],
     [block.rotationY],
   );
+
+  const renderOrder = block.parentId ? 20 : 10;
+  const borderThickness = 0.012;
 
   useEffect(() => {
     let active = true;
@@ -246,21 +272,31 @@ function SpatialBlockMesh3D({
   return (
     <>
       <group ref={setGroupObj} position={position} rotation={rotation}>
+        {/* Crisp thin Figma/Spline 4-edge selection frame (never obscures transparent text) */}
         {isSelected && !previewOnly ? (
-          <mesh position={[0, 0, -0.005]}>
-            <planeGeometry args={[worldW + 0.04, worldH + 0.04]} />
-            <meshBasicMaterial
-              color="#2f7cf6"
-              transparent
-              opacity={block.type === "group" ? 0.14 : 0.9}
-              wireframe={block.type === "group"}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
+          <group position={[0, 0, 0.004]} renderOrder={30}>
+            <mesh position={[0, worldH / 2 + borderThickness / 2, 0]}>
+              <planeGeometry args={[worldW + borderThickness * 2, borderThickness]} />
+              <meshBasicMaterial color="#2f7cf6" depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[0, -(worldH / 2 + borderThickness / 2), 0]}>
+              <planeGeometry args={[worldW + borderThickness * 2, borderThickness]} />
+              <meshBasicMaterial color="#2f7cf6" depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[-(worldW / 2 + borderThickness / 2), 0, 0]}>
+              <planeGeometry args={[borderThickness, worldH]} />
+              <meshBasicMaterial color="#2f7cf6" depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh position={[worldW / 2 + borderThickness / 2, 0, 0]}>
+              <planeGeometry args={[borderThickness, worldH]} />
+              <meshBasicMaterial color="#2f7cf6" depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+          </group>
         ) : null}
 
         {block.type !== "group" ? (
           <mesh
+            renderOrder={renderOrder}
             onClick={(e) => {
               if (previewOnly || block.locked) return;
               e.stopPropagation();
@@ -275,6 +311,7 @@ function SpatialBlockMesh3D({
             <meshBasicMaterial
               map={texture}
               transparent
+              depthWrite={false}
               opacity={block.style.opacity ?? 0.96}
               toneMapped={false}
               side={THREE.DoubleSide}

@@ -59,6 +59,7 @@ interface LayersTabProps {
   onCreateGroup: () => void;
   onReparentBlock: (childId: string, newParentId: string | null) => void;
   onSelectBlock: (id: string, additive?: boolean) => void;
+  onRenameBlock: (id: string, label: string) => void;
   onToggleBlockVisibility: (block: SpatialBlock) => void;
   onToggleBlockLock: (block: SpatialBlock) => void;
   onToggleBlockCollapse: (block: SpatialBlock) => void;
@@ -96,6 +97,7 @@ function LayerTreeRow({
   onDragOverTarget,
   onDropOnTarget,
   onSelectBlock,
+  onRenameBlock,
   onToggleBlockVisibility,
   onToggleBlockLock,
   onToggleBlockCollapse,
@@ -112,6 +114,7 @@ function LayerTreeRow({
   onDragOverTarget: (id: string | null) => void;
   onDropOnTarget: (childId: string, parentId: string) => void;
   onSelectBlock: (id: string, additive?: boolean) => void;
+  onRenameBlock: (id: string, label: string) => void;
   onToggleBlockVisibility: (block: SpatialBlock) => void;
   onToggleBlockLock: (block: SpatialBlock) => void;
   onToggleBlockCollapse: (block: SpatialBlock) => void;
@@ -119,11 +122,23 @@ function LayerTreeRow({
 }) {
   const tStudio = useTranslations("studio");
   const tCommon = useTranslations("common");
+  const [renaming, setRenaming] = useState(false);
+  const [draftName, setDraftName] = useState(block.label);
   const children = childrenMap.get(block.id) ?? [];
   const hasChildren = children.length > 0;
   const isContainer = block.type === "group" || block.type === "card";
   const isSelected = selectedSet.has(block.id);
   const isDropOver = dropTargetId === block.id && draggingId !== block.id;
+
+  function commitRename() {
+    const trimmed = draftName.trim();
+    if (trimmed && trimmed !== block.label) {
+      onRenameBlock(block.id, trimmed);
+    } else {
+      setDraftName(block.label);
+    }
+    setRenaming(false);
+  }
 
   const Icon =
     block.type === "group"
@@ -135,7 +150,7 @@ function LayerTreeRow({
   return (
     <div>
       <div
-        draggable
+        draggable={!renaming}
         onDragStart={(e) => {
           e.stopPropagation();
           e.dataTransfer.setData(LAYER_DRAG_MIME, block.id);
@@ -205,7 +220,36 @@ function LayerTreeRow({
           )}
         />
 
-        <span className="min-w-0 flex-1 truncate">{block.label}</span>
+        {renaming ? (
+          <input
+            autoFocus
+            value={draftName}
+            onChange={(e) => setDraftName(e.target.value)}
+            onBlur={commitRename}
+            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Enter") commitRename();
+              if (e.key === "Escape") {
+                setDraftName(block.label);
+                setRenaming(false);
+              }
+            }}
+            className="h-5 min-w-0 flex-1 rounded bg-black/50 px-1 text-[12px] text-foreground outline-none ring-1 ring-[#2f7cf6]"
+          />
+        ) : (
+          <span
+            onDoubleClick={(e) => {
+              e.stopPropagation();
+              setDraftName(block.label);
+              setRenaming(true);
+            }}
+            className="min-w-0 flex-1 truncate"
+          >
+            {block.label}
+          </span>
+        )}
 
         {/* Spline-style hover controls: Lock + Eye + Delete */}
         <div className="flex items-center gap-0.5">
@@ -283,6 +327,7 @@ function LayerTreeRow({
               onDragOverTarget={onDragOverTarget}
               onDropOnTarget={onDropOnTarget}
               onSelectBlock={onSelectBlock}
+              onRenameBlock={onRenameBlock}
               onToggleBlockVisibility={onToggleBlockVisibility}
               onToggleBlockLock={onToggleBlockLock}
               onToggleBlockCollapse={onToggleBlockCollapse}
@@ -308,6 +353,7 @@ export function LayersTab({
   onCreateGroup,
   onReparentBlock,
   onSelectBlock,
+  onRenameBlock,
   onToggleBlockVisibility,
   onToggleBlockLock,
   onToggleBlockCollapse,
@@ -530,6 +576,7 @@ export function LayersTab({
                   setDropTargetId(null);
                 }}
                 onSelectBlock={onSelectBlock}
+                onRenameBlock={onRenameBlock}
                 onToggleBlockVisibility={onToggleBlockVisibility}
                 onToggleBlockLock={onToggleBlockLock}
                 onToggleBlockCollapse={onToggleBlockCollapse}
