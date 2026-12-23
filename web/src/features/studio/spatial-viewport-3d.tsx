@@ -9,17 +9,18 @@ import {
   OrbitControls,
   TransformControls,
 } from "@react-three/drei";
-import { Move, RotateCcw, RotateCw, X } from "lucide-react";
+import { Maximize2, Move, RotateCcw, RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
+import { BLOCK_DRAG_MIME } from "@/constants/studio";
 import { renderBlockToCanvas } from "@/features/ar/spatial-canvas-texture";
-import type { SpatialBlock, ThemePreset } from "@/types";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import type { SpatialBlock, SpatialBlockType, ThemePreset } from "@/types";
 import { cn } from "@/lib/utils";
 
 const TARGET_WORLD_WIDTH = 2.4;
+
+type TransformMode3D = "translate" | "rotate" | "scale";
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -35,6 +36,10 @@ interface SpatialViewport3DProps {
   showGrid: boolean;
   previewOnly: boolean;
   onSelectBlock: (id: string | null) => void;
+  onDropBlock: (
+    type: SpatialBlockType,
+    position?: { x: number; y: number },
+  ) => void;
   onChangeBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -91,13 +96,11 @@ function TargetPlane({
         onClearSelection();
       }}
     >
-      {/* Subtle dark backing frame */}
       <mesh position={[0, 0, -0.015]}>
         <boxGeometry args={[TARGET_WORLD_WIDTH + 0.04, worldH + 0.04, 0.02]} />
         <meshStandardMaterial color="#18181b" roughness={0.6} metalness={0.2} />
       </mesh>
 
-      {/* Target image plane */}
       <mesh position={[0, 0, 0]}>
         <planeGeometry args={[TARGET_WORLD_WIDTH, worldH]} />
         {texture ? (
@@ -114,12 +117,11 @@ interface SpatialBlockMesh3DProps {
   block: SpatialBlock;
   isSelected: boolean;
   previewOnly: boolean;
-  transformMode: "translate" | "rotate";
+  transformMode: TransformMode3D;
   theme: ThemePreset;
   campaignAccent: string;
   orbitRef: React.RefObject<OrbitControlsImpl | null>;
   onSelect: () => void;
-  onStartInlineEdit: () => void;
   onChangeBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -136,7 +138,6 @@ function SpatialBlockMesh3D({
   campaignAccent,
   orbitRef,
   onSelect,
-  onStartInlineEdit,
   onChangeBlock,
 }: SpatialBlockMesh3DProps) {
   const { gl } = useThree();
@@ -160,7 +161,6 @@ function SpatialBlockMesh3D({
     [block.rotationY],
   );
 
-  // Render crisp 1024px WebGL CanvasTexture (same renderer as 8th Wall AR)
   useEffect(() => {
     let active = true;
     renderBlockToCanvas(block, theme, campaignAccent).then((canvas) => {
@@ -192,7 +192,6 @@ function SpatialBlockMesh3D({
   return (
     <>
       <group ref={setGroupObj} position={position} rotation={rotation}>
-        {/* Crisp selection outline plane behind card */}
         {isSelected && !previewOnly ? (
           <mesh position={[0, 0, -0.005]}>
             <planeGeometry args={[worldW + 0.04, worldH + 0.04]} />
@@ -205,18 +204,11 @@ function SpatialBlockMesh3D({
           </mesh>
         ) : null}
 
-        {/* Native WebGL crisp texture card — zero DOM blur, zero gizmo blocking */}
         <mesh
           onClick={(e) => {
             if (previewOnly) return;
             e.stopPropagation();
             onSelect();
-          }}
-          onDoubleClick={(e) => {
-            if (previewOnly || block.type === "image") return;
-            e.stopPropagation();
-            onSelect();
-            onStartInlineEdit();
           }}
         >
           <planeGeometry args={[worldW, worldH]} />
@@ -255,9 +247,18 @@ function SpatialBlockMesh3D({
                 },
                 true,
               );
-            } else {
+            } else if (transformMode === "rotate") {
               const deg = Math.round((groupObj.rotation.y * 180) / Math.PI);
               onChangeBlock(block.id, { rotationY: deg }, true);
+            } else if (transformMode === "scale") {
+              const nextW = round2(
+                Math.max(0.16, Math.min(2.0, block.width * groupObj.scale.x)),
+              );
+              const nextH = round2(
+                Math.max(0.08, Math.min(1.6, block.height * groupObj.scale.y)),
+              );
+              groupObj.scale.set(1, 1, 1);
+              onChangeBlock(block.id, { width: nextW, height: nextH }, true);
             }
           }}
         />
@@ -276,31 +277,47 @@ export function SpatialViewport3D({
   showGrid,
   previewOnly,
   onSelectBlock,
+  onDropBlock,
   onChangeBlock,
 }: SpatialViewport3DProps) {
   const t = useTranslations("studio.canvas");
-  const tInsp = useTranslations("studio.inspector");
+  const tBlocks = useTranslations("studio.blocks");
   const orbitRef = useRef<OrbitControlsImpl | null>(null);
-  const [transformMode, setTransformMode] = useState<"translate" | "rotate">(
-    "translate",
-  );
+  const [transformMode, setTransformMode] =
+    useState<TransformMode3D>("translate");
   const [cameraResetKey, setCameraResetKey] = useState(0);
-  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
-
-  const editingBlock = useMemo(
-    () => blocks.find((b) => b.id === editingBlockId) ?? null,
-    [blocks, editingBlockId],
-  );
+  const [dragOver, setDragOver] = useState(false);
 
   return (
-    <div className="relative flex-1 overflow-hidden bg-[#0c0c0e]">
+    <div
+      className="relative flex-1 overflow-hidden bg-[#0c0c0e]"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes(BLOCK_DRAG_MIME)) {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "copy";
+          setDragOver(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target) {
+          setDragOver(false);
+        }
+      }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragOver(false);
+        const type = e.dataTransfer.getData(
+          BLOCK_DRAG_MIME,
+        ) as SpatialBlockType;
+        if (type) {
+          onDropBlock(type);
+        }
+      }}
+    >
       <Canvas
         key={cameraResetKey}
         camera={{ position: [0.4, 0.35, 3.6], fov: 42, near: 0.05, far: 100 }}
-        onPointerMissed={() => {
-          setEditingBlockId(null);
-          onSelectBlock(null);
-        }}
+        onPointerMissed={() => onSelectBlock(null)}
         dpr={[1, 2]}
       >
         <color attach="background" args={["#0c0c0e"]} />
@@ -326,10 +343,7 @@ export function SpatialViewport3D({
         <TargetPlane
           imageUrl={imageUrl}
           aspectRatio={aspectRatio}
-          onClearSelection={() => {
-            setEditingBlockId(null);
-            onSelectBlock(null);
-          }}
+          onClearSelection={() => onSelectBlock(null)}
         />
 
         {blocks
@@ -345,7 +359,6 @@ export function SpatialViewport3D({
               campaignAccent={campaignAccent}
               orbitRef={orbitRef}
               onSelect={() => onSelectBlock(block.id)}
-              onStartInlineEdit={() => setEditingBlockId(block.id)}
               onChangeBlock={onChangeBlock}
             />
           ))}
@@ -367,129 +380,16 @@ export function SpatialViewport3D({
         </GizmoHelper>
       </Canvas>
 
-      {/* Quick Inline Text Editor Overlay on Double-Click in 3D Mode */}
-      {editingBlock && !previewOnly ? (
-        <div className="absolute top-4 left-1/2 z-30 w-80 -translate-x-1/2 rounded-xl border border-white/[0.12] bg-[#18181b]/95 p-3.5 shadow-2xl backdrop-blur-xl">
-          <div className="mb-2.5 flex items-center justify-between">
-            <span className="truncate text-xs font-semibold text-foreground">
-              {editingBlock.label}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                onChangeBlock(editingBlock.id, {}, true);
-                setEditingBlockId(null);
-              }}
-              className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"
-            >
-              <X className="size-3.5" />
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            {editingBlock.type === "badge" ? (
-              <Input
-                autoFocus
-                value={editingBlock.content.badgeText || ""}
-                placeholder={tInsp("badgeText")}
-                onChange={(e) =>
-                  onChangeBlock(
-                    editingBlock.id,
-                    {
-                      content: {
-                        ...editingBlock.content,
-                        badgeText: e.target.value,
-                      },
-                    },
-                    false,
-                  )
-                }
-                className="h-8 text-xs"
-              />
-            ) : (
-              <>
-                <Input
-                  autoFocus
-                  value={editingBlock.content.title || ""}
-                  placeholder={tInsp("title")}
-                  onChange={(e) =>
-                    onChangeBlock(
-                      editingBlock.id,
-                      {
-                        content: {
-                          ...editingBlock.content,
-                          title: e.target.value,
-                        },
-                      },
-                      false,
-                    )
-                  }
-                  className="h-8 text-xs"
-                />
-                {editingBlock.type === "title" ? (
-                  <Input
-                    value={editingBlock.content.subtitle || ""}
-                    placeholder={tInsp("subtitle")}
-                    onChange={(e) =>
-                      onChangeBlock(
-                        editingBlock.id,
-                        {
-                          content: {
-                            ...editingBlock.content,
-                            subtitle: e.target.value,
-                          },
-                        },
-                        false,
-                      )
-                    }
-                    className="h-8 text-xs"
-                  />
-                ) : (
-                  <Textarea
-                    rows={3}
-                    value={editingBlock.content.body || ""}
-                    placeholder={tInsp("body")}
-                    onChange={(e) =>
-                      onChangeBlock(
-                        editingBlock.id,
-                        {
-                          content: {
-                            ...editingBlock.content,
-                            body: e.target.value,
-                          },
-                        },
-                        false,
-                      )
-                    }
-                    className="text-xs"
-                  />
-                )}
-                {editingBlock.type === "cta" ? (
-                  <Input
-                    value={editingBlock.content.ctaLabel || ""}
-                    placeholder={tInsp("ctaLabel")}
-                    onChange={(e) =>
-                      onChangeBlock(
-                        editingBlock.id,
-                        {
-                          content: {
-                            ...editingBlock.content,
-                            ctaLabel: e.target.value,
-                          },
-                        },
-                        false,
-                      )
-                    }
-                    className="h-8 text-xs"
-                  />
-                ) : null}
-              </>
-            )}
-          </div>
+      {/* Drag-over Visual Drop Indicator */}
+      {dragOver ? (
+        <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-[#2f7cf6] bg-[#2f7cf6]/10 backdrop-blur-[1px]">
+          <span className="rounded-lg bg-[#2f7cf6] px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+            {tBlocks("dropHint")}
+          </span>
         </div>
       ) : null}
 
-      {/* Spline-style floating controls above the 3D Axis Gizmo */}
+      {/* Spline-style floating Move / Rotate / Scale / Reset controls */}
       <div className="absolute right-4 bottom-[126px] flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181b]/90 p-1 backdrop-blur-md">
         {!previewOnly ? (
           <>
@@ -518,6 +418,19 @@ export function SpatialViewport3D({
               )}
             >
               <RotateCw className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setTransformMode("scale")}
+              title={t("scaleTool")}
+              className={cn(
+                "flex size-7 items-center justify-center rounded-md transition-colors",
+                transformMode === "scale"
+                  ? "bg-white/[0.14] text-white"
+                  : "text-zinc-400 hover:text-white",
+              )}
+            >
+              <Maximize2 className="size-3.5" />
             </button>
           </>
         ) : null}

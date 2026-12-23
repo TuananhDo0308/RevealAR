@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   Box,
   Download,
-  FileText,
   Grid3X3,
   Image as ImageIcon,
   Loader2,
@@ -18,6 +17,7 @@ import {
   Tag,
   Type,
   Undo2,
+  Video,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
@@ -90,15 +90,16 @@ export function StudioToolbar({
     icon: typeof Type;
     label: string;
   }[] = [
-    { type: "title", icon: Type, label: t("blocks.types.title.name") },
-    { type: "info", icon: FileText, label: t("blocks.types.info.name") },
-    { type: "badge", icon: Tag, label: t("blocks.types.badge.name") },
+    { type: "text", icon: Type, label: t("blocks.types.text.name") },
     {
-      type: "cta",
+      type: "button",
       icon: MousePointerClick,
-      label: t("blocks.types.cta.name"),
+      label: t("blocks.types.button.name"),
     },
+    { type: "card", icon: Square, label: t("blocks.types.card.name") },
     { type: "image", icon: ImageIcon, label: t("blocks.types.image.name") },
+    { type: "video", icon: Video, label: t("blocks.types.video.name") },
+    { type: "badge", icon: Tag, label: t("blocks.types.badge.name") },
   ];
 
   const modeTabs: {

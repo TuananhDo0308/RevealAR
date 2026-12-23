@@ -14,13 +14,97 @@ export function generateBlockId(prefix = "blk"): string {
 
 export function createBlockByType(
   type: SpatialBlockType,
-  accentColor = "#2563eb"
+  accentColor = "#2563eb",
+  position?: { x: number; y: number }
 ): SpatialBlock {
   const id = generateBlockId(type);
+  const withPos = (block: SpatialBlock): SpatialBlock =>
+    position ? { ...block, x: position.x, y: position.y } : block;
 
   switch (type) {
+    case "text":
+      return withPos({
+        id,
+        type: "text",
+        label: "Chữ tự do",
+        visible: true,
+        x: 0,
+        y: 0.42,
+        z: 0.05,
+        width: 0.64,
+        height: 0.16,
+        rotationY: 0,
+        style: {
+          accentColor,
+          borderRadius: 8,
+          opacity: 1,
+          fontSize: 20,
+          fontWeight: "bold",
+          textAlign: "center",
+          textColor: "#ffffff",
+        },
+        content: {
+          text: "Nhập văn bản tự do",
+        },
+      });
+    case "button":
+      return withPos({
+        id,
+        type: "button",
+        label: "Nút bấm (Button)",
+        visible: true,
+        x: 0,
+        y: -0.44,
+        z: 0.08,
+        width: 0.44,
+        height: 0.14,
+        rotationY: 0,
+        style: { accentColor, borderRadius: 12, opacity: 1 },
+        content: {
+          ctaLabel: "Khám phá ngay",
+          ctaUrl: "https://example.com",
+          ctaType: "url",
+        },
+      });
+    case "card":
+      return withPos({
+        id,
+        type: "card",
+        label: "Thẻ kính (Card)",
+        visible: true,
+        x: 0.72,
+        y: 0,
+        z: 0.06,
+        width: 0.56,
+        height: 0.48,
+        rotationY: 0,
+        style: { accentColor, borderRadius: 16, opacity: 0.94 },
+        content: {
+          title: "Thẻ nội dung",
+          body: "Tùy chỉnh nội dung hoặc để trống làm khung nền.",
+        },
+      });
+    case "video":
+      return withPos({
+        id,
+        type: "video",
+        label: "Video AR",
+        visible: true,
+        x: 0.74,
+        y: 0,
+        z: 0.07,
+        width: 0.64,
+        height: 0.4,
+        rotationY: 0,
+        style: { accentColor, borderRadius: 16, opacity: 0.98 },
+        content: {
+          title: "Video giới thiệu",
+          videoUrl: "",
+          imageUrl: "",
+        },
+      });
     case "title":
-      return {
+      return withPos({
         id,
         type: "title",
         label: "Thẻ Tiêu đề",
@@ -36,9 +120,9 @@ export function createBlockByType(
           title: "Tiêu đề nổi bật",
           subtitle: "Mô tả ngắn gọn xuất hiện phía trên bức ảnh",
         },
-      };
+      });
     case "info":
-      return {
+      return withPos({
         id,
         type: "info",
         label: "Thẻ Thông tin",
@@ -59,9 +143,9 @@ export function createBlockByType(
             "Thông tin nổi bật thứ ba",
           ],
         },
-      };
+      });
     case "cta":
-      return {
+      return withPos({
         id,
         type: "cta",
         label: "Thẻ Hành động (CTA)",
@@ -80,9 +164,9 @@ export function createBlockByType(
           ctaUrl: "https://maps.google.com",
           ctaType: "maps",
         },
-      };
+      });
     case "badge":
-      return {
+      return withPos({
         id,
         type: "badge",
         label: "Nhãn / Giá nổi bật",
@@ -97,25 +181,25 @@ export function createBlockByType(
         content: {
           badgeText: "NEW • 2026",
         },
-      };
-    case "image":
-      return {
+      });
+    default:
+      return withPos({
         id,
         type: "image",
         label: "Thẻ Ảnh / Logo",
         visible: true,
-        x: -0.44,
-        y: -0.42,
-        z: 0.05,
-        width: 0.32,
-        height: 0.24,
+        x: -0.5,
+        y: -0.35,
+        z: 0.06,
+        width: 0.44,
+        height: 0.32,
         rotationY: 0,
         style: { accentColor, borderRadius: 14, opacity: 1 },
         content: {
-          title: "Logo thương hiệu",
+          title: "Logo / Ảnh",
           imageUrl: DEFAULT_TARGET_IMAGE,
         },
-      };
+      });
   }
 }
 

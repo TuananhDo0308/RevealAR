@@ -13,9 +13,15 @@ export const STUDIO_HISTORY_LIMIT = 30;
 export const DEFAULT_TARGET_IMAGE = "/samples/default-target.svg";
 
 export const BLOCK_TYPES_ORDER: readonly SpatialBlockType[] = [
+  "text",
+  "button",
+  "card",
+  "image",
+  "video",
+  "badge",
   "title",
   "info",
   "cta",
-  "badge",
-  "image",
 ] as const;
+
+export const BLOCK_DRAG_MIME = "application/x-revealar-block";

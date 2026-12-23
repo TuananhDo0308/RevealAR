@@ -11,9 +11,11 @@ import {
   MousePointerClick,
   Plus,
   Search,
+  Square,
   Tag,
   Trash2,
   Type,
+  Video,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SpatialBlock, SpatialBlockType, Target } from "@/types";
@@ -38,11 +40,15 @@ interface LayersTabProps {
 }
 
 const BLOCK_ICONS: Record<SpatialBlockType, typeof Type> = {
+  text: Type,
+  button: MousePointerClick,
+  card: Square,
+  image: ImageIcon,
+  video: Video,
+  badge: Tag,
   title: Type,
   info: FileText,
   cta: MousePointerClick,
-  badge: Tag,
-  image: ImageIcon,
 };
 
 export function LayersTab({

@@ -167,6 +167,7 @@ export function StudioWorkspace({
               zoom={zoom}
               onZoomChange={setZoom}
               onSelectBlock={state.setSelectedBlockId}
+              onDropBlock={state.addBlock}
               onChangeBlock={state.updateBlock}
             />
           ) : (
@@ -180,6 +181,7 @@ export function StudioWorkspace({
               showGrid={showGrid}
               previewOnly={viewMode === "preview"}
               onSelectBlock={state.setSelectedBlockId}
+              onDropBlock={state.addBlock}
               onChangeBlock={state.updateBlock}
             />
           )
