@@ -13,6 +13,7 @@ import { InspectorPanel } from "./inspector-panel";
 import { BlocksTab } from "./sidebar/blocks-tab";
 import { LayersTab } from "./sidebar/layers-tab";
 import { TemplatesTab } from "./sidebar/templates-tab";
+import { PreviewQrCard } from "./preview-qr-card";
 import { SpatialCanvas2D } from "./spatial-canvas-2d";
 import { StudioToolbar, type StudioViewMode } from "./studio-toolbar";
 
@@ -239,20 +240,26 @@ export function StudioWorkspace({
               onChangeBlock={state.updateBlock}
             />
           ) : (
-            <SpatialViewport3D
-              imageUrl={state.activeTarget.imageUrl}
-              aspectRatio={state.activeTarget.aspectRatio}
-              blocks={state.activeTarget.blocks}
-              selectedBlockIds={state.selectedBlockIds}
-              settings={state.campaign.settings}
-              showGrid={showGrid}
-              studioBg={studioBg}
-              previewOnly={viewMode === "preview"}
-              onSelectBlock={state.selectBlock}
-              onMoveBlocksByDelta={state.moveBlocksByDelta}
-              onDropBlock={state.addBlock}
-              onChangeBlock={state.updateBlock}
-            />
+            <div className="relative flex min-w-0 flex-1">
+              <SpatialViewport3D
+                imageUrl={state.activeTarget.imageUrl}
+                aspectRatio={state.activeTarget.aspectRatio}
+                blocks={state.activeTarget.blocks}
+                selectedBlockIds={state.selectedBlockIds}
+                settings={state.campaign.settings}
+                showGrid={showGrid}
+                studioBg={studioBg}
+                previewOnly={viewMode === "preview"}
+                onSelectBlock={state.selectBlock}
+                onMoveBlocksByDelta={state.moveBlocksByDelta}
+                onRotateBlocksAroundPivot={state.rotateBlocksAroundPivot}
+                onDropBlock={state.addBlock}
+                onChangeBlock={state.updateBlock}
+              />
+              {viewMode === "preview" ? (
+                <PreviewQrCard campaign={state.campaign} dirty={state.dirty} />
+              ) : null}
+            </div>
           )
         ) : null}
 

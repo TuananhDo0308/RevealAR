@@ -17,6 +17,7 @@ import {
   generateBlockId,
   getTemplateById,
 } from "../templates";
+import { buildAutoSlug } from "../utils/slug";
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -333,6 +334,51 @@ export function useStudioState(
     [setActiveBlocks],
   );
 
+  const rotateBlocksAroundPivot = useCallback(
+    (
+      ids: string[],
+      pivotId: string,
+      deltaDeg: number,
+      commitHistory = true,
+    ) => {
+      if (ids.length === 0 || deltaDeg === 0) return;
+      setActiveBlocks((prev) => {
+        const pivot = prev.find((b) => b.id === pivotId);
+        if (!pivot) return prev;
+        const targetSet = collectDescendantIds(prev, ids);
+        const rad = (deltaDeg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+
+        return prev.map((b) => {
+          if (!targetSet.has(b.id)) return b;
+          const nextRot = Math.max(
+            -180,
+            Math.min(180, Math.round(b.rotationY + deltaDeg)),
+          );
+          if (b.id === pivotId) {
+            return { ...b, rotationY: nextRot };
+          }
+          // Rotate descendant position around pivot Y-axis (unless already child of same tilted card handled via parentId)
+          const dx = b.x - pivot.x;
+          const dz = b.z - pivot.z;
+          const isDirectCardChild =
+            pivot.type === "card" && b.parentId === pivot.id;
+          if (isDirectCardChild) {
+            return { ...b, rotationY: nextRot };
+          }
+          return {
+            ...b,
+            x: round2(pivot.x + dx * cos + dz * sin),
+            z: round2(Math.max(0, pivot.z - dx * sin + dz * cos)),
+            rotationY: nextRot,
+          };
+        });
+      }, commitHistory);
+    },
+    [setActiveBlocks],
+  );
+
   const alignSelectedBlocks = useCallback(
     (axis: AlignAxis) => {
       if (selectedBlocks.length < 2) return;
@@ -481,25 +527,48 @@ export function useStudioState(
         const dx = patch.x !== undefined ? round2(patch.x - target.x) : 0;
         const dy = patch.y !== undefined ? round2(patch.y - target.y) : 0;
         const dz = patch.z !== undefined ? round2(patch.z - target.z) : 0;
+        const dRot =
+          patch.rotationY !== undefined
+            ? Math.round(patch.rotationY - target.rotationY)
+            : 0;
         const hasPosDelta = dx !== 0 || dy !== 0 || dz !== 0;
 
         const descendants =
-          hasPosDelta || patch.visible !== undefined
+          hasPosDelta || dRot !== 0 || patch.visible !== undefined
             ? collectDescendantIds(prev, [id])
             : new Set([id]);
+
+        const rad = (dRot * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
 
         return prev.map((b) => {
           if (b.id === id) return { ...b, ...patch };
           if (!descendants.has(b.id)) return b;
+
+          let nextX = hasPosDelta ? round2(b.x + dx) : b.x;
+          const nextY = hasPosDelta ? round2(b.y + dy) : b.y;
+          let nextZ = hasPosDelta ? round2(Math.max(0, b.z + dz)) : b.z;
+          let nextRot = b.rotationY;
+
+          if (dRot !== 0) {
+            nextRot = Math.max(-180, Math.min(180, Math.round(b.rotationY + dRot)));
+            const isDirectCardChild =
+              target.type === "card" && b.parentId === target.id;
+            if (!isDirectCardChild) {
+              const rx = nextX - target.x;
+              const rz = nextZ - target.z;
+              nextX = round2(target.x + rx * cos + rz * sin);
+              nextZ = round2(Math.max(0, target.z - rx * sin + rz * cos));
+            }
+          }
+
           return {
             ...b,
-            ...(hasPosDelta
-              ? {
-                  x: round2(b.x + dx),
-                  y: round2(b.y + dy),
-                  z: round2(Math.max(0, b.z + dz)),
-                }
-              : {}),
+            x: nextX,
+            y: nextY,
+            z: nextZ,
+            rotationY: nextRot,
             ...(patch.visible !== undefined ? { visible: patch.visible } : {}),
           };
         });
@@ -580,7 +649,11 @@ export function useStudioState(
         return result;
       }, true);
     },
-    [campaign.settings.accentColor, setActiveBlocks],
+    [
+      campaign.settings.accentColor,
+      campaign.settings.theme,
+      setActiveBlocks,
+    ],
   );
 
   const duplicateBlock = (block: SpatialBlock) => {
@@ -601,7 +674,17 @@ export function useStudioState(
   };
 
   const updateCampaign = (patch: Partial<Campaign>) => {
-    setCampaign((prev) => ({ ...prev, ...patch }));
+    setCampaign((prev) => {
+      const nextSlug =
+        patch.title !== undefined
+          ? buildAutoSlug(patch.title, prev.slug)
+          : prev.slug;
+      return {
+        ...prev,
+        ...patch,
+        slug: nextSlug,
+      };
+    });
     setDirty(true);
   };
 
@@ -827,6 +910,7 @@ export function useStudioState(
     reparentBlock,
     deleteSelectedBlocks,
     moveBlocksByDelta,
+    rotateBlocksAroundPivot,
     alignSelectedBlocks,
     selectTarget,
     updateBlock,

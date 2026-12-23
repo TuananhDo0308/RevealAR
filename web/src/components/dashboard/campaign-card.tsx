@@ -84,8 +84,8 @@ export function CampaignCard({
 
   const isPublished = campaign.status === "published";
   const studioHref = `/studio/${campaign.id}`;
-  const scannerHref = `/s/${campaign.slug}`;
-  const galleryHref = `/g/${campaign.slug}`;
+  const scannerHref = `/scan/${campaign.slug}`;
+  const galleryHref = `/gallery/${campaign.slug}`;
   const relativeUpdated = useRelativeUpdatedLabel(campaign.updatedAt, nowMs);
 
   async function handleCopyLink() {

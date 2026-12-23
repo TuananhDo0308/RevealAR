@@ -48,8 +48,8 @@ export function PublishDialog({
       ? window.location.origin
       : process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
-  const scannerPath = `/s/${campaign.slug}`;
-  const galleryPath = `/g/${campaign.slug}`;
+  const scannerPath = `/scan/${campaign.slug}`;
+  const galleryPath = `/gallery/${campaign.slug}`;
   const scannerUrl = `${origin}${scannerPath}`;
   const galleryUrl = `${origin}${galleryPath}`;
 

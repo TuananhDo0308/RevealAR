@@ -384,6 +384,14 @@
       "applyLayoutHint": "Xem trước trực quan từng mẫu, bấm Áp bố cục để dựng lại toàn bộ thẻ.",
       "accentColor": "Màu nhấn chủ đạo"
     },
+    "previewQr": {
+      "title": "Test trên điện thoại",
+      "scanHint": "Quét mã QR bằng điện thoại để trải nghiệm bản WebAR thực tế.",
+      "unsavedHint": "Có thay đổi chưa xuất bản. Bấm Cập nhật xuất bản để điện thoại nhận bản mới nhất.",
+      "draftHint": "Dự án đang là bản nháp. Bấm nút Xuất bản góc trên phải để tạo mã QR quét trên điện thoại.",
+      "openCamera": "Camera",
+      "openGallery": "Gallery"
+    },
     "canvas": {
       "targetLabel": "Ảnh nhận diện (Tâm 0, 0)",
       "tiltHint": "Di chuột quanh khung để xem chiều sâu 3D",
