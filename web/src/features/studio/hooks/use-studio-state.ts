@@ -20,6 +20,33 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function collectDescendantIds(
+  blocks: SpatialBlock[],
+  rootIds: Iterable<string>,
+): Set<string> {
+  const result = new Set<string>(rootIds);
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const b of blocks) {
+      if (b.parentId && result.has(b.parentId) && !result.has(b.id)) {
+        result.add(b.id);
+        changed = true;
+      }
+    }
+  }
+  return result;
+}
+
+function isDescendantOf(
+  blocks: SpatialBlock[],
+  candidateId: string,
+  ancestorId: string,
+): boolean {
+  const descendants = collectDescendantIds(blocks, [ancestorId]);
+  return descendants.has(candidateId);
+}
+
 function cloneBlock(block: SpatialBlock, offset = 0): SpatialBlock {
   return {
     ...block,
@@ -183,29 +210,123 @@ export function useStudioState(
 
   const deleteSelectedBlocks = useCallback(() => {
     if (selectedBlockIds.length === 0) return;
-    const toDelete = new Set(selectedBlockIds);
-    setActiveBlocks((prev) => prev.filter((b) => !toDelete.has(b.id)), true);
+    setActiveBlocks((prev) => {
+      const toDelete = collectDescendantIds(prev, selectedBlockIds);
+      return prev.filter((b) => !toDelete.has(b.id));
+    }, true);
     setSelectedBlockIds([]);
   }, [selectedBlockIds, setActiveBlocks]);
+
+  const groupSelectedBlocks = useCallback(() => {
+    if (selectedBlocks.length === 0) {
+      const emptyGroup = createBlockByType(
+        "group",
+        campaign.settings.accentColor,
+      );
+      setActiveBlocks((prev) => [...prev, emptyGroup], true);
+      setSelectedBlockIds([emptyGroup.id]);
+      return;
+    }
+
+    const selectedSet = new Set(selectedBlockIds);
+    // Only reparent top-most selected blocks (keep existing nested children attached)
+    const topSelected = selectedBlocks.filter(
+      (b) => !b.parentId || !selectedSet.has(b.parentId),
+    );
+    const minX = Math.min(...topSelected.map((b) => b.x - b.width / 2));
+    const maxX = Math.max(...topSelected.map((b) => b.x + b.width / 2));
+    const minY = Math.min(...topSelected.map((b) => b.y - b.height / 2));
+    const maxY = Math.max(...topSelected.map((b) => b.y + b.height / 2));
+    const minZ = Math.min(...topSelected.map((b) => b.z));
+    const commonParent = topSelected[0]?.parentId ?? null;
+    const sameParent = topSelected.every(
+      (b) => (b.parentId ?? null) === commonParent,
+    );
+
+    const groupBlock: SpatialBlock = {
+      ...createBlockByType("group", campaign.settings.accentColor),
+      parentId: sameParent ? commonParent : null,
+      x: round2((minX + maxX) / 2),
+      y: round2((minY + maxY) / 2),
+      z: round2(minZ),
+      width: round2(Math.max(0.24, maxX - minX + 0.04)),
+      height: round2(Math.max(0.16, maxY - minY + 0.04)),
+    };
+
+    const topIds = new Set(topSelected.map((b) => b.id));
+    setActiveBlocks((prev) => {
+      const updated = prev.map((b) =>
+        topIds.has(b.id) ? { ...b, parentId: groupBlock.id } : b,
+      );
+      return [groupBlock, ...updated];
+    }, true);
+    setSelectedBlockIds([groupBlock.id]);
+  }, [
+    campaign.settings.accentColor,
+    selectedBlockIds,
+    selectedBlocks,
+    setActiveBlocks,
+  ]);
+
+  const ungroupSelectedBlocks = useCallback(() => {
+    const selectedGroups = selectedBlocks.filter((b) => b.type === "group");
+    if (selectedGroups.length === 0) return;
+
+    const groupMap = new Map(selectedGroups.map((g) => [g.id, g]));
+    const freedChildIds: string[] = [];
+
+    setActiveBlocks((prev) => {
+      const next = prev
+        .filter((b) => !groupMap.has(b.id))
+        .map((b) => {
+          if (b.parentId && groupMap.has(b.parentId)) {
+            freedChildIds.push(b.id);
+            const grp = groupMap.get(b.parentId)!;
+            return { ...b, parentId: grp.parentId ?? null };
+          }
+          return b;
+        });
+      return next;
+    }, true);
+
+    setSelectedBlockIds(freedChildIds);
+  }, [selectedBlocks, setActiveBlocks]);
+
+  const reparentBlock = useCallback(
+    (childId: string, newParentId: string | null) => {
+      if (childId === newParentId) return;
+      setActiveBlocks((prev) => {
+        if (newParentId && isDescendantOf(prev, newParentId, childId)) {
+          return prev;
+        }
+        return prev.map((b) => {
+          if (b.id === childId) return { ...b, parentId: newParentId };
+          if (newParentId && b.id === newParentId) {
+            return { ...b, collapsed: false };
+          }
+          return b;
+        });
+      }, true);
+    },
+    [setActiveBlocks],
+  );
 
   const moveBlocksByDelta = useCallback(
     (ids: string[], dx: number, dy: number, dz = 0, commitHistory = true) => {
       if (ids.length === 0) return;
-      const targetSet = new Set(ids);
-      setActiveBlocks(
-        (prev) =>
-          prev.map((b) =>
-            targetSet.has(b.id)
-              ? {
-                  ...b,
-                  x: round2(b.x + dx),
-                  y: round2(b.y + dy),
-                  z: round2(Math.max(0, b.z + dz)),
-                }
-              : b,
-          ),
-        commitHistory,
-      );
+      setActiveBlocks((prev) => {
+        const targetSet = collectDescendantIds(prev, ids);
+        return prev.map((b) =>
+          targetSet.has(b.id)
+            ? {
+                ...b,
+                x: round2(b.x + dx),
+                y: round2(b.y + dy),
+                z: round2(Math.max(0, b.z + dz)),
+              }
+            : b,
+        );
+      }, commitHistory);
     },
     [setActiveBlocks],
   );
@@ -291,6 +412,12 @@ export function useStudioState(
         }
         return;
       }
+      if (mod && key === "g") {
+        e.preventDefault();
+        if (e.shiftKey) ungroupSelectedBlocks();
+        else groupSelectedBlocks();
+        return;
+      }
       if (mod && key === "a") {
         e.preventDefault();
         selectAllBlocks();
@@ -316,12 +443,14 @@ export function useStudioState(
     copySelectedBlocks,
     deleteSelectedBlocks,
     duplicateSelectedBlocks,
+    groupSelectedBlocks,
     pasteBlocks,
     redo,
     selectAllBlocks,
     selectedBlockIds.length,
     selectedBlocks.length,
     undo,
+    ungroupSelectedBlocks,
   ]);
 
   const selectTarget = (id: string) => {
@@ -343,10 +472,36 @@ export function useStudioState(
         }
         return;
       }
-      setActiveBlocks(
-        (prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)),
-        commitHistory,
-      );
+      setActiveBlocks((prev) => {
+        const target = prev.find((b) => b.id === id);
+        if (!target) return prev;
+
+        const dx = patch.x !== undefined ? round2(patch.x - target.x) : 0;
+        const dy = patch.y !== undefined ? round2(patch.y - target.y) : 0;
+        const dz = patch.z !== undefined ? round2(patch.z - target.z) : 0;
+        const hasPosDelta = dx !== 0 || dy !== 0 || dz !== 0;
+
+        const descendants =
+          hasPosDelta || patch.visible !== undefined
+            ? collectDescendantIds(prev, [id])
+            : new Set([id]);
+
+        return prev.map((b) => {
+          if (b.id === id) return { ...b, ...patch };
+          if (!descendants.has(b.id)) return b;
+          return {
+            ...b,
+            ...(hasPosDelta
+              ? {
+                  x: round2(b.x + dx),
+                  y: round2(b.y + dy),
+                  z: round2(Math.max(0, b.z + dz)),
+                }
+              : {}),
+            ...(patch.visible !== undefined ? { visible: patch.visible } : {}),
+          };
+        });
+      }, commitHistory);
     },
     [activeTarget, setActiveBlocks],
   );
@@ -409,7 +564,10 @@ export function useStudioState(
   };
 
   const deleteBlock = (id: string) => {
-    setActiveBlocks((prev) => prev.filter((b) => b.id !== id), true);
+    setActiveBlocks((prev) => {
+      const toDelete = collectDescendantIds(prev, [id]);
+      return prev.filter((b) => !toDelete.has(b.id));
+    }, true);
     setSelectedBlockIds((prev) => prev.filter((item) => item !== id));
   };
 
@@ -629,11 +787,15 @@ export function useStudioState(
     canUndo: history.length > 0,
     canRedo: future.length > 0,
     canPaste: clipboard.length > 0,
+    canUngroup: selectedBlocks.some((b) => b.type === "group"),
     undo,
     redo,
     copySelectedBlocks,
     pasteBlocks,
     duplicateSelectedBlocks,
+    groupSelectedBlocks,
+    ungroupSelectedBlocks,
+    reparentBlock,
     deleteSelectedBlocks,
     moveBlocksByDelta,
     alignSelectedBlocks,

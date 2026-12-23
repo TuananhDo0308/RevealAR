@@ -22,6 +22,21 @@ export function createBlockByType(
     position ? { ...block, x: position.x, y: position.y } : block;
 
   switch (type) {
+    case "group":
+      return withPos({
+        id,
+        type: "group",
+        label: "Nhóm (Group)",
+        visible: true,
+        x: 0,
+        y: 0,
+        z: 0.05,
+        width: 0.6,
+        height: 0.4,
+        rotationY: 0,
+        style: { accentColor, borderRadius: 12, opacity: 1 },
+        content: {},
+      });
     case "text":
       return withPos({
         id,

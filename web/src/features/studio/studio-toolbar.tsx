@@ -8,31 +8,23 @@ import {
   CopyPlus,
   Download,
   Grid3X3,
+  Group,
   Hand,
-  Image as ImageIcon,
   Loader2,
   Menu,
   MousePointer2,
-  MousePointerClick,
   PanelLeft,
   Play,
   Redo2,
   Save,
   Square,
-  Tag,
   Trash2,
-  Type,
   Undo2,
-  Video,
+  Ungroup,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_BG_SWATCHES, STUDIO_ZOOM } from "@/constants/studio";
-import type {
-  Campaign,
-  CanvasTool2D,
-  SpatialBlockType,
-  Target,
-} from "@/types";
+import type { Campaign, CanvasTool2D, Target } from "@/types";
 import { PublishDialog } from "@/features/ar/publish-dialog";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -60,6 +52,7 @@ interface StudioToolbarProps {
   canUndo: boolean;
   canRedo: boolean;
   canPaste: boolean;
+  canUngroup: boolean;
   hasSelection: boolean;
   showGrid: boolean;
   showLeftPanel: boolean;
@@ -72,10 +65,11 @@ interface StudioToolbarProps {
   onChangeViewMode: (mode: StudioViewMode) => void;
   onChangeCanvasTool: (tool: CanvasTool2D) => void;
   onChangeStudioBg: (color: string) => void;
-  onAddBlock: (type: SpatialBlockType) => void;
   onCopy: () => void;
   onPaste: () => void;
   onDuplicate: () => void;
+  onGroup: () => void;
+  onUngroup: () => void;
   onDelete: () => void;
   onUndo: () => void;
   onRedo: () => void;
@@ -139,6 +133,7 @@ export function StudioToolbar({
   canUndo,
   canRedo,
   canPaste,
+  canUngroup,
   hasSelection,
   showGrid,
   showLeftPanel,
@@ -151,10 +146,11 @@ export function StudioToolbar({
   onChangeViewMode,
   onChangeCanvasTool,
   onChangeStudioBg,
-  onAddBlock,
   onCopy,
   onPaste,
   onDuplicate,
+  onGroup,
+  onUngroup,
   onDelete,
   onUndo,
   onRedo,
@@ -166,23 +162,6 @@ export function StudioToolbar({
 }: StudioToolbarProps) {
   const t = useTranslations("studio");
   const tCommon = useTranslations("common");
-
-  const quickTools: {
-    type: SpatialBlockType;
-    icon: typeof Type;
-    label: string;
-  }[] = [
-    { type: "text", icon: Type, label: t("blocks.types.text.name") },
-    {
-      type: "button",
-      icon: MousePointerClick,
-      label: t("blocks.types.button.name"),
-    },
-    { type: "card", icon: Square, label: t("blocks.types.card.name") },
-    { type: "image", icon: ImageIcon, label: t("blocks.types.image.name") },
-    { type: "video", icon: Video, label: t("blocks.types.video.name") },
-    { type: "badge", icon: Tag, label: t("blocks.types.badge.name") },
-  ];
 
   const modeTabs: {
     id: StudioViewMode;
@@ -276,8 +255,8 @@ export function StudioToolbar({
         </div>
       </div>
 
-      {/* Center: Select/Hand + Quick Insert + Clipboard/Edit Shortcuts */}
-      <div className="hidden items-center gap-0.5 rounded-lg border border-white/[0.07] bg-white/[0.03] p-0.5 xl:flex">
+      {/* Center: Clean Action & Tool Bar (no redundant quick-insert clutter) */}
+      <div className="hidden items-center gap-0.5 rounded-lg border border-white/[0.07] bg-white/[0.03] p-0.5 lg:flex">
         {viewMode === "2d" ? (
           <>
             <ToolIconButton
@@ -297,21 +276,6 @@ export function StudioToolbar({
             <span className="mx-1 h-4 w-px bg-white/[0.08]" />
           </>
         ) : null}
-
-        {quickTools.map((tool) => {
-          const Icon = tool.icon;
-          return (
-            <ToolIconButton
-              key={tool.type}
-              label={`+ ${tool.label}`}
-              onClick={() => onAddBlock(tool.type)}
-            >
-              <Icon className="size-3.5" />
-            </ToolIconButton>
-          );
-        })}
-
-        <span className="mx-1 h-4 w-px bg-white/[0.08]" />
 
         <ToolIconButton
           label={t("copySelected")}
@@ -333,6 +297,16 @@ export function StudioToolbar({
           onClick={onDuplicate}
         >
           <CopyPlus className="size-3.5" />
+        </ToolIconButton>
+        <ToolIconButton label={t("groupSelected")} onClick={onGroup}>
+          <Group className="size-3.5" />
+        </ToolIconButton>
+        <ToolIconButton
+          label={t("ungroupSelected")}
+          disabled={!canUngroup}
+          onClick={onUngroup}
+        >
+          <Ungroup className="size-3.5" />
         </ToolIconButton>
         <ToolIconButton
           label={t("deleteSelected")}

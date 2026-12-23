@@ -153,6 +153,17 @@ export function SpatialCardView({
       ? "text-zinc-600"
       : "text-zinc-300";
 
+  // 0. Logical Group Container (dashed Figma/Spline group box)
+  if (block.type === "group") {
+    return (
+      <div className="pointer-events-none flex h-full w-full items-start justify-start rounded-xl border border-dashed border-white/25 bg-white/[0.02] p-1.5">
+        <span className="rounded bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-zinc-400">
+          {block.label}
+        </span>
+      </div>
+    );
+  }
+
   // 1. Freeform Text Layer
   if (block.type === "text") {
     const fontWeightMap = {

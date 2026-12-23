@@ -246,7 +246,13 @@
     "copySelected": "Sao chép (⌘C)",
     "pasteSelected": "Dán (⌘V)",
     "duplicateSelected": "Nhân bản (⌘D)",
+    "groupSelected": "Nhóm lại (⌘G)",
+    "ungroupSelected": "Tách nhóm (⇧⌘G)",
     "deleteSelected": "Xóa (⌫)",
+    "createGroup": "Tạo nhóm (Group)",
+    "dropToRoot": "Kéo vào đây để tách ra ngoài cùng",
+    "lockLayer": "Khóa lớp",
+    "unlockLayer": "Mở khóa lớp",
     "undo": "Hoàn tác (⌘Z)",
     "redo": "Làm lại (⇧⌘Z)",
     "toggleGrid": "Lưới & Bắt dính (G)",
@@ -288,6 +294,10 @@
         "presets": "Thẻ dựng sẵn"
       },
       "types": {
+        "group": {
+          "name": "Nhóm (Group)",
+          "description": "Gom nhiều lớp thành một nhóm để di chuyển và quản lý cùng lúc."
+        },
         "text": {
           "name": "Chữ tự do",
           "description": "Lớp chữ không khung, chỉnh cỡ chữ, màu sắc và căn lề tự do."

@@ -6,6 +6,7 @@ export type CardSurfaceStyle = "glass" | "solid" | "outline";
 export type CampaignStatus = "draft" | "published" | "archived";
 
 export type SpatialBlockType =
+  | "group"
   | "text"
   | "button"
   | "card"
@@ -82,6 +83,12 @@ export interface SpatialBlock {
   type: SpatialBlockType;
   label: string;
   visible: boolean;
+  /** Optional parent group or card ID for nested hierarchy */
+  parentId?: string | null;
+  /** Prevent accidental dragging/editing on canvas */
+  locked?: boolean;
+  /** UI state for collapsing children in the Objects tree */
+  collapsed?: boolean;
   /** Relative X position from target image center (in target-width units) */
   x: number;
   /** Relative Y position from target image center (in target-width units) */

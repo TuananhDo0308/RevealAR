@@ -5,10 +5,7 @@ import {
   ArrowLeftRight,
   ArrowUpDown,
   CornerUpLeft,
-  Layers2,
   Link2,
-  MoveHorizontal,
-  MoveVertical,
   RotateCw,
   Scan,
   Unlink2,
@@ -39,28 +36,81 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-function FigmaNumberInput({
-  icon,
-  label,
-  value,
-  step = 0.02,
-  suffix,
-  onChange,
-}: {
-  icon: React.ReactNode;
+interface FigmaScrubInputProps {
+  prefix: React.ReactNode;
   label: string;
   value: number;
   step?: number;
+  scrubStep?: number;
+  min?: number;
+  max?: number;
   suffix?: string;
-  onChange: (val: number) => void;
-}) {
+  onChange: (val: number, commit?: boolean) => void;
+}
+
+function FigmaScrubInput({
+  prefix,
+  label,
+  value,
+  step = 0.02,
+  scrubStep = 0.01,
+  min = -Infinity,
+  max = Infinity,
+  suffix,
+  onChange,
+}: FigmaScrubInputProps) {
+  const [scrubbing, setScrubbing] = useState(false);
+
+  function clamp(v: number): number {
+    const bounded = Math.max(min, Math.min(max, v));
+    return step >= 1 ? Math.round(bounded) : round2(bounded);
+  }
+
+  function handlePrefixPointerDown(e: React.PointerEvent<HTMLSpanElement>) {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startVal = Number.isFinite(value) ? value : 0;
+    let latestVal = startVal;
+    let moved = false;
+
+    setScrubbing(true);
+    document.body.style.cursor = "ew-resize";
+
+    function onMove(ev: PointerEvent) {
+      const dx = ev.clientX - startX;
+      if (Math.abs(dx) > 1) moved = true;
+      const mult = ev.shiftKey ? 5 : ev.altKey ? 0.25 : 1;
+      latestVal = clamp(startVal + dx * scrubStep * mult);
+      onChange(latestVal, false);
+    }
+
+    function onUp() {
+      setScrubbing(false);
+      document.body.style.cursor = "";
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if (moved) {
+        onChange(latestVal, true);
+      }
+    }
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
   return (
     <div
       title={label}
-      className="flex h-7 items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.03] px-2 transition-colors focus-within:border-[#2f7cf6]"
+      className={cn(
+        "flex h-7 items-center gap-1 rounded-md border bg-white/[0.03] px-1.5 transition-colors focus-within:border-[#2f7cf6]",
+        scrubbing ? "border-[#2f7cf6] bg-[#2f7cf6]/10" : "border-white/[0.07]",
+      )}
     >
-      <span className="flex shrink-0 items-center text-muted-foreground select-none">
-        {icon}
+      <span
+        onPointerDown={handlePrefixPointerDown}
+        className="flex h-full min-w-[18px] shrink-0 cursor-ew-resize items-center justify-center rounded text-[11px] font-semibold text-muted-foreground select-none hover:text-foreground"
+      >
+        {prefix}
       </span>
       <input
         type="number"
@@ -68,8 +118,9 @@ function FigmaNumberInput({
         value={Number.isFinite(value) ? value : 0}
         onChange={(e) => {
           const parsed = Number.parseFloat(e.target.value);
-          if (!Number.isNaN(parsed)) onChange(parsed);
+          if (!Number.isNaN(parsed)) onChange(clamp(parsed), false);
         }}
+        onBlur={() => onChange(clamp(value), true)}
         className="w-full min-w-0 bg-transparent text-right font-mono text-[11px] text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
       {suffix ? (
@@ -109,35 +160,32 @@ export function BlockSpatialForm({
     onUpdateBlock(block.id, { style: { ...block.style, ...patch } }, commit);
   };
 
-  function handleWidthChange(nextW: number) {
+  function handleWidthChange(nextW: number, commit = false) {
     const clampedW = round2(Math.max(0.16, Math.min(2.0, nextW)));
     if (lockAspect && block.width > 0) {
       const ratio = block.height / block.width;
       const nextH = round2(Math.max(0.05, Math.min(1.6, clampedW * ratio)));
-      onUpdateBlock(block.id, { width: clampedW, height: nextH });
+      onUpdateBlock(block.id, { width: clampedW, height: nextH }, commit);
     } else {
-      onUpdateBlock(block.id, { width: clampedW });
+      onUpdateBlock(block.id, { width: clampedW }, commit);
     }
   }
 
-  function handleHeightChange(nextH: number) {
+  function handleHeightChange(nextH: number, commit = false) {
     const clampedH = round2(Math.max(0.05, Math.min(1.6, nextH)));
     if (lockAspect && block.height > 0) {
       const ratio = block.width / block.height;
       const nextW = round2(Math.max(0.16, Math.min(2.0, clampedH * ratio)));
-      onUpdateBlock(block.id, { width: nextW, height: clampedH });
+      onUpdateBlock(block.id, { width: nextW, height: clampedH }, commit);
     } else {
-      onUpdateBlock(block.id, { height: clampedH });
+      onUpdateBlock(block.id, { height: clampedH }, commit);
     }
   }
 
   function handleToggleCorners() {
     if (independentCorners) {
       setIndependentCorners(false);
-      updateStyle(
-        { borderRadius: radii[0], borderRadii: undefined },
-        true,
-      );
+      updateStyle({ borderRadius: radii[0], borderRadii: undefined }, true);
     } else {
       setIndependentCorners(true);
       updateStyle(
@@ -154,49 +202,85 @@ export function BlockSpatialForm({
     }
   }
 
-  function handleCornerChange(index: 0 | 1 | 2 | 3, val: number) {
+  function handleCornerChange(
+    index: 0 | 1 | 2 | 3,
+    val: number,
+    commit = false,
+  ) {
     const clamped = Math.max(0, Math.min(64, Math.round(val)));
     const next: [number, number, number, number] = [...radii];
     next[index] = clamped;
-    updateStyle({ borderRadii: next, borderRadius: next[0] });
+    updateStyle({ borderRadii: next, borderRadius: next[0] }, commit);
   }
 
   const showTransform = section === "all" || section === "transform";
   const showAppearance = section === "all" || section === "appearance";
 
   return (
-    <div className="space-y-3 px-3.5 pb-4">
+    <div className="space-y-2.5 px-3.5 pb-4">
       {showTransform ? (
         <>
-          {/* Figma Position X / Y */}
-          <div className="grid grid-cols-2 gap-1.5">
-            <FigmaNumberInput
-              icon={<MoveHorizontal className="size-3" />}
+          {/* Scrubbable X / Y / Z Row (Explicit X, Y, Z axis letters) */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <FigmaScrubInput
+              prefix={<span className="text-red-400/90">X</span>}
               label={t("posX")}
               value={Number(block.x.toFixed(2))}
-              onChange={(v) => onUpdateBlock(block.id, { x: round2(v) })}
+              step={0.02}
+              scrubStep={0.006}
+              min={-2}
+              max={2}
+              onChange={(v, commit) =>
+                onUpdateBlock(block.id, { x: v }, commit)
+              }
             />
-            <FigmaNumberInput
-              icon={<MoveVertical className="size-3" />}
+            <FigmaScrubInput
+              prefix={<span className="text-emerald-400/90">Y</span>}
               label={t("posY")}
               value={Number(block.y.toFixed(2))}
-              onChange={(v) => onUpdateBlock(block.id, { y: round2(v) })}
+              step={0.02}
+              scrubStep={0.006}
+              min={-2}
+              max={2}
+              onChange={(v, commit) =>
+                onUpdateBlock(block.id, { y: v }, commit)
+              }
+            />
+            <FigmaScrubInput
+              prefix={<span className="text-blue-400/90">Z</span>}
+              label={t("posZ")}
+              value={Number(block.z.toFixed(2))}
+              step={0.01}
+              scrubStep={0.002}
+              min={0}
+              max={0.4}
+              onChange={(v, commit) =>
+                onUpdateBlock(block.id, { z: v }, commit)
+              }
             />
           </div>
 
-          {/* Figma Width / Height + Lock Proportions */}
+          {/* Scrubbable Width / Height + Lock Proportions */}
           <div className="flex items-center gap-1.5">
             <div className="grid flex-1 grid-cols-2 gap-1.5">
-              <FigmaNumberInput
-                icon={<ArrowLeftRight className="size-3" />}
+              <FigmaScrubInput
+                prefix={<ArrowLeftRight className="size-3" />}
                 label={t("width")}
                 value={Number(block.width.toFixed(2))}
+                step={0.02}
+                scrubStep={0.005}
+                min={0.16}
+                max={2.0}
                 onChange={handleWidthChange}
               />
-              <FigmaNumberInput
-                icon={<ArrowUpDown className="size-3" />}
+              <FigmaScrubInput
+                prefix={<ArrowUpDown className="size-3" />}
                 label={t("height")}
                 value={Number(block.height.toFixed(2))}
+                step={0.02}
+                scrubStep={0.005}
+                min={0.05}
+                max={1.6}
                 onChange={handleHeightChange}
               />
             </div>
@@ -219,87 +303,43 @@ export function BlockSpatialForm({
             </button>
           </div>
 
-          {/* 3D Depth Z + Y-Axis Rotation */}
+          {/* Scrubbable Rotation Y + Corner Radius Quick Row */}
           <div className="grid grid-cols-2 gap-1.5">
-            <FigmaNumberInput
-              icon={<Layers2 className="size-3" />}
-              label={t("posZ")}
-              step={0.01}
-              suffix="m"
-              value={Number(block.z.toFixed(2))}
-              onChange={(v) =>
-                onUpdateBlock(block.id, {
-                  z: round2(Math.max(0, Math.min(0.4, v))),
-                })
-              }
-            />
-            <FigmaNumberInput
-              icon={<RotateCw className="size-3" />}
+            <FigmaScrubInput
+              prefix={<RotateCw className="size-3" />}
               label={t("rotationY")}
-              step={1}
-              suffix="°"
               value={block.rotationY}
-              onChange={(v) =>
-                onUpdateBlock(block.id, {
-                  rotationY: Math.max(-60, Math.min(60, Math.round(v))),
-                })
+              step={1}
+              scrubStep={0.4}
+              min={-60}
+              max={60}
+              suffix="°"
+              onChange={(v, commit) =>
+                onUpdateBlock(block.id, { rotationY: Math.round(v) }, commit)
               }
             />
-          </div>
-
-          {/* Quick Depth & Tilt Sliders */}
-          <div className="space-y-2 pt-0.5">
-            <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
-                <Label className="text-[11px] text-muted-foreground">
-                  {t("posZ")}
-                </Label>
-                <span className="font-mono text-muted-foreground">
-                  {block.z.toFixed(2)}m
-                </span>
+            <div className="flex items-center gap-1">
+              <div className="flex-1">
+                <FigmaScrubInput
+                  prefix={<CornerUpLeft className="size-3" />}
+                  label={t("borderRadius")}
+                  value={uniformRadius}
+                  step={1}
+                  scrubStep={0.3}
+                  min={0}
+                  max={64}
+                  suffix="px"
+                  onChange={(v, commit) =>
+                    updateStyle(
+                      {
+                        borderRadius: Math.round(v),
+                        borderRadii: undefined,
+                      },
+                      commit,
+                    )
+                  }
+                />
               </div>
-              <Slider
-                min={0}
-                max={0.25}
-                step={0.01}
-                value={[block.z]}
-                onValueChange={(v) =>
-                  onUpdateBlock(block.id, { z: sliderNum(v) })
-                }
-              />
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
-                <Label className="text-[11px] text-muted-foreground">
-                  {t("rotationY")}
-                </Label>
-                <span className="font-mono text-muted-foreground">
-                  {block.rotationY}°
-                </span>
-              </div>
-              <Slider
-                min={-45}
-                max={45}
-                step={1}
-                value={[block.rotationY]}
-                onValueChange={(v) =>
-                  onUpdateBlock(block.id, { rotationY: sliderNum(v) })
-                }
-              />
-            </div>
-          </div>
-        </>
-      ) : null}
-
-      {showAppearance ? (
-        <div className="space-y-3">
-          {/* Figma-style Corner Radius (Uniform <-> Independent 4 Corners) */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label className="text-[11px] text-muted-foreground">
-                {t("borderRadius")}
-              </Label>
               <button
                 type="button"
                 title={
@@ -309,7 +349,7 @@ export function BlockSpatialForm({
                 }
                 onClick={handleToggleCorners}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded border transition-colors",
+                  "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
                   independentCorners
                     ? "border-[#2f7cf6] bg-[#2f7cf6]/20 text-blue-300"
                     : "border-white/[0.07] bg-white/[0.03] text-muted-foreground hover:text-foreground",
@@ -318,79 +358,64 @@ export function BlockSpatialForm({
                 <Scan className="size-3" />
               </button>
             </div>
-
-            {!independentCorners ? (
-              <div className="flex items-center gap-2">
-                <div className="w-24 shrink-0">
-                  <FigmaNumberInput
-                    icon={<CornerUpLeft className="size-3" />}
-                    label={t("borderRadius")}
-                    step={1}
-                    suffix="px"
-                    value={uniformRadius}
-                    onChange={(v) =>
-                      updateStyle({
-                        borderRadius: Math.max(0, Math.min(64, Math.round(v))),
-                        borderRadii: undefined,
-                      })
-                    }
-                  />
-                </div>
-                <div className="flex-1">
-                  <Slider
-                    min={0}
-                    max={40}
-                    step={1}
-                    value={[Math.min(40, uniformRadius)]}
-                    onValueChange={(v) =>
-                      updateStyle({
-                        borderRadius: sliderNum(v),
-                        borderRadii: undefined,
-                      })
-                    }
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-1.5">
-                <FigmaNumberInput
-                  icon={<span className="text-[11px] leading-none">⌜</span>}
-                  label="Top-Left"
-                  step={1}
-                  suffix="px"
-                  value={radii[0]}
-                  onChange={(v) => handleCornerChange(0, v)}
-                />
-                <FigmaNumberInput
-                  icon={<span className="text-[11px] leading-none">⌝</span>}
-                  label="Top-Right"
-                  step={1}
-                  suffix="px"
-                  value={radii[1]}
-                  onChange={(v) => handleCornerChange(1, v)}
-                />
-                <FigmaNumberInput
-                  icon={<span className="text-[11px] leading-none">⌞</span>}
-                  label="Bottom-Left"
-                  step={1}
-                  suffix="px"
-                  value={radii[3]}
-                  onChange={(v) => handleCornerChange(3, v)}
-                />
-                <FigmaNumberInput
-                  icon={<span className="text-[11px] leading-none">⌟</span>}
-                  label="Bottom-Right"
-                  step={1}
-                  suffix="px"
-                  value={radii[2]}
-                  onChange={(v) => handleCornerChange(2, v)}
-                />
-              </div>
-            )}
           </div>
 
+          {/* Independent 4-Corner Scrubbable Grid when unlinked */}
+          {independentCorners ? (
+            <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-white/[0.06] bg-white/[0.02] p-2">
+              <FigmaScrubInput
+                prefix={<span className="text-xs leading-none">⌜</span>}
+                label="Top-Left"
+                step={1}
+                scrubStep={0.3}
+                min={0}
+                max={64}
+                suffix="px"
+                value={radii[0]}
+                onChange={(v, commit) => handleCornerChange(0, v, commit)}
+              />
+              <FigmaScrubInput
+                prefix={<span className="text-xs leading-none">⌝</span>}
+                label="Top-Right"
+                step={1}
+                scrubStep={0.3}
+                min={0}
+                max={64}
+                suffix="px"
+                value={radii[1]}
+                onChange={(v, commit) => handleCornerChange(1, v, commit)}
+              />
+              <FigmaScrubInput
+                prefix={<span className="text-xs leading-none">⌞</span>}
+                label="Bottom-Left"
+                step={1}
+                scrubStep={0.3}
+                min={0}
+                max={64}
+                suffix="px"
+                value={radii[3]}
+                onChange={(v, commit) => handleCornerChange(3, v, commit)}
+              />
+              <FigmaScrubInput
+                prefix={<span className="text-xs leading-none">⌟</span>}
+                label="Bottom-Right"
+                step={1}
+                scrubStep={0.3}
+                min={0}
+                max={64}
+                suffix="px"
+                value={radii[2]}
+                onChange={(v, commit) => handleCornerChange(2, v, commit)}
+              />
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      {showAppearance ? (
+        <div className="space-y-3">
           {/* Opacity */}
-          <div className="space-y-1">
+          <div className="space-y-1.5">
             <div className="flex justify-between text-[11px]">
               <Label className="text-[11px] text-muted-foreground">
                 {t("opacity")}
