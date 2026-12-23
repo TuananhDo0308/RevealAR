@@ -5,8 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
   ChevronsUpDown,
-  Layers,
-  LayoutDashboard,
+  FolderKanban,
   LogOut,
   ScanLine,
   Settings,
@@ -15,7 +14,6 @@ import {
 import { useTranslations } from "next-intl";
 import { signOut } from "@/lib/auth-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,26 +63,20 @@ export function AppSidebar({ user }: AppSidebarProps) {
     {
       title: tSidebar("nav.campaigns"),
       href: "/dashboard",
-      icon: LayoutDashboard,
-      badge: null,
-    },
-    {
-      title: tSidebar("nav.studio"),
-      href: "/dashboard#studio",
-      icon: Layers,
-      badge: tSidebar("badges.phase1"),
+      icon: FolderKanban,
+      disabled: false,
     },
     {
       title: tSidebar("nav.analytics"),
       href: "/dashboard#analytics",
       icon: BarChart3,
-      badge: tSidebar("badges.phase4"),
+      disabled: true,
     },
     {
       title: tSidebar("nav.settings"),
       href: "/dashboard#settings",
       icon: Settings,
-      badge: null,
+      disabled: true,
     },
   ];
 
@@ -96,18 +88,18 @@ export function AppSidebar({ user }: AppSidebarProps) {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader>
+      <SidebarHeader className="border-b border-sidebar-border/60 py-3">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" render={<Link href="/dashboard" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
                 <ScanLine className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">
+                <span className="truncate font-semibold tracking-tight">
                   {tCommon("brandName")}
                 </span>
-                <span className="truncate text-xs text-muted-foreground">
+                <span className="truncate text-[11px] text-muted-foreground">
                   {tCommon("brandTagline")}
                 </span>
               </div>
@@ -116,32 +108,38 @@ export function AppSidebar({ user }: AppSidebarProps) {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="py-2">
         <SidebarGroup>
-          <SidebarGroupLabel>{tSidebar("workspaceGroup")}</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
+          <SidebarGroupLabel className="px-2 text-[11px] font-medium tracking-wider text-muted-foreground/80 uppercase">
+            {tSidebar("workspaceGroup")}
+          </SidebarGroupLabel>
+          <SidebarGroupContent className="mt-1">
+            <SidebarMenu className="gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = pathname === item.href;
                 return (
                   <SidebarMenuItem key={item.href}>
-                    <SidebarMenuButton
-                      isActive={isActive}
-                      tooltip={item.title}
-                      render={<Link href={item.href} />}
-                    >
-                      <Icon className="size-4" />
-                      <span className="flex-1 truncate">{item.title}</span>
-                      {item.badge ? (
-                        <Badge
-                          variant="secondary"
-                          className="ml-auto px-1.5 py-0 text-[10px]"
-                        >
-                          {item.badge}
-                        </Badge>
-                      ) : null}
-                    </SidebarMenuButton>
+                    {item.disabled ? (
+                      <SidebarMenuButton
+                        tooltip={`${item.title} (${tSidebar("badges.phase4")})`}
+                        disabled
+                        className="h-9 opacity-50"
+                      >
+                        <Icon className="size-4" />
+                        <span className="flex-1 truncate">{item.title}</span>
+                      </SidebarMenuButton>
+                    ) : (
+                      <SidebarMenuButton
+                        isActive={isActive}
+                        tooltip={item.title}
+                        className="h-9 font-medium"
+                        render={<Link href={item.href} />}
+                      >
+                        <Icon className="size-4" />
+                        <span className="flex-1 truncate">{item.title}</span>
+                      </SidebarMenuButton>
+                    )}
                   </SidebarMenuItem>
                 );
               })}
@@ -150,7 +148,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="border-t border-sidebar-border/60 py-2.5">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -166,7 +164,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                   {user.image ? (
                     <AvatarImage src={user.image} alt={user.name} />
                   ) : null}
-                  <AvatarFallback className="rounded-lg text-xs">
+                  <AvatarFallback className="rounded-lg bg-muted text-xs font-medium">
                     {getInitials(user.name)}
                   </AvatarFallback>
                 </Avatar>
@@ -176,7 +174,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                     {user.email}
                   </span>
                 </div>
-                <ChevronsUpDown className="ml-auto size-4" />
+                <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 className="w-56 rounded-lg"

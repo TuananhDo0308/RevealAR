@@ -1,35 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Image as ImageIcon, Layers, Loader2, ScanLine, Trash2 } from "lucide-react";
+import { LayoutGrid, List, ScanLine, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { CampaignCardItem } from "@/types";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { CampaignCard } from "./campaign-card";
 import { CreateCampaignDialog } from "./create-campaign-dialog";
 
 export type { CampaignCardItem };
+
+type StatusFilter = "all" | "published" | "draft";
+type ViewMode = "grid" | "list";
 
 interface CampaignsGridProps {
   initialCampaigns: CampaignCardItem[];
@@ -37,11 +22,36 @@ interface CampaignsGridProps {
 
 export function CampaignsGrid({ initialCampaigns }: CampaignsGridProps) {
   const t = useTranslations("dashboard");
-  const tCommon = useTranslations("common");
   const router = useRouter();
 
   const [items, setItems] = useState<CampaignCardItem[]>(initialCampaigns);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+
+  const counts = useMemo(
+    () => ({
+      all: items.length,
+      published: items.filter((c) => c.status === "published").length,
+      draft: items.filter((c) => c.status === "draft").length,
+    }),
+    [items],
+  );
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (statusFilter !== "all" && item.status !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.slug.toLowerCase().includes(q)
+      );
+    });
+  }, [items, searchQuery, statusFilter]);
 
   async function handleDelete(id: string) {
     setDeletingId(id);
@@ -58,130 +68,166 @@ export function CampaignsGrid({ initialCampaigns }: CampaignsGridProps) {
 
   if (items.length === 0) {
     return (
-      <Card className="border-dashed">
-        <CardHeader className="items-center text-center">
-          <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-muted">
-            <ScanLine className="size-6 text-muted-foreground" />
-          </div>
-          <CardTitle>{t("empty.title")}</CardTitle>
-          <CardDescription className="max-w-md">
-            {t("empty.description")}
-          </CardDescription>
-        </CardHeader>
-        <CardFooter className="justify-center">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-16 text-center">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-xl border bg-muted/50">
+          <ScanLine className="size-5 text-muted-foreground" />
+        </div>
+        <h2 className="text-base font-semibold">{t("empty.title")}</h2>
+        <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+          {t("empty.description")}
+        </p>
+        <div className="mt-6">
           <CreateCampaignDialog />
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     );
   }
 
+  const filterTabs: { id: StatusFilter; label: string; count: number }[] = [
+    { id: "all", label: t("filters.all"), count: counts.all },
+    {
+      id: "published",
+      label: t("filters.published"),
+      count: counts.published,
+    },
+    { id: "draft", label: t("filters.draft"), count: counts.draft },
+  ];
+
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {items.map((campaign) => (
-        <Card key={campaign.id} className="flex flex-col overflow-hidden pt-0">
-          <div className="relative aspect-[16/10] w-full overflow-hidden border-b bg-zinc-950">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={campaign.coverImageUrl || "/samples/default-target.svg"}
-              alt={campaign.title}
-              className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-            />
-            <Badge
-              variant={
-                campaign.status === "published" ? "default" : "secondary"
-              }
-              className="absolute top-2.5 right-2.5"
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="h-9 bg-background pr-8 pl-9"
+          />
+          {searchQuery ? (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground"
+              aria-label={t("clearFilters")}
             >
-              {t(`status.${campaign.status}`)}
-            </Badge>
+              <X className="size-3.5" />
+            </button>
+          ) : null}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex items-center rounded-lg border bg-background p-0.5">
+            {filterTabs.map((tab) => {
+              const active = statusFilter === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setStatusFilter(tab.id)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                    active
+                      ? "bg-muted text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <span>{tab.label}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0 text-[10px] tabular-nums",
+                      active
+                        ? "bg-background text-foreground"
+                        : "bg-muted/70 text-muted-foreground",
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <CardHeader className="pb-2">
-            <CardTitle className="truncate text-base">
-              {campaign.title}
-            </CardTitle>
-            <CardDescription className="truncate font-mono text-xs">
-              /s/{campaign.slug}
-            </CardDescription>
-          </CardHeader>
-
-          <CardContent className="flex-1 pb-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Layers className="size-3.5" />
-              <span>{t("targetsCount", { count: campaign.targetsCount })}</span>
-            </div>
-          </CardContent>
-
-          <CardFooter className="flex items-center justify-between gap-1.5 border-t pt-3">
+          <div className="inline-flex items-center rounded-lg border bg-background p-0.5">
             <Button
-              size="sm"
-              className="flex-1"
-              render={<Link href={`/studio/${campaign.id}`} />}
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setViewMode("grid")}
+              aria-label={t("view.grid")}
+              title={t("view.grid")}
+              className={cn(
+                "size-7",
+                viewMode === "grid"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground",
+              )}
             >
-              {t("openStudio")}
+              <LayoutGrid className="size-3.5" />
             </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => setViewMode("list")}
+              aria-label={t("view.list")}
+              title={t("view.list")}
+              className={cn(
+                "size-7",
+                viewMode === "list"
+                  ? "bg-muted text-foreground"
+                  : "text-muted-foreground",
+              )}
+            >
+              <List className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+      </div>
 
-            {campaign.status === "published" ? (
-              <>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  title={`/s/${campaign.slug}`}
-                  render={<Link href={`/s/${campaign.slug}`} target="_blank" />}
-                >
-                  <Camera className="size-4" />
-                </Button>
-                <Button
-                  size="icon-sm"
-                  variant="outline"
-                  title={`/g/${campaign.slug}`}
-                  render={<Link href={`/g/${campaign.slug}`} target="_blank" />}
-                >
-                  <ImageIcon className="size-4" />
-                </Button>
-              </>
-            ) : null}
-
-            <AlertDialog>
-              <AlertDialogTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    disabled={deletingId === campaign.id}
-                    title={tCommon("delete")}
-                  />
-                }
-              >
-                {deletingId === campaign.id ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4 text-destructive" />
-                )}
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    {t("deleteConfirmTitle")}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("deleteConfirmDescription")}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{tCommon("cancel")}</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => handleDelete(campaign.id)}
-                  >
-                    {tCommon("delete")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </CardFooter>
-        </Card>
-      ))}
+      {filteredItems.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed bg-card px-6 py-12 text-center">
+          <p className="text-sm font-medium">{t("noResults.title")}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("noResults.description")}
+          </p>
+          <Button
+            variant="outline"
+            size="sm"
+            className="mt-4"
+            onClick={() => {
+              setSearchQuery("");
+              setStatusFilter("all");
+            }}
+          >
+            {t("clearFilters")}
+          </Button>
+        </div>
+      ) : viewMode === "grid" ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredItems.map((campaign) => (
+            <CampaignCard
+              key={campaign.id}
+              campaign={campaign}
+              viewMode="grid"
+              deleting={deletingId === campaign.id}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="divide-y overflow-hidden rounded-xl border bg-card">
+          {filteredItems.map((campaign) => (
+            <CampaignCard
+              key={campaign.id}
+              campaign={campaign}
+              viewMode="list"
+              deleting={deletingId === campaign.id}
+              onDelete={handleDelete}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
