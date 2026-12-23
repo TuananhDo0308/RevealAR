@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { STUDIO_HISTORY_LIMIT } from "@/constants/studio";
 import type {
   AlignAxis,
+  BlockBatchUpdates,
   Campaign,
   SpatialBlock,
   SpatialBlockType,
@@ -334,6 +335,21 @@ export function useStudioState(
     [setActiveBlocks],
   );
 
+  const batchUpdateBlocks = useCallback(
+    (updates: BlockBatchUpdates, commitHistory = true) => {
+      if (Object.keys(updates).length === 0) return;
+      setActiveBlocks(
+        (prev) =>
+          prev.map((b) => {
+            const patch = updates[b.id];
+            return patch ? { ...b, ...patch } : b;
+          }),
+        commitHistory,
+      );
+    },
+    [setActiveBlocks],
+  );
+
   const rotateBlocksAroundPivot = useCallback(
     (
       ids: string[],
@@ -345,32 +361,55 @@ export function useStudioState(
       setActiveBlocks((prev) => {
         const pivot = prev.find((b) => b.id === pivotId);
         if (!pivot) return prev;
+        const byId = new Map(prev.map((b) => [b.id, b]));
         const targetSet = collectDescendantIds(prev, ids);
         const rad = (deltaDeg * Math.PI) / 180;
         const cos = Math.cos(rad);
         const sin = Math.sin(rad);
 
+        // Pass 1: Orbit all blocks that are NOT direct children of a rotating Card frame
+        const movedPos = new Map<string, { x: number; z: number }>();
+        for (const b of prev) {
+          if (!targetSet.has(b.id)) continue;
+          const parent = b.parentId ? byId.get(b.parentId) : undefined;
+          const isChildOfRotatingCard =
+            parent?.type === "card" && targetSet.has(parent.id);
+          if (b.id === pivotId) {
+            movedPos.set(b.id, { x: b.x, z: b.z });
+          } else if (!isChildOfRotatingCard) {
+            const dx = b.x - pivot.x;
+            const dz = b.z - pivot.z;
+            movedPos.set(b.id, {
+              x: round2(pivot.x + dx * cos + dz * sin),
+              z: round2(Math.max(0, pivot.z - dx * sin + dz * cos)),
+            });
+          }
+        }
+
+        // Pass 2: Apply updates, keeping Card children aligned with their parent Card's new world position
         return prev.map((b) => {
           if (!targetSet.has(b.id)) return b;
           const nextRot = Math.max(
             -180,
             Math.min(180, Math.round(b.rotationY + deltaDeg)),
           );
-          if (b.id === pivotId) {
-            return { ...b, rotationY: nextRot };
+          const parent = b.parentId ? byId.get(b.parentId) : undefined;
+          if (parent?.type === "card" && targetSet.has(parent.id)) {
+            const parentNew = movedPos.get(parent.id);
+            const dxCard = parentNew ? round2(parentNew.x - parent.x) : 0;
+            const dzCard = parentNew ? round2(parentNew.z - parent.z) : 0;
+            return {
+              ...b,
+              x: round2(b.x + dxCard),
+              z: round2(Math.max(0, b.z + dzCard)),
+              rotationY: nextRot,
+            };
           }
-          // Rotate descendant position around pivot Y-axis (unless already child of same tilted card handled via parentId)
-          const dx = b.x - pivot.x;
-          const dz = b.z - pivot.z;
-          const isDirectCardChild =
-            pivot.type === "card" && b.parentId === pivot.id;
-          if (isDirectCardChild) {
-            return { ...b, rotationY: nextRot };
-          }
+          const pos = movedPos.get(b.id);
           return {
             ...b,
-            x: round2(pivot.x + dx * cos + dz * sin),
-            z: round2(Math.max(0, pivot.z - dx * sin + dz * cos)),
+            x: pos ? pos.x : b.x,
+            z: pos ? pos.z : b.z,
             rotationY: nextRot,
           };
         });
@@ -910,6 +949,7 @@ export function useStudioState(
     reparentBlock,
     deleteSelectedBlocks,
     moveBlocksByDelta,
+    batchUpdateBlocks,
     rotateBlocksAroundPivot,
     alignSelectedBlocks,
     selectTarget,

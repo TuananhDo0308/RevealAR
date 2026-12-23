@@ -2,10 +2,11 @@ import type { SpatialBlockType } from "@/types";
 
 export const BASE_TARGET_WIDTH_PX = 340;
 export const GRID_SNAP_STEP = 0.04;
+export const KONVA_SNAP_THRESHOLD_PX = 6;
 export const STUDIO_ZOOM = {
-  min: 0.5,
-  max: 1.5,
-  step: 0.1,
+  min: 0.25,
+  max: 3,
+  step: 0.15,
   default: 1,
 } as const;
 
