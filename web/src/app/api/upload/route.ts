@@ -39,15 +39,16 @@ export async function POST(request: Request) {
         : "target-image";
 
     if (kind === "mind-file") {
-      if (!file.name.toLowerCase().endsWith(".mind")) {
+      const lower = file.name.toLowerCase();
+      if (!lower.endsWith(".mind") && !lower.endsWith(".json")) {
         return NextResponse.json(
-          { error: "Only .mind files are allowed for mind-file uploads" },
+          { error: "Only .mind or .json target manifests are allowed" },
           { status: 400 }
         );
       }
       if (file.size > MAX_MIND_SIZE) {
         return NextResponse.json(
-          { error: "File .mind exceeds maximum size of 25MB" },
+          { error: "Target manifest exceeds maximum size of 25MB" },
           { status: 400 }
         );
       }

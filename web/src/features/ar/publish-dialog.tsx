@@ -15,7 +15,7 @@ import {
 import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import type { Campaign, Target } from "@/db/schema";
-import { compileMindFileInBrowser } from "./mind-compiler";
+import { buildAndUploadEighthWallManifest } from "./target-builder";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -95,13 +95,16 @@ export function PublishDialog({
 
       setStep("compiling");
       const imageUrls = targets.map((tgt) => tgt.imageUrl);
-      const mindFile = await compileMindFileInBrowser(imageUrls, (pct) => {
-        setProgress(pct);
-      });
+      const manifestFile = await buildAndUploadEighthWallManifest(
+        imageUrls,
+        (pct) => {
+          setProgress(pct);
+        }
+      );
 
       setStep("uploading");
       const formData = new FormData();
-      formData.append("file", mindFile);
+      formData.append("file", manifestFile);
       formData.append("kind", "mind-file");
 
       const uploadRes = await fetch("/api/upload", {

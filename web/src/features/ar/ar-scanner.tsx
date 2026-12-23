@@ -15,6 +15,10 @@ import {
 import { useTranslations } from "next-intl";
 import type { Campaign, SpatialBlock, Target } from "@/db/schema";
 import { renderBlockToDataUrl } from "./spatial-canvas-texture";
+import {
+  generateLuminanceTarget,
+  type EighthWallTargetData,
+} from "./target-builder";
 import { Button } from "@/components/ui/button";
 
 interface ARScannerProps {
@@ -24,27 +28,20 @@ interface ARScannerProps {
 
 declare global {
   interface Window {
-    AFRAME?: {
-      components: Record<string, unknown>;
-      registerComponent: (name: string, def: Record<string, unknown>) => void;
-      THREE: {
-        Vector3: new () => {
-          set: (x: number, y: number, z: number) => void;
-          copy: (v: unknown) => void;
-          distanceTo: (v: unknown) => number;
-          lerp: (v: unknown, alpha: number) => void;
-        };
-        Quaternion: new () => {
-          copy: (q: unknown) => void;
-          angleTo: (q: unknown) => number;
-          slerp: (q: unknown, alpha: number) => void;
-        };
+    XR8?: {
+      XrController?: {
+        configure: (config: {
+          imageTargetData?: EighthWallTargetData[];
+        }) => void;
       };
     };
   }
 }
 
-function loadScriptOnce(src: string): Promise<void> {
+function loadScriptOnce(
+  src: string,
+  attrs?: Record<string, string>
+): Promise<void> {
   return new Promise((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(
       `script[src="${src}"]`
@@ -67,6 +64,9 @@ function loadScriptOnce(src: string): Promise<void> {
     script.src = src;
     script.async = false;
     script.crossOrigin = "anonymous";
+    if (attrs) {
+      Object.entries(attrs).forEach(([k, v]) => script.setAttribute(k, v));
+    }
     script.onload = () => {
       script.dataset.loaded = "true";
       resolve();
@@ -130,9 +130,21 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
   useEffect(() => {
     let cancelled = false;
     const container = containerRef.current;
-    if (!container || !campaign.mindFileUrl) return;
+    if (!container || targets.length === 0) return;
 
-    // Ensure document background never occludes MindAR's camera <video>
+    // Upgrade camera stream to 720p HD for crisp keypoint tracking (from legacy app)
+    const mediaDevices = navigator?.mediaDevices;
+    const origGUM = mediaDevices?.getUserMedia?.bind(mediaDevices);
+    if (mediaDevices && origGUM) {
+      mediaDevices.getUserMedia = function (constraints) {
+        if (constraints && typeof constraints.video === "object" && constraints.video) {
+          constraints.video.width = { ideal: 1280, min: 640 };
+          constraints.video.height = { ideal: 720, min: 480 };
+        }
+        return origGUM(constraints);
+      };
+    }
+
     const prevHtmlBg = document.documentElement.style.background;
     const prevBodyBg = document.body.style.background;
     const prevBodyOverflow = document.body.style.overflow;
@@ -140,116 +152,14 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
     document.body.style.background = "transparent";
     document.body.style.overflow = "hidden";
 
-    // Keep MindAR's injected <video> visible above body & below WebGL canvas
-    const styleVideo = (video: HTMLVideoElement) => {
-      video.setAttribute("playsinline", "");
-      video.setAttribute("webkit-playsinline", "");
-      video.muted = true;
-      video.autoplay = true;
-      video.style.position = "fixed";
-      video.style.inset = "0";
-      video.style.width = "100vw";
-      video.style.height = "100dvh";
-      video.style.objectFit = "cover";
-      video.style.zIndex = "0";
-      video.style.display = "block";
-      video.style.opacity = "1";
-    };
-
-    const observer = new MutationObserver(() => {
-      document.querySelectorAll("video").forEach((v) => styleVideo(v));
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
-
     logEvent("session_start");
 
-    async function initAR() {
+    let xrLoadedListener: (() => void) | null = null;
+    let readyFallbackTimer: number | null = null;
+
+    async function initEighthWall() {
       try {
-        // 1. Load A-Frame & MindAR-AFrame sequentially
-        await loadScriptOnce("https://aframe.io/releases/1.5.0/aframe.min.js");
-        await loadScriptOnce(
-          "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"
-        );
-
-        if (cancelled) return;
-
-        // 2. Register Dual-Stage 60 FPS Anti-Jitter Stabilizer Component
-        const AFRAME = window.AFRAME;
-        if (AFRAME && !AFRAME.components["revealar-stabilizer"]) {
-          AFRAME.registerComponent("revealar-stabilizer", {
-            schema: {
-              enabled: { type: "boolean", default: true },
-            },
-            init: function (this: Record<string, unknown>) {
-              this.initialized = false;
-              this.smoothPos = new AFRAME.THREE.Vector3();
-              this.smoothQuat = new AFRAME.THREE.Quaternion();
-              this.smoothScale = new AFRAME.THREE.Vector3();
-            },
-            tick: function (this: Record<string, unknown>) {
-              const data = this.data as { enabled: boolean };
-              if (!data.enabled) return;
-              const el = this.el as {
-                object3D: {
-                  visible: boolean;
-                  position: {
-                    copy: (v: unknown) => void;
-                    distanceTo: (v: unknown) => number;
-                    lerp: (v: unknown, a: number) => void;
-                  };
-                  quaternion: {
-                    copy: (q: unknown) => void;
-                    angleTo: (q: unknown) => number;
-                    slerp: (q: unknown, a: number) => void;
-                  };
-                  scale: {
-                    copy: (v: unknown) => void;
-                    lerp: (v: unknown, a: number) => void;
-                  };
-                };
-              };
-              const obj = el.object3D;
-              if (!obj.visible) {
-                this.initialized = false;
-                return;
-              }
-              const smoothPos = this.smoothPos as typeof obj.position;
-              const smoothQuat = this.smoothQuat as typeof obj.quaternion;
-              const smoothScale = this.smoothScale as typeof obj.scale;
-
-              if (!this.initialized) {
-                smoothPos.copy(obj.position);
-                smoothQuat.copy(obj.quaternion);
-                smoothScale.copy(obj.scale);
-                this.initialized = true;
-                return;
-              }
-
-              const posDelta = obj.position.distanceTo(smoothPos);
-              const rotDelta = obj.quaternion.angleTo(smoothQuat);
-
-              // Hand-jitter deadzone (< 1.5mm and < 0.35 deg)
-              if (posDelta < 0.0015 && rotDelta < 0.006) {
-                obj.position.copy(smoothPos);
-                obj.quaternion.copy(smoothQuat);
-                obj.scale.copy(smoothScale);
-                return;
-              }
-
-              // Adaptive damped LERP/SLERP catch-up
-              const alpha = posDelta > 0.05 ? 0.32 : 0.16;
-              smoothPos.lerp(obj.position, alpha);
-              smoothQuat.slerp(obj.quaternion, alpha);
-              smoothScale.lerp(obj.scale, 0.25);
-
-              obj.position.copy(smoothPos);
-              obj.quaternion.copy(smoothQuat);
-              obj.scale.copy(smoothScale);
-            },
-          });
-        }
-
-        // 3. Pre-render all SpatialBlock Canvas Textures
+        // 1. Pre-render all SpatialBlock Canvas textures in parallel with target manifest
         const textureMap = new Map<string, string>();
         for (const target of targets) {
           for (const block of target.blocks) {
@@ -263,35 +173,80 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
           }
         }
 
+        // 2. Resolve 8th Wall imageTargetData manifest (.json or fallback on-the-fly luminance)
+        let imageTargetData: EighthWallTargetData[] = [];
+        if (campaign.mindFileUrl && campaign.mindFileUrl.toLowerCase().endsWith(".json")) {
+          const res = await fetch(campaign.mindFileUrl);
+          if (res.ok) {
+            imageTargetData = (await res.json()) as EighthWallTargetData[];
+          }
+        }
+
+        if (imageTargetData.length === 0) {
+          // Fallback for campaigns published before 8th Wall migration
+          for (let i = 0; i < targets.length; i++) {
+            const lum = await generateLuminanceTarget(targets[i].imageUrl, i);
+            imageTargetData.push({
+              type: "PLANAR",
+              properties: {
+                top: 0,
+                left: 0,
+                width: lum.width,
+                height: lum.height,
+                isRotated: false,
+                originalWidth: lum.width,
+                originalHeight: lum.height,
+              },
+              imagePath: lum.dataUrl,
+              metadata: null,
+              name: `target-${i}`,
+            });
+          }
+        }
+
+        if (cancelled) return;
+
+        // 3. Load 8frame 1.5.0 + @8thwall/engine-binary + @8thwall/xrextras in exact order
+        await loadScriptOnce("/vendor/8frame-1.5.0.min.js");
+        await loadScriptOnce(
+          "https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js",
+          { "data-preload-chunks": "slam" }
+        );
+        await loadScriptOnce(
+          "https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js"
+        );
+
         if (cancelled || !container) return;
 
-        // 4. Build A-Frame Scene dynamically
-        const antiJitter = campaign.settings.enableAntiJitter;
-        const mindarAttr = antiJitter
-          ? `imageTargetSrc: ${campaign.mindFileUrl}; filterMinCF: 0.0001; filterBeta: 0.001; missTolerance: 10; warmupTolerance: 4; uiScanning: no; uiLoading: no; uiError: no;`
-          : `imageTargetSrc: ${campaign.mindFileUrl}; uiScanning: no; uiLoading: no; uiError: no;`;
+        // 4. Configure XR8 image targets immediately or on xrloaded
+        const configureTargets = () => {
+          if (window.XR8?.XrController) {
+            window.XR8.XrController.configure({ imageTargetData });
+          }
+        };
 
+        if (window.XR8?.XrController) {
+          configureTargets();
+        } else {
+          xrLoadedListener = configureTargets;
+          window.addEventListener("xrloaded", xrLoadedListener, { once: true });
+        }
+
+        // 5. Build A-Frame + 8th Wall Scene
         const scene = document.createElement("a-scene");
-        scene.setAttribute("embedded", "");
-        scene.setAttribute("mindar-image", mindarAttr);
-        scene.setAttribute("color-space", "sRGB");
-        scene.setAttribute(
-          "renderer",
-          "alpha: true; colorManagement: true; physicallyCorrectLights: true; antialias: true"
-        );
+        scene.setAttribute("xrextras-gesture-detector", "");
+        scene.setAttribute("renderer", "colorManagement: true;");
+        scene.setAttribute("xrweb", "disableWorldTracking: true");
         scene.setAttribute("vr-mode-ui", "enabled: false");
-        scene.setAttribute(
-          "device-orientation-permission-ui",
-          "enabled: false"
-        );
+        scene.setAttribute("device-orientation-permission-ui", "enabled: false");
+        scene.setAttribute("embedded", "");
         scene.style.width = "100vw";
         scene.style.height = "100dvh";
         scene.style.position = "fixed";
         scene.style.inset = "0";
-        scene.style.zIndex = "1";
-        scene.style.background = "transparent";
 
         const assets = document.createElement("a-assets");
+        assets.setAttribute("timeout", "3000");
         textureMap.forEach((dataUrl, key) => {
           const img = document.createElement("img");
           img.id = `tex-${key.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
@@ -307,19 +262,30 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
         scene.appendChild(camera);
 
         targets.forEach((target, idx) => {
-          const anchor = document.createElement("a-entity");
-          anchor.setAttribute("mindar-image-target", `targetIndex: ${idx}`);
-          anchor.setAttribute(
-            "revealar-stabilizer",
-            `enabled: ${antiJitter ? "true" : "false"}`
-          );
+          const targetMeta = imageTargetData[idx];
+          const w = targetMeta?.properties?.width || 720;
+          const h = targetMeta?.properties?.height || 480;
+          const isLandscape = w > h;
 
-          anchor.addEventListener("targetFound", () => {
+          const namedTarget = document.createElement(
+            "xrextras-named-image-target"
+          );
+          namedTarget.setAttribute("name", `target-${idx}`);
+
+          const group = document.createElement("a-entity");
+          group.setAttribute("position", "0 0 0.005");
+          // 8th Wall rotates landscape planar targets by 90 deg internally
+          group.setAttribute("rotation", isLandscape ? "0 0 -90" : "0 0 0");
+
+          namedTarget.addEventListener("xrextrasfound", () => {
+            if (cancelled) return;
+            setStatus("ready");
             setActiveTargetIndex(idx);
             logEvent("target_found", target.id);
           });
 
-          anchor.addEventListener("targetLost", () => {
+          namedTarget.addEventListener("xrextraslost", () => {
+            if (cancelled) return;
             setActiveTargetIndex((prev) => (prev === idx ? null : prev));
           });
 
@@ -345,31 +311,30 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
                   block.style.opacity ?? 0.96
                 }; shader: flat;`
               );
-              anchor.appendChild(plane);
+              group.appendChild(plane);
             });
 
-          scene.appendChild(anchor);
+          namedTarget.appendChild(group);
+          scene.appendChild(namedTarget);
         });
 
-        scene.addEventListener("arReady", () => {
-          if (cancelled) return;
-          document.querySelectorAll("video").forEach((v) => styleVideo(v));
-          setStatus("ready");
+        scene.addEventListener("realityready", () => {
+          if (!cancelled) setStatus("ready");
         });
 
-        scene.addEventListener("arError", (ev: Event) => {
-          if (cancelled) return;
-          const detail = (ev as CustomEvent)?.detail;
-          setErrorDetail(
-            typeof detail?.error === "string" ? detail.error : null
-          );
-          setStatus("error");
+        scene.addEventListener("cameraerror", () => {
+          if (!cancelled) setStatus("error");
         });
+
+        // Safety fallback: dismiss loader once canvas is active even if realityready fired early
+        readyFallbackTimer = window.setTimeout(() => {
+          if (!cancelled) setStatus("ready");
+        }, 4500);
 
         container.innerHTML = "";
         container.appendChild(scene);
       } catch (err) {
-        console.error("[ARScanner] Init error:", err);
+        console.error("[8thWall ARScanner] Init error:", err);
         if (!cancelled) {
           setErrorDetail(err instanceof Error ? err.message : null);
           setStatus("error");
@@ -377,20 +342,26 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
       }
     }
 
-    initAR();
+    initEighthWall();
 
     return () => {
       cancelled = true;
-      observer.disconnect();
+      if (readyFallbackTimer !== null) {
+        window.clearTimeout(readyFallbackTimer);
+      }
+      if (xrLoadedListener) {
+        window.removeEventListener("xrloaded", xrLoadedListener);
+      }
+      if (mediaDevices && origGUM) {
+        mediaDevices.getUserMedia = origGUM;
+      }
       document.documentElement.style.background = prevHtmlBg;
       document.body.style.background = prevBodyBg;
       document.body.style.overflow = prevBodyOverflow;
 
-      // Clean up active camera streams when leaving /s/[slug]
       document.querySelectorAll("video").forEach((video) => {
         const stream = video.srcObject as MediaStream | null;
         stream?.getTracks().forEach((track) => track.stop());
-        video.remove();
       });
       if (container) {
         container.innerHTML = "";
@@ -404,18 +375,7 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
 
   return (
     <div className="revealar-scanner-root relative h-dvh w-screen overflow-hidden bg-transparent text-white">
-      <style jsx global>{`
-        .revealar-scanner-root canvas.a-canvas {
-          position: fixed !important;
-          inset: 0 !important;
-          width: 100vw !important;
-          height: 100dvh !important;
-          z-index: 1 !important;
-          background: transparent !important;
-        }
-      `}</style>
-
-      {/* Full-screen WebAR Scene Container */}
+      {/* Full-screen 8th Wall WebAR Scene Container */}
       <div
         ref={containerRef}
         className="fixed inset-0 z-1 h-dvh w-screen bg-transparent"
