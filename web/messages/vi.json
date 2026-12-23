@@ -71,25 +71,81 @@
   },
   "sidebar": {
     "workspaceGroup": "Không gian làm việc",
+    "projectsGroup": "Chiến dịch",
+    "newProject": "Dự án mới",
+    "search": "Tìm kiếm dự án",
+    "notifications": "Thông báo",
+    "notificationsEmpty": "Chưa có thông báo mới.",
     "nav": {
-      "campaigns": "Chiến dịch (Campaigns)",
-      "studio": "Spatial Studio",
-      "analytics": "Thống kê",
-      "settings": "Cài đặt"
+      "home": "Trang chủ",
+      "myFiles": "Dự án của tôi",
+      "templates": "Mẫu thiết kế",
+      "community": "Cộng đồng",
+      "academy": "Hướng dẫn",
+      "analytics": "Thống kê"
+    },
+    "promo": {
+      "arTitle": "Quét thử WebAR",
+      "arSubtitle": "Trải nghiệm trực tiếp trên di động.",
+      "upgradeTitle": "Nâng cấp không gian",
+      "upgradeSubtitle": "Mở khóa toàn bộ tính năng RevealAR."
     },
     "badges": {
       "phase1": "Mới",
-      "phase4": "Phase 4"
+      "phase4": "Sắp ra mắt"
     }
   },
   "dashboard": {
-    "title": "Chiến dịch AR",
-    "description": "Quản lý các bộ ảnh AR và thẻ không gian 3D của bạn.",
-    "createCampaign": "Tạo chiến dịch mới",
+    "title": "Dự án của tôi",
+    "description": "Quản lý các chiến dịch nhận diện ảnh và thẻ AR không gian của bạn.",
+    "createCampaign": "Tạo mới",
+    "newFolder": "Thư mục mới",
     "openStudio": "Mở Studio",
-    "deleteConfirmTitle": "Xóa chiến dịch này?",
-    "deleteConfirmDescription": "Toàn bộ ảnh mục tiêu và thẻ AR bên trong chiến dịch sẽ bị xóa vĩnh viễn.",
+    "searchPlaceholder": "Tìm theo tên hoặc đường dẫn...",
+    "clearFilters": "Xóa bộ lọc",
+    "tabs": {
+      "myFiles": "Dự án của tôi",
+      "published": "Đã xuất bản",
+      "templates": "Mẫu thiết kế"
+    },
+    "filters": {
+      "all": "Tất cả",
+      "published": "Đã xuất bản",
+      "draft": "Bản nháp"
+    },
+    "sort": {
+      "lastModified": "Chỉnh sửa gần nhất",
+      "nameAsc": "Tên A–Z",
+      "mostTargets": "Nhiều ảnh nhất"
+    },
+    "view": {
+      "grid": "Dạng lưới",
+      "list": "Dạng danh sách"
+    },
+    "relativeTime": {
+      "justNow": "Chỉnh sửa vừa xong",
+      "minutesAgo": "Chỉnh sửa {count} phút trước",
+      "hoursAgo": "Chỉnh sửa {count} giờ trước",
+      "daysAgo": "Chỉnh sửa {count} ngày trước",
+      "onDate": "Chỉnh sửa {date}"
+    },
+    "templatesSection": {
+      "useTemplate": "Dùng mẫu này",
+      "comingSoonTitle": "Tính năng đang phát triển",
+      "comingSoonDescription": "Khu vực này sẽ sớm ra mắt ở bản cập nhật tiếp theo của RevealAR."
+    },
+    "actions": {
+      "openStudio": "Mở trong Studio",
+      "openCamera": "Mở Camera AR",
+      "openGallery": "Xem Gallery Desktop",
+      "copyLink": "Sao chép link AR",
+      "copied": "Đã sao chép link",
+      "more": "Thao tác khác"
+    },
+    "deleteConfirmTitle": "Xóa dự án này?",
+    "deleteConfirmDescription": "Toàn bộ ảnh mục tiêu và thẻ AR bên trong dự án sẽ bị xóa vĩnh viễn.",
     "targetsCount": "{count} ảnh mục tiêu",
+    "updatedAt": "Cập nhật {date}",
     "status": {
       "draft": "Bản nháp",
       "published": "Đã xuất bản",
@@ -100,13 +156,17 @@
       "local": "Lưu trữ Local Dev"
     },
     "stats": {
-      "totalCampaigns": "Tổng chiến dịch",
-      "totalTargets": "Ảnh mục tiêu (Targets)",
+      "totalCampaigns": "Tổng dự án",
+      "totalTargets": "Ảnh mục tiêu",
       "totalScans": "Lượt quét AR"
     },
     "empty": {
-      "title": "Chưa có chiến dịch nào",
-      "description": "Tạo chiến dịch đầu tiên, chọn mẫu giao diện và kéo thả các thẻ AR 3D quanh bức ảnh của bạn ngay trong Spatial Studio."
+      "title": "Chưa có dự án AR nào",
+      "description": "Tạo dự án đầu tiên, chọn mẫu thẻ không gian và kéo thả nội dung quanh bức ảnh ngay trong Spatial Studio."
+    },
+    "noResults": {
+      "title": "Không tìm thấy dự án phù hợp",
+      "description": "Thử thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc trạng thái khác."
     },
     "createDialog": {
       "title": "Tạo chiến dịch AR mới",

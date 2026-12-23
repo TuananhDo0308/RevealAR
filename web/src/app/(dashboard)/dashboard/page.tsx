@@ -1,38 +1,28 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { asc, count, desc, eq, inArray } from "drizzle-orm";
-import { Layers, QrCode, ScanLine } from "lucide-react";
-import { getTranslations } from "next-intl/server";
 import { db, isDatabaseConfigured } from "@/db";
 import { campaigns, scanEvents, targets } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import {
-  CampaignsGrid,
-  type CampaignCardItem,
-} from "@/components/dashboard/campaigns-grid";
-import { CreateCampaignDialog } from "@/components/dashboard/create-campaign-dialog";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import type { CampaignCardItem } from "@/types";
+import { DashboardWorkspace } from "@/components/dashboard/dashboard-workspace";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function DashboardContent() {
-  const [session, t] = await Promise.all([
-    auth.api.getSession({
-      headers: await headers(),
-    }),
-    getTranslations("dashboard"),
-  ]);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+
+  if (!session?.user) {
+    redirect("/login");
+  }
 
   let campaignItems: CampaignCardItem[] = [];
   let targetCount = 0;
   let scanCount = 0;
 
-  if (session?.user && isDatabaseConfigured()) {
+  if (isDatabaseConfigured()) {
     try {
       const userCampaigns = await db
         .select()
@@ -88,65 +78,13 @@ async function DashboardContent() {
     }
   }
 
-  const storageMode = process.env.BLOB_READ_WRITE_TOKEN
-    ? t("storage.vercelBlob")
-    : t("storage.local");
-
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {t("title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">{t("description")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="outline">{storageMode}</Badge>
-          <CreateCampaignDialog />
-        </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("stats.totalCampaigns")}
-            </CardTitle>
-            <Layers className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{campaignItems.length}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("stats.totalTargets")}
-            </CardTitle>
-            <QrCode className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{targetCount}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {t("stats.totalScans")}
-            </CardTitle>
-            <ScanLine className="size-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{scanCount}</div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <CampaignsGrid initialCampaigns={campaignItems} />
-    </div>
+    <DashboardWorkspace
+      user={session.user}
+      initialCampaigns={campaignItems}
+      totalTargets={targetCount}
+      totalScans={scanCount}
+    />
   );
 }
 
@@ -154,13 +92,8 @@ export default function DashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl space-y-4">
-          <Skeleton className="h-8 w-48" />
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Skeleton className="h-24" />
-            <Skeleton className="h-24" />
-            <Skeleton className="h-24" />
-          </div>
+        <div className="flex h-screen w-full bg-background p-6">
+          <Skeleton className="h-full w-full rounded-xl" />
         </div>
       }
     >

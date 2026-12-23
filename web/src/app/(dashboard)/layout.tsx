@@ -1,56 +1,42 @@
 import { Suspense } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth";
-import { AppSidebar } from "@/components/dashboard/app-sidebar";
-import { Separator } from "@/components/ui/separator";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 
-async function AuthenticatedShell({
+async function AuthenticatedGuard({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const [session, tCommon] = await Promise.all([
-    auth.api.getSession({
-      headers: await headers(),
-    }),
-    getTranslations("common"),
-  ]);
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
 
   if (!session?.user) {
     redirect("/login");
   }
 
-  return (
-    <SidebarProvider>
-      <AppSidebar user={session.user} />
-      <SidebarInset>
-        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator orientation="vertical" className="mr-2 h-4" />
-          <span className="text-sm font-medium text-muted-foreground">
-            {tCommon("workspaceLabel")}
-          </span>
-        </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
-  );
+  return <>{children}</>;
 }
 
 function DashboardShellFallback() {
   return (
-    <div className="flex min-h-screen w-full items-center justify-center p-6">
-      <div className="w-full max-w-md space-y-3">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-32 w-full" />
+    <div className="flex h-screen w-full bg-background">
+      <div className="hidden w-[228px] border-r border-border bg-sidebar p-3 md:block">
+        <Skeleton className="h-8 w-full rounded-lg" />
+        <div className="mt-4 space-y-2">
+          <Skeleton className="h-7 w-full rounded-lg" />
+          <Skeleton className="h-7 w-full rounded-lg" />
+          <Skeleton className="h-7 w-3/4 rounded-lg" />
+        </div>
+      </div>
+      <div className="flex-1 p-6">
+        <Skeleton className="h-8 w-48 rounded-lg" />
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <Skeleton className="aspect-[16/10] rounded-xl" />
+          <Skeleton className="aspect-[16/10] rounded-xl" />
+        </div>
       </div>
     </div>
   );
@@ -63,7 +49,7 @@ export default function DashboardLayout({
 }) {
   return (
     <Suspense fallback={<DashboardShellFallback />}>
-      <AuthenticatedShell>{children}</AuthenticatedShell>
+      <AuthenticatedGuard>{children}</AuthenticatedGuard>
     </Suspense>
   );
 }
