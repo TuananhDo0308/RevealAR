@@ -50,6 +50,15 @@ function resolveFontStack(family?: CampaignFontFamily): string | undefined {
   }
 }
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.trim().replace(/^#/, "");
+  if (clean.length !== 6) return `rgba(24,24,27,${alpha})`;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 export function resolveBlockBorderRadiusCss(
   block: SpatialBlock,
   defaultRadius = 16,
@@ -142,6 +151,57 @@ export function SpatialCardView({
             border: `1.5px solid ${accent}`,
           }
         : {}),
+    // Figma Fill overrides
+    ...(block.style.fillType === "none"
+      ? { background: "transparent" }
+      : block.style.fillType === "solid"
+        ? {
+            background: hexToRgba(
+              block.style.fillColor || "#18181b",
+              block.style.fillOpacity ?? 0.9,
+            ),
+          }
+        : block.style.fillType === "gradient"
+          ? {
+              background: `linear-gradient(${block.style.fillGradientAngle ?? 145}deg, ${hexToRgba(
+                block.style.fillColor || "#18181b",
+                block.style.fillOpacity ?? 0.9,
+              )}, ${hexToRgba(
+                block.style.fillGradientTo || "#09090b",
+                block.style.fillOpacity ?? 0.9,
+              )})`,
+            }
+          : {}),
+    // Figma Stroke overrides
+    ...(block.style.strokeEnabled === false
+      ? { border: "none" }
+      : block.style.strokeEnabled === true
+        ? {
+            border: `${block.style.strokeWidth ?? 1}px ${block.style.strokeStyle ?? "solid"} ${hexToRgba(
+              block.style.strokeColor || "#ffffff",
+              0.35,
+            )}`,
+          }
+        : {}),
+    // Figma Effects overrides
+    ...(block.style.shadowEnabled === false
+      ? { boxShadow: "none" }
+      : block.style.shadowEnabled === true
+        ? {
+            boxShadow: `0 ${block.style.shadowY ?? 10}px ${block.style.shadowBlur ?? 24}px ${hexToRgba(
+              block.style.shadowColor || "#000000",
+              0.48,
+            )}`,
+          }
+        : {}),
+    ...(block.style.backdropBlur !== undefined
+      ? {
+          backdropFilter:
+            block.style.backdropBlur > 0
+              ? `blur(${block.style.backdropBlur}px)`
+              : "none",
+        }
+      : {}),
     borderRadius,
     opacity,
     fontFamily,
@@ -164,7 +224,7 @@ export function SpatialCardView({
     );
   }
 
-  // 1. Freeform Text Layer
+  // 1. Freeform Text Layer (Full Figma Typography + optional Fill/Stroke/Shadow)
   if (block.type === "text") {
     const fontWeightMap = {
       normal: 400,
@@ -173,6 +233,22 @@ export function SpatialCardView({
       bold: 700,
     };
     const align = block.style.textAlign ?? "center";
+    const textBg =
+      block.style.fillType === "solid"
+        ? hexToRgba(
+            block.style.fillColor || "#18181b",
+            block.style.fillOpacity ?? 0.9,
+          )
+        : block.style.fillType === "gradient"
+          ? `linear-gradient(${block.style.fillGradientAngle ?? 145}deg, ${hexToRgba(
+              block.style.fillColor || "#18181b",
+              block.style.fillOpacity ?? 0.9,
+            )}, ${hexToRgba(
+              block.style.fillGradientTo || "#09090b",
+              block.style.fillOpacity ?? 0.9,
+            )})`
+          : "transparent";
+
     return (
       <div
         className="flex h-full w-full items-center overflow-hidden px-2 py-1"
@@ -184,13 +260,31 @@ export function SpatialCardView({
                 ? "flex-end"
                 : "center",
           textAlign: align,
+          background: textBg,
+          border: block.style.strokeEnabled
+            ? `${block.style.strokeWidth ?? 1}px ${block.style.strokeStyle ?? "solid"} ${hexToRgba(
+                block.style.strokeColor || "#ffffff",
+                0.45,
+              )}`
+            : undefined,
+          borderRadius: block.style.fillType && block.style.fillType !== "none" ? borderRadius : undefined,
           color: block.style.textColor || "#ffffff",
           fontSize: `${block.style.fontSize ?? 20}px`,
           fontWeight: fontWeightMap[block.style.fontWeight ?? "bold"],
-          fontFamily,
+          fontFamily: resolveFontStack(
+            block.style.fontFamily ?? settings?.fontFamily,
+          ),
           opacity,
-          lineHeight: 1.25,
-          textShadow: "0 2px 10px rgba(0,0,0,0.45)",
+          lineHeight: block.style.lineHeight ?? 1.25,
+          letterSpacing: block.style.letterSpacing
+            ? `${block.style.letterSpacing}px`
+            : undefined,
+          textShadow: block.style.shadowEnabled
+            ? `0 ${block.style.shadowY ?? 4}px ${block.style.shadowBlur ?? 12}px ${hexToRgba(
+                block.style.shadowColor || "#000000",
+                0.65,
+              )}`
+            : "0 2px 10px rgba(0,0,0,0.45)",
         }}
       >
         <span className="w-full whitespace-pre-wrap break-words">

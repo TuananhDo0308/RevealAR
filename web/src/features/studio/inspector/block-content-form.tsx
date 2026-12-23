@@ -1,9 +1,15 @@
 "use client";
 
 import { useRef } from "react";
-import { Loader2, Upload } from "lucide-react";
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Loader2,
+  Upload,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { CtaActionType, SpatialBlock } from "@/types";
+import type { CampaignFontFamily, CtaActionType, SpatialBlock } from "@/types";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
 import { Input } from "@/components/ui/input";
@@ -19,6 +25,7 @@ import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 interface BlockContentFormProps {
   block: SpatialBlock;
@@ -96,35 +103,37 @@ export function BlockContentForm({
         </>
       ) : null}
 
-      {/* Freeform Text Block */}
+      {/* Freeform Text Block — Full Figma Typography */}
       {block.type === "text" ? (
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label className="text-xs">{t("freeText")}</Label>
             <Textarea
               rows={3}
+              className="text-xs"
               value={block.content.text ?? ""}
               onChange={(e) => updateContent({ text: e.target.value })}
             />
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <Label className="text-xs">{t("fontSize")}</Label>
-              <span className="font-mono text-muted-foreground">
-                {block.style.fontSize ?? 20}px
-              </span>
-            </div>
-            <Slider
-              min={12}
-              max={48}
-              step={1}
-              value={[block.style.fontSize ?? 20]}
-              onValueChange={(val) => {
-                const v = typeof val === "number" ? val : (val[0] ?? 20);
-                updateStyle({ fontSize: v });
-              }}
-            />
+            <Label className="text-xs">{t("fontFamily")}</Label>
+            <Select
+              value={block.style.fontFamily ?? "sans"}
+              onValueChange={(val) =>
+                updateStyle({ fontFamily: val as CampaignFontFamily }, true)
+              }
+            >
+              <SelectTrigger className="h-8 w-full text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sans">Be Vietnam Pro</SelectItem>
+                <SelectItem value="heading">Plus Jakarta Sans</SelectItem>
+                <SelectItem value="serif">Classic Serif</SelectItem>
+                <SelectItem value="mono">JetBrains Mono</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -157,28 +166,96 @@ export function BlockContentForm({
 
             <div className="space-y-1.5">
               <Label className="text-xs">{t("textAlign")}</Label>
-              <Select
-                value={block.style.textAlign ?? "center"}
-                onValueChange={(val) =>
-                  updateStyle(
-                    {
-                      textAlign: val as NonNullable<
-                        SpatialBlock["style"]["textAlign"]
-                      >,
-                    },
-                    true,
-                  )
-                }
-              >
-                <SelectTrigger className="h-8 w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="left">Left</SelectItem>
-                  <SelectItem value="center">Center</SelectItem>
-                  <SelectItem value="right">Right</SelectItem>
-                </SelectContent>
-              </Select>
+              <div className="grid h-8 grid-cols-3 gap-0.5 rounded-md border border-white/[0.08] bg-white/[0.03] p-0.5">
+                {(
+                  [
+                    { id: "left", icon: AlignLeft },
+                    { id: "center", icon: AlignCenter },
+                    { id: "right", icon: AlignRight },
+                  ] as const
+                ).map((item) => {
+                  const Icon = item.icon;
+                  const active = (block.style.textAlign ?? "center") === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => updateStyle({ textAlign: item.id }, true)}
+                      className={cn(
+                        "flex items-center justify-center rounded transition-colors",
+                        active
+                          ? "bg-[#2f7cf6] text-white"
+                          : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      <Icon className="size-3.5" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <Label className="text-xs">{t("fontSize")}</Label>
+              <span className="font-mono text-muted-foreground">
+                {block.style.fontSize ?? 20}px
+              </span>
+            </div>
+            <Slider
+              min={10}
+              max={56}
+              step={1}
+              value={[block.style.fontSize ?? 20]}
+              onValueChange={(val) => {
+                const v = typeof val === "number" ? val : (val[0] ?? 20);
+                updateStyle({ fontSize: v });
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <Label className="text-[11px] text-muted-foreground">
+                  {t("lineHeight")}
+                </Label>
+                <span className="font-mono text-muted-foreground">
+                  {(block.style.lineHeight ?? 1.3).toFixed(2)}
+                </span>
+              </div>
+              <Slider
+                min={0.9}
+                max={2.2}
+                step={0.05}
+                value={[block.style.lineHeight ?? 1.3]}
+                onValueChange={(val) => {
+                  const v = typeof val === "number" ? val : (val[0] ?? 1.3);
+                  updateStyle({ lineHeight: v });
+                }}
+              />
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex justify-between text-[11px]">
+                <Label className="text-[11px] text-muted-foreground">
+                  {t("letterSpacing")}
+                </Label>
+                <span className="font-mono text-muted-foreground">
+                  {block.style.letterSpacing ?? 0}px
+                </span>
+              </div>
+              <Slider
+                min={-2}
+                max={8}
+                step={0.5}
+                value={[block.style.letterSpacing ?? 0]}
+                onValueChange={(val) => {
+                  const v = typeof val === "number" ? val : (val[0] ?? 0);
+                  updateStyle({ letterSpacing: v });
+                }}
+              />
             </div>
           </div>
 
@@ -359,7 +436,6 @@ export function BlockContentForm({
       {block.type === "title" ||
       block.type === "info" ||
       block.type === "cta" ||
-      block.type === "card" ||
       block.type === "video" ||
       block.type === "audio" ||
       block.type === "price" ||
@@ -385,9 +461,7 @@ export function BlockContentForm({
         </div>
       ) : null}
 
-      {block.type === "info" ||
-      block.type === "cta" ||
-      block.type === "card" ? (
+      {block.type === "info" || block.type === "cta" ? (
         <div className="space-y-1.5">
           <Label className="text-xs">{t("body")}</Label>
           <Textarea

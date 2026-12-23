@@ -10,6 +10,15 @@ import type {
 
 type RadiiTuple = [number, number, number, number];
 
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.trim().replace(/^#/, "");
+  if (clean.length !== 6) return `rgba(24,24,27,${alpha})`;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
 function resolveCanvasFont(family?: CampaignFontFamily): string {
   switch (family) {
     case "serif":
@@ -166,8 +175,31 @@ export async function renderBlockToCanvas(
     return null;
   }
 
-  // 1. Freeform Text
+  // 1. Freeform Text (with optional Figma Fill, Stroke & Typography)
   if (block.type === "text") {
+    if (block.style.fillType === "solid" || block.style.fillType === "gradient") {
+      drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
+      const alpha = block.style.fillOpacity ?? 0.9;
+      if (block.style.fillType === "solid") {
+        ctx.fillStyle = hexToRgba(block.style.fillColor || "#18181b", alpha);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, hexToRgba(block.style.fillColor || "#18181b", alpha));
+        grad.addColorStop(1, hexToRgba(block.style.fillGradientTo || "#09090b", alpha));
+        ctx.fillStyle = grad;
+      }
+      ctx.fill();
+    }
+
+    if (block.style.strokeEnabled) {
+      drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
+      ctx.lineWidth = Math.max(2, (block.style.strokeWidth ?? 1) * 3);
+      ctx.strokeStyle = hexToRgba(block.style.strokeColor || "#ffffff", 0.55);
+      if (block.style.strokeStyle === "dashed") ctx.setLineDash([18, 12]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     const fontWeightMap = {
       normal: 400,
       medium: 500,
@@ -175,21 +207,42 @@ export async function renderBlockToCanvas(
       bold: 700,
     };
     const fontWeight = fontWeightMap[block.style.fontWeight ?? "bold"];
-    const fontPx = Math.round((block.style.fontSize ?? 20) * 3.2);
+    const fontPx = Math.round((block.style.fontSize ?? 20) * 3.1);
     const align = block.style.textAlign ?? "center";
+    const layerFont = resolveCanvasFont(
+      block.style.fontFamily ?? settings?.fontFamily,
+    );
 
     ctx.fillStyle = block.style.textColor || "#ffffff";
-    ctx.font = `${fontWeight} ${fontPx}px ${fontStack}`;
+    ctx.font = `${fontWeight} ${fontPx}px ${layerFont}`;
     ctx.textAlign = align;
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = "rgba(0,0,0,0.5)";
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 4;
+    ctx.textBaseline = "top";
+    ctx.shadowColor = hexToRgba(block.style.shadowColor || "#000000", 0.55);
+    ctx.shadowBlur = block.style.shadowEnabled ? (block.style.shadowBlur ?? 18) : 14;
+    ctx.shadowOffsetY = block.style.shadowEnabled ? (block.style.shadowY ?? 6) : 4;
 
+    const textVal = block.content.text || block.content.title || block.label;
+    const lineH = Math.round(fontPx * (block.style.lineHeight ?? 1.28));
+    const lines = textVal.replace(/\r/g, "").split("\n");
+    const totalH = lines.length * lineH;
+    const startY = Math.max(pad / 2, (height - totalH) / 2);
     const xPos =
       align === "left" ? pad : align === "right" ? width - pad : width / 2;
-    const textVal = block.content.text || block.content.title || block.label;
-    ctx.fillText(textVal, xPos, height / 2, width - pad * 2);
+
+    if (lines.length === 1) {
+      ctx.textBaseline = "middle";
+      ctx.fillText(textVal, xPos, height / 2, width - pad * 2);
+    } else {
+      drawWrappedText(
+        ctx,
+        textVal,
+        xPos,
+        startY,
+        width - pad * 2,
+        lineH,
+        Math.max(2, Math.floor((height - pad) / lineH)),
+      );
+    }
     ctx.shadowBlur = 0;
     return canvas;
   }
@@ -294,53 +347,85 @@ export async function renderBlockToCanvas(
     return canvas;
   }
 
-  // Card Background Surface
+  // Card Background Surface (respecting Figma Fill, Stroke, Shadow overrides)
   drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radii);
 
   const isHeritage = theme === "heritage";
   const isMinimal = theme === "minimal";
   const isProduct = theme === "product";
+  const hasFigmaFill = block.style.fillType !== undefined;
 
-  if (surfaceMode === "outline") {
+  if (hasFigmaFill) {
+    if (block.style.fillType === "solid") {
+      ctx.fillStyle = hexToRgba(
+        block.style.fillColor || "#18181b",
+        block.style.fillOpacity ?? 0.9,
+      );
+      ctx.fill();
+    } else if (block.style.fillType === "gradient") {
+      const angleRad =
+        (((block.style.fillGradientAngle ?? 145) - 90) * Math.PI) / 180;
+      const cx = width / 2;
+      const cy = height / 2;
+      const dx = (Math.cos(angleRad) * width) / 2;
+      const dy = (Math.sin(angleRad) * height) / 2;
+      const grad = ctx.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+      const alpha = block.style.fillOpacity ?? 0.9;
+      grad.addColorStop(0, hexToRgba(block.style.fillColor || "#18181b", alpha));
+      grad.addColorStop(
+        1,
+        hexToRgba(block.style.fillGradientTo || "#09090b", alpha),
+      );
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+  } else if (surfaceMode === "outline") {
     ctx.fillStyle = isMinimal
       ? "rgba(255,255,255,0.22)"
       : "rgba(9,9,11,0.3)";
     ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = accent;
-    ctx.stroke();
   } else if (isHeritage) {
     const grad = ctx.createLinearGradient(0, 0, width, height);
     grad.addColorStop(0, surfaceMode === "solid" ? "#f7ebd0" : "#fdf7e4");
     grad.addColorStop(1, surfaceMode === "solid" ? "#f7ebd0" : "#f2e2b6");
     ctx.fillStyle = grad;
     ctx.fill();
-    ctx.lineWidth = 6;
-    ctx.strokeStyle = "#c69749";
-    ctx.stroke();
   } else if (isMinimal) {
     ctx.fillStyle = "rgba(255,255,255,0.97)";
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = "rgba(24,24,27,0.16)";
-    ctx.stroke();
   } else if (isProduct) {
     const grad = ctx.createLinearGradient(0, 0, width, height);
     grad.addColorStop(0, "rgba(9,24,18,0.95)");
     grad.addColorStop(1, "rgba(6,16,12,0.97)");
     ctx.fillStyle = grad;
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = accent;
-    ctx.stroke();
   } else {
     const grad = ctx.createLinearGradient(0, 0, width, height);
     grad.addColorStop(0, surfaceMode === "solid" ? "#18181b" : "rgba(24,24,27,0.88)");
     grad.addColorStop(1, surfaceMode === "solid" ? "#18181b" : "rgba(9,9,11,0.94)");
     ctx.fillStyle = grad;
     ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  }
+
+  // Figma Stroke override or Theme default stroke
+  if (block.style.strokeEnabled === true) {
+    ctx.lineWidth = Math.max(2, (block.style.strokeWidth ?? 1) * 3);
+    ctx.strokeStyle = hexToRgba(block.style.strokeColor || "#ffffff", 0.45);
+    if (block.style.strokeStyle === "dashed") ctx.setLineDash([20, 14]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (block.style.strokeEnabled !== false) {
+    ctx.lineWidth = isHeritage ? 6 : 3;
+    ctx.strokeStyle =
+      surfaceMode === "outline"
+        ? accent
+        : isHeritage
+          ? "#c69749"
+          : isMinimal
+            ? "rgba(24,24,27,0.16)"
+            : isProduct
+              ? accent
+              : "rgba(255,255,255,0.22)";
     ctx.stroke();
   }
 

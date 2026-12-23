@@ -12,6 +12,8 @@ import type {
 } from "@/types";
 import {
   createBlockByType,
+  createComposableBlocksByType,
+  detachBlockIntoChildLayers,
   generateBlockId,
   getTemplateById,
 } from "../templates";
@@ -533,26 +535,52 @@ export function useStudioState(
     type: SpatialBlockType,
     position?: { x: number; y: number },
   ) => {
-    const base = createBlockByType(
+    const created = createComposableBlocksByType(
       type,
       campaign.settings.accentColor,
       position,
     );
-    // Slight stagger if an identical position already exists so users always see newly added items
-    const sameSpot = blocks.some(
-      (b) => Math.abs(b.x - base.x) < 0.03 && Math.abs(b.y - base.y) < 0.03,
-    );
-    const newBlock = sameSpot
-      ? {
-          ...base,
-          x: round2(base.x + 0.06),
-          y: round2(base.y - 0.06),
-        }
-      : base;
+    const root = created[0];
+    if (!root) return;
 
-    setActiveBlocks((prev) => [...prev, newBlock], true);
-    setSelectedBlockIds([newBlock.id]);
+    // Slight stagger if an identical root position already exists
+    const sameSpot = blocks.some(
+      (b) => Math.abs(b.x - root.x) < 0.03 && Math.abs(b.y - root.y) < 0.03,
+    );
+    const finalBlocks = sameSpot
+      ? created.map((b) => ({
+          ...b,
+          x: round2(b.x + 0.06),
+          y: round2(b.y - 0.06),
+        }))
+      : created;
+
+    setActiveBlocks((prev) => [...prev, ...finalBlocks], true);
+    setSelectedBlockIds([finalBlocks[0].id]);
   };
+
+  const detachBlock = useCallback(
+    (id: string) => {
+      setActiveBlocks((prev) => {
+        const target = prev.find((b) => b.id === id);
+        if (!target) return prev;
+        const { frame, children } = detachBlockIntoChildLayers(
+          target,
+          campaign.settings.accentColor,
+        );
+        const result: SpatialBlock[] = [];
+        for (const item of prev) {
+          if (item.id === id) {
+            result.push(frame, ...children);
+          } else {
+            result.push(item);
+          }
+        }
+        return result;
+      }, true);
+    },
+    [campaign.settings.accentColor, setActiveBlocks],
+  );
 
   const duplicateBlock = (block: SpatialBlock) => {
     const copy: SpatialBlock = {
@@ -803,6 +831,7 @@ export function useStudioState(
     updateBlock,
     updateSelectedBlocks,
     addBlock,
+    detachBlock,
     duplicateBlock,
     deleteBlock,
     updateCampaign,

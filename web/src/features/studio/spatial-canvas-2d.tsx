@@ -477,9 +477,13 @@ export function SpatialCanvas2D({
                           ? isSelected
                             ? "z-10 ring-[1.5px] ring-[#2f7cf6]"
                             : "z-10 hover:ring-1 hover:ring-white/25"
-                          : isSelected
-                            ? "z-30 ring-[1.5px] ring-[#2f7cf6]"
-                            : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
+                          : block.parentId
+                            ? isSelected
+                              ? "z-40 ring-[1.5px] ring-[#2f7cf6]"
+                              : "z-30 hover:ring-1 hover:ring-[#2f7cf6]/60"
+                            : isSelected
+                              ? "z-25 ring-[1.5px] ring-[#2f7cf6]"
+                              : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
                       )}
                       style={{
                         borderRadius: resolveBlockBorderRadiusCss(

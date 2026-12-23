@@ -51,8 +51,33 @@ export interface SpatialBlockStyle {
   /** Optional individual 4-corner radii: [topLeft, topRight, bottomRight, bottomLeft] */
   borderRadii?: [number, number, number, number];
   opacity?: number;
+
+  // Figma Fill
+  fillType?: "none" | "solid" | "gradient";
+  fillColor?: string;
+  fillGradientTo?: string;
+  fillGradientAngle?: number;
+  fillOpacity?: number;
+
+  // Figma Stroke / Border
+  strokeEnabled?: boolean;
+  strokeColor?: string;
+  strokeWidth?: number;
+  strokeStyle?: "solid" | "dashed";
+
+  // Figma Effects (Shadow & Glass Blur)
+  shadowEnabled?: boolean;
+  shadowColor?: string;
+  shadowBlur?: number;
+  shadowY?: number;
+  backdropBlur?: number;
+
+  // Figma Typography
+  fontFamily?: CampaignFontFamily;
   fontSize?: number;
   fontWeight?: "normal" | "medium" | "semibold" | "bold";
+  lineHeight?: number;
+  letterSpacing?: number;
   textAlign?: "left" | "center" | "right";
   textColor?: string;
 }
