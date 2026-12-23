@@ -152,8 +152,15 @@ export function useStudioState(
     [activeTarget, setActiveBlocks]
   );
 
-  const addBlock = (type: SpatialBlockType) => {
-    const newBlock = createBlockByType(type, campaign.settings.accentColor);
+  const addBlock = (
+    type: SpatialBlockType,
+    position?: { x: number; y: number }
+  ) => {
+    const newBlock = createBlockByType(
+      type,
+      campaign.settings.accentColor,
+      position
+    );
     setActiveBlocks((prev) => [...prev, newBlock], true);
     setSelectedBlockId(newBlock.id);
   };

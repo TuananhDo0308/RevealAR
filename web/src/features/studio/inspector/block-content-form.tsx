@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -24,7 +25,7 @@ interface BlockContentFormProps {
   onUpdateBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
-    commitHistory?: boolean
+    commitHistory?: boolean,
   ) => void;
   onUploadBlockImage: (blockId: string, file: File) => void;
 }
@@ -40,14 +41,27 @@ export function BlockContentForm({
 
   const updateContent = (
     patch: Partial<SpatialBlock["content"]>,
-    commitHistory = false
+    commitHistory = false,
   ) => {
     onUpdateBlock(
       block.id,
       { content: { ...block.content, ...patch } },
-      commitHistory
+      commitHistory,
     );
   };
+
+  const updateStyle = (
+    patch: Partial<SpatialBlock["style"]>,
+    commitHistory = false,
+  ) => {
+    onUpdateBlock(
+      block.id,
+      { style: { ...block.style, ...patch } },
+      commitHistory,
+    );
+  };
+
+  const isCtaLike = block.type === "cta" || block.type === "button";
 
   return (
     <div className="space-y-4 p-4">
@@ -72,6 +86,112 @@ export function BlockContentForm({
 
       <Separator />
 
+      {/* Freeform Text Block Controls */}
+      {block.type === "text" ? (
+        <div className="space-y-3.5">
+          <div className="space-y-2">
+            <Label>{t("freeText")}</Label>
+            <Textarea
+              rows={3}
+              value={block.content.text ?? ""}
+              onChange={(e) => updateContent({ text: e.target.value })}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <Label>{t("fontSize")}</Label>
+              <span className="font-mono text-muted-foreground">
+                {block.style.fontSize ?? 20}px
+              </span>
+            </div>
+            <Slider
+              min={12}
+              max={48}
+              step={1}
+              value={[block.style.fontSize ?? 20]}
+              onValueChange={(val) => {
+                const v = typeof val === "number" ? val : (val[0] ?? 20);
+                updateStyle({ fontSize: v });
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <Label>{t("fontWeight")}</Label>
+              <Select
+                value={block.style.fontWeight ?? "bold"}
+                onValueChange={(val) =>
+                  updateStyle(
+                    {
+                      fontWeight: val as NonNullable<
+                        SpatialBlock["style"]["fontWeight"]
+                      >,
+                    },
+                    true,
+                  )
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="normal">Regular</SelectItem>
+                  <SelectItem value="medium">Medium</SelectItem>
+                  <SelectItem value="semibold">Semibold</SelectItem>
+                  <SelectItem value="bold">Bold</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>{t("textAlign")}</Label>
+              <Select
+                value={block.style.textAlign ?? "center"}
+                onValueChange={(val) =>
+                  updateStyle(
+                    {
+                      textAlign: val as NonNullable<
+                        SpatialBlock["style"]["textAlign"]
+                      >,
+                    },
+                    true,
+                  )
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="left">Trái</SelectItem>
+                  <SelectItem value="center">Giữa</SelectItem>
+                  <SelectItem value="right">Phải</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>{t("textColor")}</Label>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                value={block.style.textColor || "#ffffff"}
+                onChange={(e) => updateStyle({ textColor: e.target.value })}
+                className="h-8 w-10 cursor-pointer rounded border bg-transparent p-0.5"
+              />
+              <Input
+                value={block.style.textColor || "#ffffff"}
+                onChange={(e) => updateStyle({ textColor: e.target.value })}
+                className="font-mono text-xs"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Badge Block */}
       {block.type === "badge" ? (
         <div className="space-y-2">
           <Label>{t("badgeText")}</Label>
@@ -82,13 +202,29 @@ export function BlockContentForm({
         </div>
       ) : null}
 
-      {block.type === "image" ? (
+      {/* Image / Video Poster Upload */}
+      {block.type === "image" || block.type === "video" ? (
         <div className="space-y-3">
-          <Label>{t("imageUrl")}</Label>
-          <Input
-            value={block.content.imageUrl ?? ""}
-            onChange={(e) => updateContent({ imageUrl: e.target.value })}
-          />
+          {block.type === "video" ? (
+            <div className="space-y-2">
+              <Label>{t("videoUrl")}</Label>
+              <Input
+                placeholder="https://.../demo.mp4"
+                value={block.content.videoUrl ?? ""}
+                onChange={(e) => updateContent({ videoUrl: e.target.value })}
+              />
+            </div>
+          ) : null}
+
+          <div className="space-y-2">
+            <Label>
+              {block.type === "video" ? t("videoPoster") : t("imageUrl")}
+            </Label>
+            <Input
+              value={block.content.imageUrl ?? ""}
+              onChange={(e) => updateContent({ imageUrl: e.target.value })}
+            />
+          </div>
           <input
             ref={blockFileRef}
             type="file"
@@ -118,7 +254,9 @@ export function BlockContentForm({
 
       {block.type === "title" ||
       block.type === "info" ||
-      block.type === "cta" ? (
+      block.type === "cta" ||
+      block.type === "card" ||
+      block.type === "video" ? (
         <div className="space-y-2">
           <Label>{t("title")}</Label>
           <Input
@@ -138,7 +276,9 @@ export function BlockContentForm({
         </div>
       ) : null}
 
-      {block.type === "info" || block.type === "cta" ? (
+      {block.type === "info" ||
+      block.type === "cta" ||
+      block.type === "card" ? (
         <div className="space-y-2">
           <Label>{t("body")}</Label>
           <Textarea
@@ -167,7 +307,7 @@ export function BlockContentForm({
         </div>
       ) : null}
 
-      {block.type === "cta" ? (
+      {isCtaLike ? (
         <>
           <div className="space-y-2">
             <Label>{t("ctaLabel")}</Label>

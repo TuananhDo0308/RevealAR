@@ -33,9 +33,11 @@ export function CampaignInspector({
   const targetFileRef = useRef<HTMLInputElement>(null);
 
   return (
-    <aside className="flex w-80 shrink-0 flex-col border-l bg-background">
-      <div className="border-b px-4 py-3">
-        <h2 className="text-sm font-semibold">{t("campaignTitle")}</h2>
+    <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-sidebar">
+      <div className="border-b border-border px-3.5 py-2.5">
+        <h2 className="text-xs font-semibold tracking-wide">
+          {t("campaignTitle")}
+        </h2>
       </div>
       <ScrollArea className="flex-1">
         <div className="space-y-5 p-4">

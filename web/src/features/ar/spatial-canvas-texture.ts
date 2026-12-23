@@ -81,26 +81,118 @@ async function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function renderBlockToDataUrl(
+export async function renderBlockToCanvas(
   block: SpatialBlock,
   theme: ThemePreset,
   campaignAccent: string
-): Promise<string> {
+): Promise<HTMLCanvasElement | null> {
   const aspect = Math.max(0.3, Math.min(5, block.width / Math.max(0.08, block.height)));
-  const width = 960;
-  const height = Math.max(220, Math.min(1200, Math.round(width / aspect)));
+  const width = 1024;
+  const height = Math.max(240, Math.min(1280, Math.round(width / aspect)));
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
+  if (!ctx) return null;
 
   const accent = block.style.accentColor || campaignAccent || "#6366f1";
   const radius = Math.min(80, (block.style.borderRadius ?? 16) * 2.5);
   const pad = 44;
 
   ctx.clearRect(0, 0, width, height);
+
+  // Freeform Text Block (no boxed background)
+  if (block.type === "text") {
+    const fontWeightMap = {
+      normal: 400,
+      medium: 500,
+      semibold: 600,
+      bold: 700,
+    };
+    const fontWeight = fontWeightMap[block.style.fontWeight ?? "bold"];
+    const fontPx = Math.round((block.style.fontSize ?? 20) * 3.2);
+    const align = block.style.textAlign ?? "center";
+
+    ctx.fillStyle = block.style.textColor || "#ffffff";
+    ctx.font = `${fontWeight} ${fontPx}px ${SANS_FONT}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(0,0,0,0.5)";
+    ctx.shadowBlur = 16;
+    ctx.shadowOffsetY = 4;
+
+    const xPos = align === "left" ? pad : align === "right" ? width - pad : width / 2;
+    const textVal = block.content.text || block.content.title || block.label;
+    ctx.fillText(textVal, xPos, height / 2, width - pad * 2);
+    ctx.shadowBlur = 0;
+    return canvas;
+  }
+
+  // Standalone Button Block
+  if (block.type === "button") {
+    drawRoundedRect(ctx, 10, 10, width - 20, height - 20, Math.min(height / 2, radius));
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = `700 ${Math.round(Math.min(54, height * 0.38))}px ${SANS_FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(block.content.ctaLabel || block.label, width / 2, height / 2, width - pad * 2);
+    return canvas;
+  }
+
+  // Video Block
+  if (block.type === "video") {
+    drawRoundedRect(ctx, 10, 10, width - 20, height - 20, radius);
+    const grad = ctx.createLinearGradient(0, 0, width, height);
+    grad.addColorStop(0, "#1e1b4b");
+    grad.addColorStop(1, "#09090b");
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(255,255,255,0.2)";
+    ctx.stroke();
+
+    if (block.content.imageUrl) {
+      const poster = await loadImage(block.content.imageUrl);
+      if (poster) {
+        ctx.save();
+        drawRoundedRect(ctx, 12, 12, width - 24, height - 24, Math.max(8, radius - 2));
+        ctx.clip();
+        ctx.drawImage(poster, 12, 12, width - 24, height - 24);
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.fillRect(12, 12, width - 24, height - 24);
+        ctx.restore();
+      }
+    }
+
+    // Play circle
+    const playR = Math.min(82, height * 0.22);
+    ctx.beginPath();
+    ctx.arc(width / 2, height / 2, playR, 0, Math.PI * 2);
+    ctx.fillStyle = accent;
+    ctx.fill();
+
+    // Play triangle
+    ctx.beginPath();
+    ctx.moveTo(width / 2 - playR * 0.26, height / 2 - playR * 0.38);
+    ctx.lineTo(width / 2 + playR * 0.44, height / 2);
+    ctx.lineTo(width / 2 - playR * 0.26, height / 2 + playR * 0.38);
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+
+    if (block.content.title) {
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `600 32px ${SANS_FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(block.content.title, width / 2, height - 28, width - pad * 2);
+    }
+    return canvas;
+  }
 
   // Badge Block
   if (block.type === "badge") {
@@ -113,7 +205,7 @@ export async function renderBlockToDataUrl(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(block.content.badgeText || "NEW", width / 2, height / 2);
-    return canvas.toDataURL("image/png");
+    return canvas;
   }
 
   // Card Background by Theme
@@ -179,7 +271,7 @@ export async function renderBlockToDataUrl(
         ctx.restore();
       }
     }
-    return canvas.toDataURL("image/png");
+    return canvas;
   }
 
   // Title Block
@@ -214,7 +306,26 @@ export async function renderBlockToDataUrl(
       );
     }
 
-    return canvas.toDataURL("image/png");
+    return canvas;
+  }
+
+  // Freeform Card Block (optional title & body)
+  if (block.type === "card") {
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    let curY = pad;
+    if (block.content.title?.trim()) {
+      ctx.fillStyle = textPrimary;
+      ctx.font = `700 44px ${SANS_FONT}`;
+      ctx.fillText(block.content.title, pad, curY, width - pad * 2);
+      curY += 68;
+    }
+    if (block.content.body?.trim()) {
+      ctx.fillStyle = textMuted;
+      ctx.font = `400 32px ${SANS_FONT}`;
+      drawWrappedText(ctx, block.content.body, pad, curY, width - pad * 2, 46, 6);
+    }
+    return canvas;
   }
 
   // Info & CTA Blocks
@@ -290,5 +401,14 @@ export async function renderBlockToDataUrl(
     ctx.fillText(block.content.ctaLabel, width / 2, btnY + btnH / 2, width - pad * 3);
   }
 
-  return canvas.toDataURL("image/png");
+  return canvas;
+}
+
+export async function renderBlockToDataUrl(
+  block: SpatialBlock,
+  theme: ThemePreset,
+  campaignAccent: string
+): Promise<string> {
+  const canvas = await renderBlockToCanvas(block, theme, campaignAccent);
+  return canvas ? canvas.toDataURL("image/png") : "";
 }

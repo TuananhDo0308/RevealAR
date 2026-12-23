@@ -201,6 +201,11 @@
   },
   "studio": {
     "backToDashboard": "Dashboard",
+    "toggleLeftPanel": "Ẩn/hiện bảng đối tượng",
+    "mode2d": "2D",
+    "mode3d": "3D",
+    "modePreview": "Xem trước",
+    "searchObjects": "Tìm kiếm lớp...",
     "undo": "Hoàn tác (Ctrl+Z)",
     "redo": "Làm lại (Ctrl+Shift+Z)",
     "toggleGrid": "Lưới & Bắt dính",
@@ -230,9 +235,26 @@
       "empty": "Chưa có thẻ nào. Chuyển sang tab \"Thêm thẻ\" để tạo thẻ đầu tiên."
     },
     "blocks": {
-      "heading": "Thêm thẻ vào không gian AR",
-      "hint": "Bấm để thêm thẻ mới quanh ảnh, sau đó kéo thả trực tiếp trên khung thiết kế.",
+      "heading": "Kéo thả hoặc bấm để thêm",
+      "hint": "Kéo trực tiếp component thả vào khung 2D/3D, hoặc bấm để thêm nhanh.",
+      "dropHint": "Thả component vào đây",
       "types": {
+        "text": {
+          "name": "Chữ (Text)",
+          "description": "Lớp chữ tự do không khung, tùy chỉnh cỡ chữ, màu & căn lề."
+        },
+        "button": {
+          "name": "Nút bấm (Button)",
+          "description": "Nút tương tác độc lập mở Web, Maps, Zalo hoặc Gọi điện."
+        },
+        "card": {
+          "name": "Thẻ kính (Card)",
+          "description": "Khung thẻ không gian linh hoạt, nội dung tùy chọn."
+        },
+        "video": {
+          "name": "Video",
+          "description": "Khung phát video MP4 hoặc ảnh bìa có nút phát."
+        },
         "title": {
           "name": "Thẻ Tiêu đề",
           "description": "Thanh tiêu đề & phụ đề phía trên hoặc dưới ảnh."
@@ -265,7 +287,12 @@
     "canvas": {
       "targetLabel": "Ảnh mục tiêu (Tâm 0, 0)",
       "tiltHint": "Di chuột quanh khung để xem hiệu ứng nổi 3D (trục Z & góc xoay Y)",
-      "dragHint": "Kéo thẻ để đổi vị trí • Kéo góc phải dưới để chỉnh kích thước"
+      "dragHint": "Cuộn chuột để zoom • Kéo nền để di chuyển • Kéo cạnh/góc thẻ để đổi kích thước",
+      "orbitHint": "Kéo chuột xoay 3D • Cuộn để zoom • Chọn thẻ để kéo trực tiếp trên trục X/Y/Z",
+      "moveTool": "Di chuyển 3D (Move)",
+      "rotateTool": "Xoay 3D (Rotate)",
+      "scaleTool": "Chỉnh kích thước 3D (Resize / Scale)",
+      "resetCamera": "Đặt lại góc nhìn Camera"
     },
     "inspector": {
       "campaignTitle": "Cài đặt chiến dịch",
@@ -278,6 +305,13 @@
       "spatialTab": "Không gian 3D",
       "blockLabel": "Tên lớp (Layer)",
       "visible": "Hiển thị thẻ",
+      "freeText": "Nội dung chữ",
+      "fontSize": "Cỡ chữ (px)",
+      "fontWeight": "Độ đậm",
+      "textAlign": "Căn lề",
+      "textColor": "Màu chữ",
+      "videoUrl": "Đường dẫn Video (MP4)",
+      "videoPoster": "Ảnh bìa Video (tùy chọn)",
       "title": "Tiêu đề",
       "subtitle": "Phụ đề",
       "body": "Nội dung mô tả",

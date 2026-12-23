@@ -2,7 +2,16 @@ export type ThemePreset = "visionos" | "heritage" | "minimal" | "product";
 
 export type CampaignStatus = "draft" | "published" | "archived";
 
-export type SpatialBlockType = "title" | "info" | "cta" | "badge" | "image";
+export type SpatialBlockType =
+  | "text"
+  | "button"
+  | "card"
+  | "image"
+  | "video"
+  | "badge"
+  | "title"
+  | "info"
+  | "cta";
 
 export type CtaActionType = "url" | "maps" | "phone" | "zalo";
 
@@ -30,9 +39,14 @@ export interface SpatialBlockStyle {
   accentColor?: string;
   borderRadius?: number;
   opacity?: number;
+  fontSize?: number;
+  fontWeight?: "normal" | "medium" | "semibold" | "bold";
+  textAlign?: "left" | "center" | "right";
+  textColor?: string;
 }
 
 export interface SpatialBlockContent {
+  text?: string;
   title?: string;
   subtitle?: string;
   body?: string;
@@ -42,6 +56,7 @@ export interface SpatialBlockContent {
   ctaUrl?: string;
   ctaType?: CtaActionType;
   imageUrl?: string;
+  videoUrl?: string;
 }
 
 export interface SpatialBlock {
