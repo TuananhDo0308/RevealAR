@@ -95,6 +95,12 @@
       "published": "Đã xuất bản",
       "archived": "Lưu trữ"
     },
+    "filters": {
+      "all": "Tất cả",
+      "published": "Đã xuất bản",
+      "draft": "Bản nháp",
+      "noMatch": "Không có chiến dịch nào trong mục này."
+    },
     "storage": {
       "vercelBlob": "Vercel Blob",
       "local": "Lưu trữ Local Dev"

@@ -13,6 +13,9 @@ interface ScannerHudProps {
   onOpenDetails: (target: Target) => void;
 }
 
+const CAMERA_GLASS_PILL =
+  "border border-white/30 bg-white/15 text-white backdrop-blur-2xl backdrop-saturate-200 shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.55),inset_0_-1px_1px_rgba(255,255,255,0.12),0_16px_40px_-10px_rgba(0,0,0,0.45)]";
+
 export function ScannerHud({
   campaign,
   status,
@@ -25,62 +28,76 @@ export function ScannerHud({
   return (
     <>
       {status === "loading" ? (
-        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/92 px-6 text-center backdrop-blur-md">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-white/10">
-            <Loader2 className="size-7 animate-spin text-white" />
+        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/88 px-6 text-center backdrop-blur-2xl">
+          <div
+            className={`w-full max-w-xs rounded-3xl p-6 ${CAMERA_GLASS_PILL}`}
+          >
+            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-white/15">
+              <Loader2 className="size-7 animate-spin text-white" />
+            </div>
+            <h1 className="text-lg font-semibold tracking-tight">
+              {campaign.title}
+            </h1>
+            <p className="mt-1 text-sm text-white/80">{t("loadingTitle")}</p>
+            <p className="mt-1 text-xs text-white/55">{t("loadingSubtitle")}</p>
           </div>
-          <h1 className="text-lg font-semibold">{campaign.title}</h1>
-          <p className="mt-1 text-sm text-zinc-300">{t("loadingTitle")}</p>
-          <p className="mt-1 text-xs text-zinc-500">{t("loadingSubtitle")}</p>
         </div>
       ) : null}
 
       {status === "error" ? (
-        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/95 px-6 text-center">
-          <ScanLine className="mb-3 size-10 text-red-400" />
-          <p className="max-w-sm text-sm text-zinc-200">{t("cameraError")}</p>
-          {errorDetail ? (
-            <p className="mt-2 max-w-sm font-mono text-xs text-zinc-500">
-              {errorDetail}
-            </p>
-          ) : null}
-          <Button
-            className="mt-4"
-            variant="secondary"
-            onClick={() => window.location.reload()}
+        <div className="fixed inset-0 z-30 flex flex-col items-center justify-center bg-zinc-950/92 px-6 text-center backdrop-blur-2xl">
+          <div
+            className={`w-full max-w-sm rounded-3xl p-6 ${CAMERA_GLASS_PILL}`}
           >
-            <RefreshCw className="size-4" />
-            {t("retry")}
-          </Button>
+            <ScanLine className="mx-auto mb-3 size-10 text-red-400" />
+            <p className="text-sm text-white/90">{t("cameraError")}</p>
+            {errorDetail ? (
+              <p className="mt-2 font-mono text-xs text-white/50">
+                {errorDetail}
+              </p>
+            ) : null}
+            <Button
+              className="mt-4"
+              variant="secondary"
+              onClick={() => window.location.reload()}
+            >
+              <RefreshCw className="size-4" />
+              {t("retry")}
+            </Button>
+          </div>
         </div>
       ) : null}
 
       {status === "ready" ? (
         <>
-          <div className="pointer-events-none fixed top-3 left-3 z-20 flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
-            <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
+          <div
+            className={`pointer-events-none fixed top-4 left-4 z-20 flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium ${CAMERA_GLASS_PILL}`}
+          >
+            <span className="size-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
             <span className="max-w-[180px] truncate">{campaign.title}</span>
           </div>
 
-          <div className="pointer-events-none fixed right-0 bottom-6 left-0 z-20 flex justify-center px-4">
+          <div className="pointer-events-none fixed right-0 bottom-7 left-0 z-20 flex justify-center px-4">
             {activeTarget ? (
               <button
                 type="button"
                 onClick={() => onOpenDetails(activeTarget)}
-                className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/20 bg-zinc-950/80 px-4 py-2.5 text-sm font-medium text-white shadow-xl backdrop-blur-md transition active:scale-95"
+                className={`pointer-events-auto flex items-center gap-2.5 rounded-full px-4 py-2.5 text-sm font-medium transition active:scale-95 ${CAMERA_GLASS_PILL}`}
               >
-                <span className="size-2 rounded-full bg-emerald-400" />
+                <span className="size-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
                 <span className="max-w-[200px] truncate">
                   {activeTarget.name}
                 </span>
-                <span className="flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-xs">
+                <span className="flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-xs">
                   <Info className="size-3" />
                   {t("tapDetails")}
                 </span>
               </button>
             ) : (
-              <div className="flex items-center gap-2 rounded-full border border-white/15 bg-black/50 px-4 py-2 text-xs text-white/90 backdrop-blur-md">
-                <ScanLine className="size-3.5 text-emerald-400" />
+              <div
+                className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs ${CAMERA_GLASS_PILL}`}
+              >
+                <ScanLine className="size-3.5 text-emerald-300" />
                 <span>{t("readyHint")}</span>
               </div>
             )}
@@ -89,7 +106,9 @@ export function ScannerHud({
       ) : null}
 
       {campaign.settings.showWatermark ? (
-        <div className="pointer-events-none fixed top-3 right-3 z-20 rounded-full bg-black/50 px-2.5 py-1 text-[10px] font-medium text-white/75 backdrop-blur-sm">
+        <div
+          className={`pointer-events-none fixed top-4 right-4 z-20 rounded-full px-3 py-1 text-[10px] font-medium text-white/85 ${CAMERA_GLASS_PILL}`}
+        >
           {t("poweredBy")}
         </div>
       ) : null}

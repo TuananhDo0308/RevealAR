@@ -46,14 +46,15 @@ export function TargetDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/65 p-3 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-40 flex items-end justify-center bg-black/45 p-3 backdrop-blur-md sm:items-center"
       onClick={onClose}
     >
+      {/* Optical Liquid Glass Sheet over Live Camera */}
       <div
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-white/15 bg-zinc-900 text-white shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-3xl border border-white/35 bg-gradient-to-br from-white/22 via-slate-900/55 to-slate-950/68 p-2.5 text-white shadow-[inset_0_1.5px_1px_rgba(255,255,255,0.68),inset_0_-1px_1px_rgba(255,255,255,0.14),0_28px_64px_-14px_rgba(0,0,0,0.62)] backdrop-blur-3xl backdrop-saturate-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative h-44 w-full bg-zinc-950">
+        <div className="relative h-44 w-full overflow-hidden rounded-2xl bg-black/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={target.imageUrl}
@@ -64,16 +65,16 @@ export function TargetDetailModal({
             type="button"
             aria-label={t("closeModal")}
             onClick={onClose}
-            className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm"
+            className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xl transition active:scale-95"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="max-h-[55dvh] space-y-4 overflow-y-auto p-5">
+        <div className="max-h-[55dvh] space-y-3 overflow-y-auto px-2.5 pt-4 pb-2">
           <div>
-            <h2 className="text-lg font-bold">{target.name}</h2>
-            <p className="text-xs text-zinc-400">{campaign.title}</p>
+            <h2 className="text-lg font-bold tracking-tight">{target.name}</h2>
+            <p className="text-xs text-white/65">{campaign.title}</p>
           </div>
 
           {target.blocks
@@ -81,7 +82,7 @@ export function TargetDetailModal({
             .map((block) => (
               <div
                 key={block.id}
-                className="space-y-1.5 rounded-xl border border-white/10 bg-white/5 p-3.5"
+                className="space-y-1.5 rounded-2xl border border-white/18 bg-white/10 p-3.5 shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.28)] backdrop-blur-md"
               >
                 {block.content.title ? (
                   <h3 className="text-sm font-semibold">
@@ -89,17 +90,17 @@ export function TargetDetailModal({
                   </h3>
                 ) : null}
                 {block.content.subtitle ? (
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-white/65">
                     {block.content.subtitle}
                   </p>
                 ) : null}
                 {block.content.body ? (
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-zinc-200">
+                  <p className="whitespace-pre-line text-xs leading-relaxed text-white/85">
                     {block.content.body}
                   </p>
                 ) : null}
                 {block.content.bullets?.length ? (
-                  <ul className="space-y-1 pt-1 text-xs text-zinc-300">
+                  <ul className="space-y-1 pt-1 text-xs text-white/85">
                     {block.content.bullets.map((item, i) => (
                       <li key={i} className="flex items-start gap-2">
                         <span
@@ -121,7 +122,7 @@ export function TargetDetailModal({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => onCtaClick(block)}
-                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white"
+                    className="mt-2 flex w-full items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium text-white shadow-[inset_0_1px_0.5px_rgba(255,255,255,0.45),0_8px_20px_-6px_rgba(0,0,0,0.45)] transition active:scale-95"
                     style={{
                       backgroundColor:
                         block.style.accentColor ||
