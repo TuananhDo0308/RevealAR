@@ -7,6 +7,12 @@ interface SpatialCardViewProps {
   block: SpatialBlock;
   theme: ThemePreset;
   campaignAccent: string;
+  editing?: boolean;
+  onUpdateContent?: (
+    patch: Partial<SpatialBlock["content"]>,
+    commitHistory?: boolean,
+  ) => void;
+  onExitEdit?: () => void;
 }
 
 function getCtaIcon(type?: string) {
@@ -26,6 +32,9 @@ export function SpatialCardView({
   block,
   theme,
   campaignAccent,
+  editing = false,
+  onUpdateContent,
+  onExitEdit,
 }: SpatialCardViewProps) {
   const accent = block.style.accentColor || campaignAccent || "#6366f1";
   const borderRadius = block.style.borderRadius ?? 16;
@@ -85,6 +94,16 @@ export function SpatialCardView({
       ? "text-zinc-600"
       : "text-zinc-300";
 
+  const inlineInputClass =
+    "w-full rounded bg-black/20 px-1 py-0.5 outline-none ring-1 ring-white/30 focus:ring-[#2f7cf6]";
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onExitEdit?.();
+    }
+  }
+
   if (block.type === "badge") {
     return (
       <div
@@ -96,7 +115,24 @@ export function SpatialCardView({
           fontSize: "12px",
         }}
       >
-        <span className="truncate">{block.content.badgeText || "NEW"}</span>
+        {editing ? (
+          <input
+            autoFocus
+            value={block.content.badgeText || ""}
+            onChange={(e) =>
+              onUpdateContent?.({ badgeText: e.target.value }, false)
+            }
+            onBlur={() => onUpdateContent?.({}, true)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onExitEdit?.();
+              handleKeyDown(e);
+            }}
+            onPointerDown={(e) => e.stopPropagation()}
+            className="w-full bg-transparent text-center font-semibold text-white outline-none"
+          />
+        ) : (
+          <span className="truncate">{block.content.badgeText || "NEW"}</span>
+        )}
       </div>
     );
   }
@@ -136,14 +172,51 @@ export function SpatialCardView({
             style={{ backgroundColor: accent }}
           />
         ) : null}
-        <h3 className="truncate text-sm font-bold leading-tight">
-          {block.content.title || block.label}
-        </h3>
-        {block.content.subtitle ? (
-          <p className={`mt-0.5 truncate text-[11px] ${mutedTextClass}`}>
-            {block.content.subtitle}
-          </p>
-        ) : null}
+
+        {editing ? (
+          <div
+            className="space-y-1"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <input
+              autoFocus
+              value={block.content.title || ""}
+              onChange={(e) =>
+                onUpdateContent?.({ title: e.target.value }, false)
+              }
+              onBlur={() => onUpdateContent?.({}, true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") onExitEdit?.();
+                handleKeyDown(e);
+              }}
+              className={`${inlineInputClass} text-center text-sm font-bold leading-tight`}
+            />
+            <input
+              value={block.content.subtitle || ""}
+              onChange={(e) =>
+                onUpdateContent?.({ subtitle: e.target.value }, false)
+              }
+              onBlur={() => onUpdateContent?.({}, true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") onExitEdit?.();
+                handleKeyDown(e);
+              }}
+              placeholder="Phụ đề..."
+              className={`${inlineInputClass} text-center text-[11px] ${mutedTextClass}`}
+            />
+          </div>
+        ) : (
+          <>
+            <h3 className="truncate text-sm font-bold leading-tight">
+              {block.content.title || block.label}
+            </h3>
+            {block.content.subtitle ? (
+              <p className={`mt-0.5 truncate text-[11px] ${mutedTextClass}`}>
+                {block.content.subtitle}
+              </p>
+            ) : null}
+          </>
+        )}
       </div>
     );
   }
@@ -159,12 +232,39 @@ export function SpatialCardView({
             className="inline-block size-2 shrink-0 rounded-full"
             style={{ backgroundColor: accent }}
           />
-          <h4 className="truncate text-xs font-semibold tracking-tight">
-            {block.content.title || block.label}
-          </h4>
+          {editing ? (
+            <input
+              autoFocus
+              value={block.content.title || ""}
+              onChange={(e) =>
+                onUpdateContent?.({ title: e.target.value }, false)
+              }
+              onBlur={() => onUpdateContent?.({}, true)}
+              onKeyDown={handleKeyDown}
+              onPointerDown={(e) => e.stopPropagation()}
+              className={`${inlineInputClass} text-xs font-semibold tracking-tight`}
+            />
+          ) : (
+            <h4 className="truncate text-xs font-semibold tracking-tight">
+              {block.content.title || block.label}
+            </h4>
+          )}
         </div>
 
-        {block.content.body ? (
+        {editing ? (
+          <textarea
+            rows={3}
+            value={block.content.body || ""}
+            onChange={(e) =>
+              onUpdateContent?.({ body: e.target.value }, false)
+            }
+            onBlur={() => onUpdateContent?.({}, true)}
+            onKeyDown={handleKeyDown}
+            onPointerDown={(e) => e.stopPropagation()}
+            placeholder="Nội dung mô tả..."
+            className={`${inlineInputClass} resize-none text-[11px] leading-relaxed ${mutedTextClass}`}
+          />
+        ) : block.content.body ? (
           <p
             className={`line-clamp-3 whitespace-pre-line text-[11px] leading-relaxed ${mutedTextClass}`}
           >
@@ -172,7 +272,8 @@ export function SpatialCardView({
           </p>
         ) : null}
 
-        {block.type === "info" &&
+        {!editing &&
+        block.type === "info" &&
         block.content.bullets &&
         block.content.bullets.length > 0 ? (
           <ul className="space-y-1 pt-0.5">
@@ -192,13 +293,29 @@ export function SpatialCardView({
         ) : null}
       </div>
 
-      {block.type === "cta" && block.content.ctaLabel ? (
+      {block.type === "cta" && (block.content.ctaLabel || editing) ? (
         <div
           className="mt-2 flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-medium text-white shadow-sm"
           style={{ backgroundColor: accent }}
         >
           {getCtaIcon(block.content.ctaType)}
-          <span className="truncate">{block.content.ctaLabel}</span>
+          {editing ? (
+            <input
+              value={block.content.ctaLabel || ""}
+              onChange={(e) =>
+                onUpdateContent?.({ ctaLabel: e.target.value }, false)
+              }
+              onBlur={() => onUpdateContent?.({}, true)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") onExitEdit?.();
+                handleKeyDown(e);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              className="w-full bg-transparent text-center text-[11px] font-medium text-white outline-none"
+            />
+          ) : (
+            <span className="truncate">{block.content.ctaLabel}</span>
+          )}
         </div>
       ) : null}
     </div>

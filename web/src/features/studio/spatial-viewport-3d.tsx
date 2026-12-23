@@ -1,23 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import {
   GizmoHelper,
   GizmoViewport,
   Grid,
-  Html,
   OrbitControls,
   TransformControls,
 } from "@react-three/drei";
-import { Move, RotateCcw, RotateCw } from "lucide-react";
+import { Move, RotateCcw, RotateCw, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
-import { BASE_TARGET_WIDTH_PX } from "@/constants/studio";
+import { renderBlockToCanvas } from "@/features/ar/spatial-canvas-texture";
 import type { SpatialBlock, ThemePreset } from "@/types";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import { SpatialCardView } from "./spatial-card-view";
 
 const TARGET_WORLD_WIDTH = 2.4;
 
@@ -51,6 +51,7 @@ function TargetPlane({
   aspectRatio: number;
   onClearSelection: () => void;
 }) {
+  const { gl } = useThree();
   const safeRatio = Math.max(0.4, Math.min(2.5, aspectRatio || 1.5));
   const worldH = TARGET_WORLD_WIDTH / safeRatio;
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
@@ -63,6 +64,7 @@ function TargetPlane({
       if (!active) return;
       const tex = new THREE.Texture(img);
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = gl.capabilities.getMaxAnisotropy();
       tex.needsUpdate = true;
       setTexture((prev) => {
         prev?.dispose();
@@ -74,7 +76,7 @@ function TargetPlane({
     return () => {
       active = false;
     };
-  }, [imageUrl]);
+  }, [imageUrl, gl]);
 
   useEffect(() => {
     return () => {
@@ -108,7 +110,7 @@ function TargetPlane({
   );
 }
 
-interface SpatialBlockNode3DProps {
+interface SpatialBlockMesh3DProps {
   block: SpatialBlock;
   isSelected: boolean;
   previewOnly: boolean;
@@ -117,6 +119,7 @@ interface SpatialBlockNode3DProps {
   campaignAccent: string;
   orbitRef: React.RefObject<OrbitControlsImpl | null>;
   onSelect: () => void;
+  onStartInlineEdit: () => void;
   onChangeBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -124,7 +127,7 @@ interface SpatialBlockNode3DProps {
   ) => void;
 }
 
-function SpatialBlockNode3D({
+function SpatialBlockMesh3D({
   block,
   isSelected,
   previewOnly,
@@ -133,11 +136,15 @@ function SpatialBlockNode3D({
   campaignAccent,
   orbitRef,
   onSelect,
+  onStartInlineEdit,
   onChangeBlock,
-}: SpatialBlockNode3DProps) {
+}: SpatialBlockMesh3DProps) {
+  const { gl } = useThree();
   const [groupObj, setGroupObj] = useState<THREE.Group | null>(null);
-  const wPx = Math.round(block.width * BASE_TARGET_WIDTH_PX);
-  const hPx = Math.round(block.height * BASE_TARGET_WIDTH_PX);
+  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+
+  const worldW = block.width * TARGET_WORLD_WIDTH;
+  const worldH = block.height * TARGET_WORLD_WIDTH;
 
   const position = useMemo<[number, number, number]>(
     () => [
@@ -153,48 +160,81 @@ function SpatialBlockNode3D({
     [block.rotationY],
   );
 
+  // Render crisp 1024px WebGL CanvasTexture (same renderer as 8th Wall AR)
+  useEffect(() => {
+    let active = true;
+    renderBlockToCanvas(block, theme, campaignAccent).then((canvas) => {
+      if (!active || !canvas) return;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = gl.capabilities.getMaxAnisotropy();
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true;
+      tex.needsUpdate = true;
+      setTexture((prev) => {
+        prev?.dispose();
+        return tex;
+      });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [block, theme, campaignAccent, gl]);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
   return (
     <>
       <group ref={setGroupObj} position={position} rotation={rotation}>
-        <Html
-          transform
-          center
-          distanceFactor={2.6}
-          style={{ pointerEvents: previewOnly ? "none" : "auto" }}
-        >
-          <div
-            onPointerDown={(e) => {
-              if (previewOnly) return;
-              e.stopPropagation();
-              onSelect();
-            }}
-            className={cn(
-              "select-none transition-shadow",
-              !previewOnly && "cursor-pointer",
-              isSelected && !previewOnly
-                ? "ring-2 ring-[#2f7cf6] ring-offset-2 ring-offset-black/80"
-                : !previewOnly && "hover:ring-1 hover:ring-white/40",
-            )}
-            style={{
-              width: wPx,
-              height: hPx,
-              borderRadius: block.style.borderRadius ?? 16,
-            }}
-          >
-            <SpatialCardView
-              block={block}
-              theme={theme}
-              campaignAccent={campaignAccent}
+        {/* Crisp selection outline plane behind card */}
+        {isSelected && !previewOnly ? (
+          <mesh position={[0, 0, -0.005]}>
+            <planeGeometry args={[worldW + 0.04, worldH + 0.04]} />
+            <meshBasicMaterial
+              color="#2f7cf6"
+              transparent
+              opacity={0.9}
+              side={THREE.DoubleSide}
             />
-          </div>
-        </Html>
+          </mesh>
+        ) : null}
+
+        {/* Native WebGL crisp texture card — zero DOM blur, zero gizmo blocking */}
+        <mesh
+          onClick={(e) => {
+            if (previewOnly) return;
+            e.stopPropagation();
+            onSelect();
+          }}
+          onDoubleClick={(e) => {
+            if (previewOnly || block.type === "image") return;
+            e.stopPropagation();
+            onSelect();
+            onStartInlineEdit();
+          }}
+        >
+          <planeGeometry args={[worldW, worldH]} />
+          <meshBasicMaterial
+            map={texture}
+            transparent
+            opacity={block.style.opacity ?? 0.96}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
       </group>
 
       {isSelected && !previewOnly && groupObj ? (
         <TransformControls
           object={groupObj}
           mode={transformMode}
-          size={0.75}
+          size={0.85}
           onMouseDown={() => {
             if (orbitRef.current) orbitRef.current.enabled = false;
           }}
@@ -239,18 +279,28 @@ export function SpatialViewport3D({
   onChangeBlock,
 }: SpatialViewport3DProps) {
   const t = useTranslations("studio.canvas");
+  const tInsp = useTranslations("studio.inspector");
   const orbitRef = useRef<OrbitControlsImpl | null>(null);
   const [transformMode, setTransformMode] = useState<"translate" | "rotate">(
     "translate",
   );
   const [cameraResetKey, setCameraResetKey] = useState(0);
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+
+  const editingBlock = useMemo(
+    () => blocks.find((b) => b.id === editingBlockId) ?? null,
+    [blocks, editingBlockId],
+  );
 
   return (
     <div className="relative flex-1 overflow-hidden bg-[#0c0c0e]">
       <Canvas
         key={cameraResetKey}
         camera={{ position: [0.4, 0.35, 3.6], fov: 42, near: 0.05, far: 100 }}
-        onPointerMissed={() => onSelectBlock(null)}
+        onPointerMissed={() => {
+          setEditingBlockId(null);
+          onSelectBlock(null);
+        }}
         dpr={[1, 2]}
       >
         <color attach="background" args={["#0c0c0e"]} />
@@ -276,13 +326,16 @@ export function SpatialViewport3D({
         <TargetPlane
           imageUrl={imageUrl}
           aspectRatio={aspectRatio}
-          onClearSelection={() => onSelectBlock(null)}
+          onClearSelection={() => {
+            setEditingBlockId(null);
+            onSelectBlock(null);
+          }}
         />
 
         {blocks
           .filter((b) => b.visible)
           .map((block) => (
-            <SpatialBlockNode3D
+            <SpatialBlockMesh3D
               key={block.id}
               block={block}
               isSelected={block.id === selectedBlockId}
@@ -292,6 +345,7 @@ export function SpatialViewport3D({
               campaignAccent={campaignAccent}
               orbitRef={orbitRef}
               onSelect={() => onSelectBlock(block.id)}
+              onStartInlineEdit={() => setEditingBlockId(block.id)}
               onChangeBlock={onChangeBlock}
             />
           ))}
@@ -312,6 +366,128 @@ export function SpatialViewport3D({
           />
         </GizmoHelper>
       </Canvas>
+
+      {/* Quick Inline Text Editor Overlay on Double-Click in 3D Mode */}
+      {editingBlock && !previewOnly ? (
+        <div className="absolute top-4 left-1/2 z-30 w-80 -translate-x-1/2 rounded-xl border border-white/[0.12] bg-[#18181b]/95 p-3.5 shadow-2xl backdrop-blur-xl">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="truncate text-xs font-semibold text-foreground">
+              {editingBlock.label}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                onChangeBlock(editingBlock.id, {}, true);
+                setEditingBlockId(null);
+              }}
+              className="flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {editingBlock.type === "badge" ? (
+              <Input
+                autoFocus
+                value={editingBlock.content.badgeText || ""}
+                placeholder={tInsp("badgeText")}
+                onChange={(e) =>
+                  onChangeBlock(
+                    editingBlock.id,
+                    {
+                      content: {
+                        ...editingBlock.content,
+                        badgeText: e.target.value,
+                      },
+                    },
+                    false,
+                  )
+                }
+                className="h-8 text-xs"
+              />
+            ) : (
+              <>
+                <Input
+                  autoFocus
+                  value={editingBlock.content.title || ""}
+                  placeholder={tInsp("title")}
+                  onChange={(e) =>
+                    onChangeBlock(
+                      editingBlock.id,
+                      {
+                        content: {
+                          ...editingBlock.content,
+                          title: e.target.value,
+                        },
+                      },
+                      false,
+                    )
+                  }
+                  className="h-8 text-xs"
+                />
+                {editingBlock.type === "title" ? (
+                  <Input
+                    value={editingBlock.content.subtitle || ""}
+                    placeholder={tInsp("subtitle")}
+                    onChange={(e) =>
+                      onChangeBlock(
+                        editingBlock.id,
+                        {
+                          content: {
+                            ...editingBlock.content,
+                            subtitle: e.target.value,
+                          },
+                        },
+                        false,
+                      )
+                    }
+                    className="h-8 text-xs"
+                  />
+                ) : (
+                  <Textarea
+                    rows={3}
+                    value={editingBlock.content.body || ""}
+                    placeholder={tInsp("body")}
+                    onChange={(e) =>
+                      onChangeBlock(
+                        editingBlock.id,
+                        {
+                          content: {
+                            ...editingBlock.content,
+                            body: e.target.value,
+                          },
+                        },
+                        false,
+                      )
+                    }
+                    className="text-xs"
+                  />
+                )}
+                {editingBlock.type === "cta" ? (
+                  <Input
+                    value={editingBlock.content.ctaLabel || ""}
+                    placeholder={tInsp("ctaLabel")}
+                    onChange={(e) =>
+                      onChangeBlock(
+                        editingBlock.id,
+                        {
+                          content: {
+                            ...editingBlock.content,
+                            ctaLabel: e.target.value,
+                          },
+                        },
+                        false,
+                      )
+                    }
+                    className="h-8 text-xs"
+                  />
+                ) : null}
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       {/* Spline-style floating controls above the 3D Axis Gizmo */}
       <div className="absolute right-4 bottom-[126px] flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181b]/90 p-1 backdrop-blur-md">

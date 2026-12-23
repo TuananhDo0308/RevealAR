@@ -118,6 +118,7 @@ export function StudioToolbar({
         <Button
           variant="ghost"
           size="icon-sm"
+          nativeButton={false}
           title={t("backToDashboard")}
           className="size-7 text-muted-foreground hover:text-foreground"
           render={<Link href="/dashboard" />}

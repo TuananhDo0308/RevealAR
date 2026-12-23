@@ -81,20 +81,20 @@ async function loadImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-export async function renderBlockToDataUrl(
+export async function renderBlockToCanvas(
   block: SpatialBlock,
   theme: ThemePreset,
   campaignAccent: string
-): Promise<string> {
+): Promise<HTMLCanvasElement | null> {
   const aspect = Math.max(0.3, Math.min(5, block.width / Math.max(0.08, block.height)));
-  const width = 960;
-  const height = Math.max(220, Math.min(1200, Math.round(width / aspect)));
+  const width = 1024;
+  const height = Math.max(240, Math.min(1280, Math.round(width / aspect)));
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return "";
+  if (!ctx) return null;
 
   const accent = block.style.accentColor || campaignAccent || "#6366f1";
   const radius = Math.min(80, (block.style.borderRadius ?? 16) * 2.5);
@@ -113,7 +113,7 @@ export async function renderBlockToDataUrl(
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(block.content.badgeText || "NEW", width / 2, height / 2);
-    return canvas.toDataURL("image/png");
+    return canvas;
   }
 
   // Card Background by Theme
@@ -179,7 +179,7 @@ export async function renderBlockToDataUrl(
         ctx.restore();
       }
     }
-    return canvas.toDataURL("image/png");
+    return canvas;
   }
 
   // Title Block
@@ -214,7 +214,7 @@ export async function renderBlockToDataUrl(
       );
     }
 
-    return canvas.toDataURL("image/png");
+    return canvas;
   }
 
   // Info & CTA Blocks
@@ -290,5 +290,14 @@ export async function renderBlockToDataUrl(
     ctx.fillText(block.content.ctaLabel, width / 2, btnY + btnH / 2, width - pad * 3);
   }
 
-  return canvas.toDataURL("image/png");
+  return canvas;
+}
+
+export async function renderBlockToDataUrl(
+  block: SpatialBlock,
+  theme: ThemePreset,
+  campaignAccent: string
+): Promise<string> {
+  const canvas = await renderBlockToCanvas(block, theme, campaignAccent);
+  return canvas ? canvas.toDataURL("image/png") : "";
 }

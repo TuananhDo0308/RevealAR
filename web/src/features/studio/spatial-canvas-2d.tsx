@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Rnd } from "react-rnd";
 import {
   TransformComponent,
@@ -51,6 +51,7 @@ export function SpatialCanvas2D({
   const t = useTranslations("studio.canvas");
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const lastExternalZoomRef = useRef(zoom);
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
 
   const targetWidthPx = BASE_TARGET_WIDTH_PX;
   const targetHeightPx = Math.round(
@@ -108,6 +109,7 @@ export function SpatialCanvas2D({
             style={{ width: targetWidthPx + 900, height: targetHeightPx + 700 }}
             onPointerDown={(e) => {
               if (e.target === e.currentTarget) {
+                setEditingBlockId(null);
                 onSelectBlock(null);
               }
             }}
@@ -122,6 +124,7 @@ export function SpatialCanvas2D({
                 className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.1] bg-black shadow-2xl"
                 onPointerDown={(e) => {
                   e.stopPropagation();
+                  setEditingBlockId(null);
                   onSelectBlock(null);
                 }}
               >
@@ -157,11 +160,13 @@ export function SpatialCanvas2D({
                     targetHeightPx / 2 - block.y * targetWidthPx - hPx / 2,
                   );
                   const isSelected = block.id === selectedBlockId;
+                  const isEditing = block.id === editingBlockId;
 
                   return (
                     <Rnd
                       key={block.id}
                       scale={zoom}
+                      disableDragging={isEditing}
                       size={{ width: wPx, height: hPx }}
                       position={{ x: leftPx, y: topPx }}
                       dragGrid={showGrid ? [gridPx, gridPx] : [1, 1]}
@@ -170,7 +175,10 @@ export function SpatialCanvas2D({
                       minHeight={Math.round(0.1 * targetWidthPx)}
                       maxWidth={Math.round(1.8 * targetWidthPx)}
                       maxHeight={Math.round(1.4 * targetWidthPx)}
-                      onDragStart={() => onSelectBlock(block.id)}
+                      onDragStart={() => {
+                        setEditingBlockId(null);
+                        onSelectBlock(block.id);
+                      }}
                       onDragStop={(_e, d) => {
                         const centerX = d.x + wPx / 2;
                         const centerY = d.y + hPx / 2;
@@ -214,16 +222,43 @@ export function SpatialCanvas2D({
                       }}
                     >
                       <div
-                        className="spatial-rnd-block h-full w-full cursor-grab active:cursor-grabbing"
+                        className={cn(
+                          "spatial-rnd-block h-full w-full",
+                          isEditing
+                            ? "cursor-text"
+                            : "cursor-grab active:cursor-grabbing",
+                        )}
                         onPointerDown={(e) => {
                           e.stopPropagation();
+                          if (block.id !== editingBlockId) {
+                            setEditingBlockId(null);
+                          }
                           onSelectBlock(block.id);
+                        }}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          if (block.type !== "image") {
+                            onSelectBlock(block.id);
+                            setEditingBlockId(block.id);
+                          }
                         }}
                       >
                         <SpatialCardView
                           block={block}
                           theme={theme}
                           campaignAccent={campaignAccent}
+                          editing={isEditing}
+                          onUpdateContent={(patch, commitHistory) =>
+                            onChangeBlock(
+                              block.id,
+                              { content: { ...block.content, ...patch } },
+                              commitHistory,
+                            )
+                          }
+                          onExitEdit={() => {
+                            onChangeBlock(block.id, {}, true);
+                            setEditingBlockId(null);
+                          }}
                         />
                       </div>
                     </Rnd>
