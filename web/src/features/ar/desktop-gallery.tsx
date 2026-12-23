@@ -43,11 +43,11 @@ export function DesktopGallery({ campaign, targets }: DesktopGalleryProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, goTo]);
 
-  // Generate QR code for /s/[slug]
+  // Generate QR code for /scan/[slug]
   useEffect(() => {
     const origin =
       typeof window !== "undefined" ? window.location.origin : "";
-    const scannerUrl = `${origin}/s/${campaign.slug}`;
+    const scannerUrl = `${origin}/scan/${campaign.slug}`;
     QRCode.toDataURL(scannerUrl, {
       width: 360,
       margin: 2,
@@ -123,7 +123,7 @@ export function DesktopGallery({ campaign, targets }: DesktopGalleryProps) {
             size="xs"
             variant="outline"
             className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
-            render={<Link href={`/s/${campaign.slug}`} />}
+            render={<Link href={`/scan/${campaign.slug}`} />}
           >
             <Camera className="size-3.5" />
             {t("openScannerHere")}

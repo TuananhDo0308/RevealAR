@@ -57,6 +57,12 @@ interface SpatialViewport3DProps {
     dz?: number,
     commitHistory?: boolean,
   ) => void;
+  onRotateBlocksAroundPivot: (
+    ids: string[],
+    pivotId: string,
+    deltaDeg: number,
+    commitHistory?: boolean,
+  ) => void;
   onDropBlock: (
     type: SpatialBlockType,
     position?: { x: number; y: number },
@@ -153,6 +159,12 @@ interface SpatialBlockMesh3DProps {
     dz?: number,
     commitHistory?: boolean,
   ) => void;
+  onRotateBlocksAroundPivot: (
+    ids: string[],
+    pivotId: string,
+    deltaDeg: number,
+    commitHistory?: boolean,
+  ) => void;
   onChangeBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -173,14 +185,17 @@ function SpatialBlockMesh3D({
   orbitRef,
   onSelect,
   onMoveBlocksByDelta,
+  onRotateBlocksAroundPivot,
   onChangeBlock,
 }: SpatialBlockMesh3DProps) {
   const { gl } = useThree();
   const [groupObj, setGroupObj] = useState<THREE.Group | null>(null);
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
   const dragOriginRef = useRef<{
-    rootStart: THREE.Vector3;
-    followerStarts: Map<string, THREE.Vector3>;
+    activeRoots: string[];
+    rootStartPos: THREE.Vector3;
+    rootStartRotY: number;
+    followerStarts: Map<string, { pos: THREE.Vector3; rotY: number }>;
   } | null>(null);
 
   useEffect(() => {
@@ -327,60 +342,101 @@ function SpatialBlockMesh3D({
           size={0.85}
           onMouseDown={() => {
             if (orbitRef.current) orbitRef.current.enabled = false;
-            if (transformMode === "translate") {
-              const activeRoots =
-                selectedBlockIds.length > 1 ? selectedBlockIds : [block.id];
-              const followers = collectDescendantIds(allBlocks, activeRoots);
-              followers.delete(block.id);
+            const activeRoots =
+              selectedBlockIds.length > 1 ? selectedBlockIds : [block.id];
+            const followers = collectDescendantIds(allBlocks, activeRoots);
+            followers.delete(block.id);
 
-              const followerStarts = new Map<string, THREE.Vector3>();
-              for (const fid of followers) {
-                const fObj = groupMapRef.current.get(fid);
-                if (fObj) followerStarts.set(fid, fObj.position.clone());
+            const followerStarts = new Map<
+              string,
+              { pos: THREE.Vector3; rotY: number }
+            >();
+            for (const fid of followers) {
+              const fObj = groupMapRef.current.get(fid);
+              if (fObj) {
+                followerStarts.set(fid, {
+                  pos: fObj.position.clone(),
+                  rotY: fObj.rotation.y,
+                });
               }
-              dragOriginRef.current = {
-                rootStart: groupObj.position.clone(),
-                followerStarts,
-              };
             }
+            dragOriginRef.current = {
+              activeRoots,
+              rootStartPos: groupObj.position.clone(),
+              rootStartRotY: groupObj.rotation.y,
+              followerStarts,
+            };
           }}
           onObjectChange={() => {
             const origin = dragOriginRef.current;
-            if (!origin || transformMode !== "translate") return;
-            const dx = groupObj.position.x - origin.rootStart.x;
-            const dy = groupObj.position.y - origin.rootStart.y;
-            const dz = groupObj.position.z - origin.rootStart.z;
-            for (const [fid, startPos] of origin.followerStarts) {
-              const fObj = groupMapRef.current.get(fid);
-              if (fObj) {
-                fObj.position.set(
-                  startPos.x + dx,
-                  startPos.y + dy,
-                  startPos.z + dz,
-                );
+            if (!origin) return;
+            if (transformMode === "translate") {
+              const dx = groupObj.position.x - origin.rootStartPos.x;
+              const dy = groupObj.position.y - origin.rootStartPos.y;
+              const dz = groupObj.position.z - origin.rootStartPos.z;
+              for (const [fid, start] of origin.followerStarts) {
+                const fObj = groupMapRef.current.get(fid);
+                if (fObj) {
+                  fObj.position.set(
+                    start.pos.x + dx,
+                    start.pos.y + dy,
+                    start.pos.z + dz,
+                  );
+                }
+              }
+            } else if (transformMode === "rotate") {
+              const dRad = groupObj.rotation.y - origin.rootStartRotY;
+              const cos = Math.cos(dRad);
+              const sin = Math.sin(dRad);
+              for (const [fid, start] of origin.followerStarts) {
+                const fObj = groupMapRef.current.get(fid);
+                if (fObj) {
+                  const rx = start.pos.x - origin.rootStartPos.x;
+                  const rz = start.pos.z - origin.rootStartPos.z;
+                  fObj.position.set(
+                    origin.rootStartPos.x + rx * cos + rz * sin,
+                    start.pos.y,
+                    origin.rootStartPos.z - rx * sin + rz * cos,
+                  );
+                  fObj.rotation.y = start.rotY + dRad;
+                }
               }
             }
           }}
           onMouseUp={() => {
             if (orbitRef.current) orbitRef.current.enabled = true;
+            const origin = dragOriginRef.current;
             dragOriginRef.current = null;
+            if (!origin) return;
+
             if (transformMode === "translate") {
-              const nextX = round2(groupObj.position.x / TARGET_WORLD_WIDTH);
-              const nextY = round2(groupObj.position.y / TARGET_WORLD_WIDTH);
-              const nextZ = round2(
-                Math.max(0, (groupObj.position.z - 0.06) / TARGET_WORLD_WIDTH),
+              const dx = round2(
+                (groupObj.position.x - origin.rootStartPos.x) /
+                  TARGET_WORLD_WIDTH,
               );
-              const dx = round2(nextX - block.x);
-              const dy = round2(nextY - block.y);
-              const dz = round2(nextZ - block.z);
-              if (selectedBlockIds.length > 1) {
-                onMoveBlocksByDelta(selectedBlockIds, dx, dy, dz, true);
-              } else {
-                onMoveBlocksByDelta([block.id], dx, dy, dz, true);
+              const dy = round2(
+                (groupObj.position.y - origin.rootStartPos.y) /
+                  TARGET_WORLD_WIDTH,
+              );
+              const dz = round2(
+                (groupObj.position.z - origin.rootStartPos.z) /
+                  TARGET_WORLD_WIDTH,
+              );
+              if (dx !== 0 || dy !== 0 || dz !== 0) {
+                onMoveBlocksByDelta(origin.activeRoots, dx, dy, dz, true);
               }
             } else if (transformMode === "rotate") {
-              const deg = Math.round((groupObj.rotation.y * 180) / Math.PI);
-              onChangeBlock(block.id, { rotationY: deg }, true);
+              const dDeg = Math.round(
+                ((groupObj.rotation.y - origin.rootStartRotY) * 180) / Math.PI,
+              );
+              if (dDeg !== 0) {
+                onRotateBlocksAroundPivot(
+                  origin.activeRoots,
+                  block.id,
+                  dDeg,
+                  true,
+                );
+              }
             } else if (transformMode === "scale") {
               const nextW = round2(
                 Math.max(0.16, Math.min(2.0, block.width * groupObj.scale.x)),
@@ -409,6 +465,7 @@ export function SpatialViewport3D({
   previewOnly,
   onSelectBlock,
   onMoveBlocksByDelta,
+  onRotateBlocksAroundPivot,
   onDropBlock,
   onChangeBlock,
 }: SpatialViewport3DProps) {
@@ -501,6 +558,7 @@ export function SpatialViewport3D({
               orbitRef={orbitRef}
               onSelect={(additive) => onSelectBlock(block.id, additive)}
               onMoveBlocksByDelta={onMoveBlocksByDelta}
+              onRotateBlocksAroundPivot={onRotateBlocksAroundPivot}
               onChangeBlock={onChangeBlock}
             />
           ))}

@@ -225,7 +225,7 @@ export function SplineSidebar({
       <div className="space-y-2 p-2.5">
         {publishedCampaign ? (
           <Link
-            href={`/s/${publishedCampaign.slug}`}
+            href={`/scan/${publishedCampaign.slug}`}
             target="_blank"
             className="flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.03] p-3 transition-colors hover:bg-white/[0.06]"
           >

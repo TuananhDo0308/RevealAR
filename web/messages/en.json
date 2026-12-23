@@ -384,6 +384,14 @@
       "applyLayoutHint": "Preview each spatial layout visually, then apply style or full layout.",
       "accentColor": "Primary accent"
     },
+    "previewQr": {
+      "title": "Test on Phone",
+      "scanHint": "Scan this QR code with your phone to test the live WebAR experience.",
+      "unsavedHint": "You have unpublished changes. Click Update publish to sync to mobile.",
+      "draftHint": "This project is still a draft. Click Publish in the top right to enable mobile QR testing.",
+      "openCamera": "Camera",
+      "openGallery": "Gallery"
+    },
     "canvas": {
       "targetLabel": "Target Image (Origin 0, 0)",
       "tiltHint": "Move cursor to preview 3D parallax depth",
