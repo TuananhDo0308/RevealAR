@@ -1,16 +1,13 @@
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_IMAGE_SIZE_BYTES,
+  MAX_MANIFEST_SIZE_BYTES,
+} from "@/constants/upload";
 import { auth } from "@/lib/auth";
-import { type AssetKind, uploadAsset } from "@/lib/storage";
-
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-]);
-
-const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10 MB
-const MAX_MIND_SIZE = 25 * 1024 * 1024; // 25 MB
+import { uploadAsset } from "@/lib/storage";
+import type { AssetKind } from "@/types";
 
 export async function POST(request: Request) {
   try {
@@ -46,7 +43,7 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      if (file.size > MAX_MIND_SIZE) {
+      if (file.size > MAX_MANIFEST_SIZE_BYTES) {
         return NextResponse.json(
           { error: "Target manifest exceeds maximum size of 25MB" },
           { status: 400 }
@@ -59,7 +56,7 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      if (file.size > MAX_IMAGE_SIZE) {
+      if (file.size > MAX_IMAGE_SIZE_BYTES) {
         return NextResponse.json(
           { error: "Image exceeds maximum size of 10MB" },
           { status: 400 }

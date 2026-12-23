@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Image as ImageIcon, Layers, Loader2, ScanLine, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { Campaign } from "@/db/schema";
+import type { CampaignCardItem } from "@/types";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,10 +29,7 @@ import {
 } from "@/components/ui/card";
 import { CreateCampaignDialog } from "./create-campaign-dialog";
 
-export interface CampaignCardItem extends Campaign {
-  targetsCount: number;
-  coverImageUrl: string | null;
-}
+export type { CampaignCardItem };
 
 interface CampaignsGridProps {
   initialCampaigns: CampaignCardItem[];

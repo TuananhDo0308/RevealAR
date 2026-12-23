@@ -8,6 +8,11 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
+import type {
+  CampaignSettings,
+  CampaignStatus,
+  SpatialBlock,
+} from "@/types/ar";
 
 // ============================================================================
 // Better Auth Core Tables
@@ -76,54 +81,16 @@ export const verification = pgTable(
 );
 
 // ============================================================================
-// RevealAR Domain Types & Tables
+// RevealAR Domain Tables
 // ============================================================================
 
-export type ThemePreset = "visionos" | "heritage" | "minimal" | "product";
-
-export type CampaignStatus = "draft" | "published" | "archived";
-
-export type SpatialBlockType = "title" | "info" | "cta" | "badge" | "image";
-
-export interface SpatialBlock {
-  id: string;
-  type: SpatialBlockType;
-  label: string;
-  visible: boolean;
-  /** Relative X position from target image center (in target-width units) */
-  x: number;
-  /** Relative Y position from target image center (in target-width units) */
-  y: number;
-  /** Floating depth toward viewer in meters/units */
-  z: number;
-  width: number;
-  height: number;
-  /** Y-axis tilt in degrees (VisionOS curved feel) */
-  rotationY: number;
-  style: {
-    accentColor?: string;
-    borderRadius?: number;
-    opacity?: number;
-  };
-  content: {
-    title?: string;
-    subtitle?: string;
-    body?: string;
-    bullets?: string[];
-    badgeText?: string;
-    ctaLabel?: string;
-    ctaUrl?: string;
-    ctaType?: "url" | "maps" | "phone" | "zalo";
-    imageUrl?: string;
-  };
-}
-
-export interface CampaignSettings {
-  theme: ThemePreset;
-  accentColor: string;
-  enableAntiJitter: boolean;
-  showWatermark: boolean;
-}
+export type {
+  CampaignSettings,
+  CampaignStatus,
+  SpatialBlock,
+  SpatialBlockType,
+  ThemePreset,
+} from "@/types/ar";
 
 export const campaigns = pgTable(
   "campaigns",

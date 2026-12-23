@@ -38,13 +38,10 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 
+import type { SidebarUser } from "@/types";
+
 interface AppSidebarProps {
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    image?: string | null;
-  };
+  user: SidebarUser;
 }
 
 function getInitials(name: string): string {

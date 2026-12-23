@@ -1,19 +1,10 @@
+import { DEFAULT_TARGET_IMAGE } from "@/constants/studio";
 import type {
   SpatialBlock,
   SpatialBlockType,
+  TemplateDefinition,
   ThemePreset,
-} from "@/db/schema";
-
-export interface TemplateDefinition {
-  id: ThemePreset;
-  nameKey: string;
-  descriptionKey: string;
-  accentColor: string;
-  previewBg: string;
-  previewText: string;
-  previewBorder: string;
-  createStarterBlocks: (title?: string) => SpatialBlock[];
-}
+} from "@/types";
 
 export function generateBlockId(prefix = "blk"): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random()
@@ -122,7 +113,7 @@ export function createBlockByType(
         style: { accentColor, borderRadius: 14, opacity: 1 },
         content: {
           title: "Logo thương hiệu",
-          imageUrl: "/samples/default-target.svg",
+          imageUrl: DEFAULT_TARGET_IMAGE,
         },
       };
   }

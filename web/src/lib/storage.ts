@@ -2,16 +2,9 @@ import { del, put } from "@vercel/blob";
 import crypto from "crypto";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
+import type { AssetKind, UploadResult } from "@/types";
 
-export type AssetKind = "target-image" | "mind-file" | "card-asset";
-
-export interface UploadResult {
-  url: string;
-  pathname: string;
-  size: number;
-  contentType: string;
-  provider: "vercel-blob" | "local";
-}
+export type { AssetKind, UploadResult };
 
 function sanitizeFilename(name: string): string {
   return name
