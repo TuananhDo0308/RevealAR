@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Layers, Loader2, Palette, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
-import type { StudioWorkspaceProps } from "@/types";
+import type { CanvasTool2D, StudioWorkspaceProps } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -27,7 +27,7 @@ const SpatialViewport3D = dynamic(
     loading: () => (
       <div className="flex flex-1 items-center justify-center bg-[#0c0c0e] text-xs text-muted-foreground">
         <Loader2 className="mr-2 size-4 animate-spin" />
-        Đang khởi tạo không gian 3D...
+        Loading 3D Space...
       </div>
     ),
   },
@@ -42,12 +42,35 @@ export function StudioWorkspace({
   const [showGrid, setShowGrid] = useState(true);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [viewMode, setViewMode] = useState<StudioViewMode>("3d");
+  const [canvasTool, setCanvasTool] = useState<CanvasTool2D>("select");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
 
   const state = useStudioState(initialCampaign, initialTargets, {
     saveError: t("saveError"),
     uploadError: t("uploadError"),
   });
+
+  // Tool & grid shortcuts: V (Select), H (Hand/Pan), G (Toggle Grid)
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.isContentEditable)
+      ) {
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === "v") setCanvasTool("select");
+      else if (key === "h") setCanvasTool("hand");
+      else if (key === "g") setShowGrid((g) => !g);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
@@ -58,14 +81,22 @@ export function StudioWorkspace({
         saving={state.saving}
         canUndo={state.canUndo}
         canRedo={state.canRedo}
+        canPaste={state.canPaste}
+        hasSelection={state.selectedBlockIds.length > 0}
         showGrid={showGrid}
         showLeftPanel={showLeftPanel}
         viewMode={viewMode}
+        canvasTool={canvasTool}
         zoom={zoom}
         onChangeTitle={(title) => state.updateCampaign({ title })}
         onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
         onChangeViewMode={setViewMode}
+        onChangeCanvasTool={setCanvasTool}
         onAddBlock={state.addBlock}
+        onCopy={state.copySelectedBlocks}
+        onPaste={state.pasteBlocks}
+        onDuplicate={state.duplicateSelectedBlocks}
+        onDelete={state.deleteSelectedBlocks}
         onUndo={state.undo}
         onRedo={state.redo}
         onToggleGrid={() => setShowGrid((g) => !g)}
@@ -115,12 +146,12 @@ export function StudioWorkspace({
                     targets={state.targets}
                     activeTarget={state.activeTarget}
                     blocks={state.blocks}
-                    selectedBlockId={state.selectedBlockId}
+                    selectedBlockIds={state.selectedBlockIds}
                     uploading={state.uploading}
                     onSelectTarget={state.selectTarget}
                     onAddTarget={state.addTarget}
                     onDeleteTarget={state.deleteTarget}
-                    onSelectBlock={state.setSelectedBlockId}
+                    onSelectBlock={state.selectBlock}
                     onToggleBlockVisibility={(block) =>
                       state.updateBlock(
                         block.id,
@@ -160,13 +191,16 @@ export function StudioWorkspace({
               imageUrl={state.activeTarget.imageUrl}
               aspectRatio={state.activeTarget.aspectRatio}
               blocks={state.activeTarget.blocks}
-              selectedBlockId={state.selectedBlockId}
+              selectedBlockIds={state.selectedBlockIds}
               theme={state.campaign.settings.theme}
               campaignAccent={state.campaign.settings.accentColor}
               showGrid={showGrid}
+              tool={canvasTool}
               zoom={zoom}
               onZoomChange={setZoom}
-              onSelectBlock={state.setSelectedBlockId}
+              onSelectBlock={state.selectBlock}
+              onSelectMany={state.setSelectedBlockIds}
+              onMoveBlocksByDelta={state.moveBlocksByDelta}
               onDropBlock={state.addBlock}
               onChangeBlock={state.updateBlock}
             />
@@ -175,12 +209,13 @@ export function StudioWorkspace({
               imageUrl={state.activeTarget.imageUrl}
               aspectRatio={state.activeTarget.aspectRatio}
               blocks={state.activeTarget.blocks}
-              selectedBlockId={state.selectedBlockId}
+              selectedBlockIds={state.selectedBlockIds}
               theme={state.campaign.settings.theme}
               campaignAccent={state.campaign.settings.accentColor}
               showGrid={showGrid}
               previewOnly={viewMode === "preview"}
-              onSelectBlock={state.setSelectedBlockId}
+              onSelectBlock={state.selectBlock}
+              onMoveBlocksByDelta={state.moveBlocksByDelta}
               onDropBlock={state.addBlock}
               onChangeBlock={state.updateBlock}
             />
@@ -190,14 +225,17 @@ export function StudioWorkspace({
         <InspectorPanel
           campaign={state.campaign}
           activeTarget={state.activeTarget}
-          selectedBlock={state.selectedBlock}
+          selectedBlocks={state.selectedBlocks}
           uploading={state.uploading}
           onUpdateCampaign={state.updateCampaign}
           onUpdateTarget={state.updateTarget}
           onUploadTargetImage={state.replaceTargetImage}
           onUploadBlockImage={state.uploadBlockImage}
           onUpdateBlock={state.updateBlock}
-          onDeleteBlock={state.deleteBlock}
+          onUpdateSelectedBlocks={state.updateSelectedBlocks}
+          onAlignSelected={state.alignSelectedBlocks}
+          onDuplicateSelected={state.duplicateSelectedBlocks}
+          onDeleteSelected={state.deleteSelectedBlocks}
         />
       </div>
     </div>

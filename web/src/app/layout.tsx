@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
   Be_Vietnam_Pro,
@@ -6,6 +7,7 @@ import {
 } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
+import { defaultLocale } from "@/i18n/config";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -28,7 +30,10 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("meta");
+  const t = await getTranslations({
+    locale: defaultLocale,
+    namespace: "meta",
+  });
   return {
     title: {
       default: t("title"),
@@ -38,13 +43,19 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const locale = await getLocale();
-  const messages = await getMessages();
+async function IntlShell({ children }: { children: React.ReactNode }) {
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
+  return (
+    <NextIntlClientProvider locale={locale} messages={messages}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </NextIntlClientProvider>
+  );
+}
 
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang={locale}
+      lang={defaultLocale}
       className={cn(
         "dark h-full antialiased font-sans",
         beVietnamPro.variable,
@@ -53,9 +64,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="min-h-full flex flex-col">
-        <NextIntlClientProvider locale={locale} messages={messages}>
-          <TooltipProvider>{children}</TooltipProvider>
-        </NextIntlClientProvider>
+        <Suspense fallback={null}>
+          <IntlShell>{children}</IntlShell>
+        </Suspense>
       </body>
     </html>
   );

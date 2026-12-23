@@ -30,12 +30,19 @@ interface SpatialViewport3DProps {
   imageUrl: string;
   aspectRatio: number;
   blocks: SpatialBlock[];
-  selectedBlockId: string | null;
+  selectedBlockIds: string[];
   theme: ThemePreset;
   campaignAccent: string;
   showGrid: boolean;
   previewOnly: boolean;
-  onSelectBlock: (id: string | null) => void;
+  onSelectBlock: (id: string | null, additive?: boolean) => void;
+  onMoveBlocksByDelta: (
+    ids: string[],
+    dx: number,
+    dy: number,
+    dz?: number,
+    commitHistory?: boolean,
+  ) => void;
   onDropBlock: (
     type: SpatialBlockType,
     position?: { x: number; y: number },
@@ -116,12 +123,21 @@ function TargetPlane({
 interface SpatialBlockMesh3DProps {
   block: SpatialBlock;
   isSelected: boolean;
+  isPrimarySelected: boolean;
+  selectedBlockIds: string[];
   previewOnly: boolean;
   transformMode: TransformMode3D;
   theme: ThemePreset;
   campaignAccent: string;
   orbitRef: React.RefObject<OrbitControlsImpl | null>;
-  onSelect: () => void;
+  onSelect: (additive: boolean) => void;
+  onMoveBlocksByDelta: (
+    ids: string[],
+    dx: number,
+    dy: number,
+    dz?: number,
+    commitHistory?: boolean,
+  ) => void;
   onChangeBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -132,12 +148,15 @@ interface SpatialBlockMesh3DProps {
 function SpatialBlockMesh3D({
   block,
   isSelected,
+  isPrimarySelected,
+  selectedBlockIds,
   previewOnly,
   transformMode,
   theme,
   campaignAccent,
   orbitRef,
   onSelect,
+  onMoveBlocksByDelta,
   onChangeBlock,
 }: SpatialBlockMesh3DProps) {
   const { gl } = useThree();
@@ -208,7 +227,11 @@ function SpatialBlockMesh3D({
           onClick={(e) => {
             if (previewOnly) return;
             e.stopPropagation();
-            onSelect();
+            const additive =
+              e.nativeEvent.shiftKey ||
+              e.nativeEvent.metaKey ||
+              e.nativeEvent.ctrlKey;
+            onSelect(additive);
           }}
         >
           <planeGeometry args={[worldW, worldH]} />
@@ -222,7 +245,7 @@ function SpatialBlockMesh3D({
         </mesh>
       </group>
 
-      {isSelected && !previewOnly && groupObj ? (
+      {isPrimarySelected && !previewOnly && groupObj ? (
         <TransformControls
           object={groupObj}
           mode={transformMode}
@@ -233,20 +256,23 @@ function SpatialBlockMesh3D({
           onMouseUp={() => {
             if (orbitRef.current) orbitRef.current.enabled = true;
             if (transformMode === "translate") {
-              onChangeBlock(
-                block.id,
-                {
-                  x: round2(groupObj.position.x / TARGET_WORLD_WIDTH),
-                  y: round2(groupObj.position.y / TARGET_WORLD_WIDTH),
-                  z: round2(
-                    Math.max(
-                      0,
-                      (groupObj.position.z - 0.06) / TARGET_WORLD_WIDTH,
-                    ),
-                  ),
-                },
-                true,
+              const nextX = round2(groupObj.position.x / TARGET_WORLD_WIDTH);
+              const nextY = round2(groupObj.position.y / TARGET_WORLD_WIDTH);
+              const nextZ = round2(
+                Math.max(0, (groupObj.position.z - 0.06) / TARGET_WORLD_WIDTH),
               );
+              if (selectedBlockIds.length > 1) {
+                const dx = round2(nextX - block.x);
+                const dy = round2(nextY - block.y);
+                const dz = round2(nextZ - block.z);
+                onMoveBlocksByDelta(selectedBlockIds, dx, dy, dz, true);
+              } else {
+                onChangeBlock(
+                  block.id,
+                  { x: nextX, y: nextY, z: nextZ },
+                  true,
+                );
+              }
             } else if (transformMode === "rotate") {
               const deg = Math.round((groupObj.rotation.y * 180) / Math.PI);
               onChangeBlock(block.id, { rotationY: deg }, true);
@@ -271,12 +297,13 @@ export function SpatialViewport3D({
   imageUrl,
   aspectRatio,
   blocks,
-  selectedBlockId,
+  selectedBlockIds,
   theme,
   campaignAccent,
   showGrid,
   previewOnly,
   onSelectBlock,
+  onMoveBlocksByDelta,
   onDropBlock,
   onChangeBlock,
 }: SpatialViewport3DProps) {
@@ -287,6 +314,9 @@ export function SpatialViewport3D({
     useState<TransformMode3D>("translate");
   const [cameraResetKey, setCameraResetKey] = useState(0);
   const [dragOver, setDragOver] = useState(false);
+
+  const selectedSet = new Set(selectedBlockIds);
+  const primaryId = selectedBlockIds[selectedBlockIds.length - 1] ?? null;
 
   return (
     <div
@@ -352,13 +382,16 @@ export function SpatialViewport3D({
             <SpatialBlockMesh3D
               key={block.id}
               block={block}
-              isSelected={block.id === selectedBlockId}
+              isSelected={selectedSet.has(block.id)}
+              isPrimarySelected={block.id === primaryId}
+              selectedBlockIds={selectedBlockIds}
               previewOnly={previewOnly}
               transformMode={transformMode}
               theme={theme}
               campaignAccent={campaignAccent}
               orbitRef={orbitRef}
-              onSelect={() => onSelectBlock(block.id)}
+              onSelect={(additive) => onSelectBlock(block.id, additive)}
+              onMoveBlocksByDelta={onMoveBlocksByDelta}
               onChangeBlock={onChangeBlock}
             />
           ))}
@@ -380,7 +413,6 @@ export function SpatialViewport3D({
         </GizmoHelper>
       </Canvas>
 
-      {/* Drag-over Visual Drop Indicator */}
       {dragOver ? (
         <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-[#2f7cf6] bg-[#2f7cf6]/10 backdrop-blur-[1px]">
           <span className="rounded-lg bg-[#2f7cf6] px-3 py-1.5 text-xs font-medium text-white shadow-lg">
@@ -389,7 +421,6 @@ export function SpatialViewport3D({
         </div>
       ) : null}
 
-      {/* Spline-style floating Move / Rotate / Scale / Reset controls */}
       <div className="absolute right-4 bottom-[126px] flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181b]/90 p-1 backdrop-blur-md">
         {!previewOnly ? (
           <>
@@ -400,8 +431,8 @@ export function SpatialViewport3D({
               className={cn(
                 "flex size-7 items-center justify-center rounded-md transition-colors",
                 transformMode === "translate"
-                  ? "bg-white/[0.14] text-white"
-                  : "text-zinc-400 hover:text-white",
+                  ? "bg-[#2f7cf6] text-white shadow-xs"
+                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
               )}
             >
               <Move className="size-3.5" />
@@ -413,8 +444,8 @@ export function SpatialViewport3D({
               className={cn(
                 "flex size-7 items-center justify-center rounded-md transition-colors",
                 transformMode === "rotate"
-                  ? "bg-white/[0.14] text-white"
-                  : "text-zinc-400 hover:text-white",
+                  ? "bg-[#2f7cf6] text-white shadow-xs"
+                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
               )}
             >
               <RotateCw className="size-3.5" />
@@ -426,8 +457,8 @@ export function SpatialViewport3D({
               className={cn(
                 "flex size-7 items-center justify-center rounded-md transition-colors",
                 transformMode === "scale"
-                  ? "bg-white/[0.14] text-white"
-                  : "text-zinc-400 hover:text-white",
+                  ? "bg-[#2f7cf6] text-white shadow-xs"
+                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
               )}
             >
               <Maximize2 className="size-3.5" />
@@ -444,8 +475,7 @@ export function SpatialViewport3D({
         </button>
       </div>
 
-      {/* Subtle bottom-center hint */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#18181b]/85 px-3 py-1 text-[11px] text-zinc-400 backdrop-blur-md">
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#18181b]/85 px-3 py-1 text-[11px] whitespace-nowrap text-zinc-400 backdrop-blur-md">
         {t("orbitHint")}
       </div>
     </div>

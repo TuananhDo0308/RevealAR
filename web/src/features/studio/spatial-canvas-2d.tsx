@@ -13,7 +13,12 @@ import {
   BLOCK_DRAG_MIME,
   GRID_SNAP_STEP,
 } from "@/constants/studio";
-import type { SpatialBlock, SpatialBlockType, ThemePreset } from "@/types";
+import type {
+  CanvasTool2D,
+  SpatialBlock,
+  SpatialBlockType,
+  ThemePreset,
+} from "@/types";
 import { cn } from "@/lib/utils";
 import { SpatialCardView } from "./spatial-card-view";
 
@@ -25,17 +30,33 @@ const FIGMA_CORNER_HANDLE = (
   <span className="block size-2.5 rounded-[2px] border-[1.5px] border-[#2f7cf6] bg-white shadow-sm" />
 );
 
+interface MarqueeRect {
+  startX: number;
+  startY: number;
+  curX: number;
+  curY: number;
+}
+
 interface SpatialCanvas2DProps {
   imageUrl: string;
   aspectRatio: number;
   blocks: SpatialBlock[];
-  selectedBlockId: string | null;
+  selectedBlockIds: string[];
   theme: ThemePreset;
   campaignAccent: string;
   showGrid: boolean;
+  tool: CanvasTool2D;
   zoom: number;
   onZoomChange: (zoom: number) => void;
-  onSelectBlock: (id: string | null) => void;
+  onSelectBlock: (id: string | null, additive?: boolean) => void;
+  onSelectMany: (ids: string[]) => void;
+  onMoveBlocksByDelta: (
+    ids: string[],
+    dx: number,
+    dy: number,
+    dz?: number,
+    commitHistory?: boolean,
+  ) => void;
   onDropBlock: (
     type: SpatialBlockType,
     position?: { x: number; y: number },
@@ -51,22 +72,31 @@ export function SpatialCanvas2D({
   imageUrl,
   aspectRatio,
   blocks,
-  selectedBlockId,
+  selectedBlockIds,
   theme,
   campaignAccent,
   showGrid,
+  tool,
   zoom,
   onZoomChange,
   onSelectBlock,
+  onSelectMany,
+  onMoveBlocksByDelta,
   onDropBlock,
   onChangeBlock,
 }: SpatialCanvas2DProps) {
   const t = useTranslations("studio.canvas");
   const tBlocks = useTranslations("studio.blocks");
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const lastExternalZoomRef = useRef(zoom);
   const [dragOver, setDragOver] = useState(false);
+  const [spacePressed, setSpacePressed] = useState(false);
+  const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
+
+  const isPanMode = tool === "hand" || spacePressed;
+  const selectedSet = new Set(selectedBlockIds);
 
   const targetWidthPx = BASE_TARGET_WIDTH_PX;
   const targetHeightPx = Math.round(
@@ -81,6 +111,118 @@ export function SpatialCanvas2D({
     lastExternalZoomRef.current = zoom;
     api.centerView(zoom, 140);
   }, [zoom]);
+
+  // Hold Spacebar to temporarily pan like Figma
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.code === "Space" && !e.repeat) {
+        setSpacePressed(true);
+      }
+    }
+    function onKeyUp(e: KeyboardEvent) {
+      if (e.code === "Space") {
+        setSpacePressed(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
+  }, []);
+
+  // Marquee pointermove / pointerup tracking
+  useEffect(() => {
+    if (!marquee) return;
+    const activeMarquee = marquee;
+
+    function onPointerMove(e: PointerEvent) {
+      const container = containerRef.current;
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      setMarquee((prev) =>
+        prev
+          ? {
+              ...prev,
+              curX: e.clientX - rect.left,
+              curY: e.clientY - rect.top,
+            }
+          : null,
+      );
+    }
+
+    function onPointerUp(e: PointerEvent) {
+      const container = containerRef.current;
+      const stage = stageRef.current;
+      if (container && stage) {
+        const cRect = container.getBoundingClientRect();
+        const sRect = stage.getBoundingClientRect();
+
+        const x1 =
+          Math.min(activeMarquee.startX, e.clientX - cRect.left) + cRect.left;
+        const x2 =
+          Math.max(activeMarquee.startX, e.clientX - cRect.left) + cRect.left;
+        const y1 =
+          Math.min(activeMarquee.startY, e.clientY - cRect.top) + cRect.top;
+        const y2 =
+          Math.max(activeMarquee.startY, e.clientY - cRect.top) + cRect.top;
+
+        if (x2 - x1 > 4 || y2 - y1 > 4) {
+          const scaleX = sRect.width / targetWidthPx;
+          const hitIds: string[] = [];
+
+          for (const b of blocks) {
+            if (!b.visible) continue;
+            const bW = b.width * targetWidthPx * scaleX;
+            const bH = b.height * targetWidthPx * scaleX;
+            const cx = sRect.left + sRect.width / 2 + b.x * sRect.width;
+            const cy = sRect.top + sRect.height / 2 - b.y * sRect.width;
+            const bx1 = cx - bW / 2;
+            const bx2 = cx + bW / 2;
+            const by1 = cy - bH / 2;
+            const by2 = cy + bH / 2;
+
+            const intersects = bx1 <= x2 && bx2 >= x1 && by1 <= y2 && by2 >= y1;
+            if (intersects) hitIds.push(b.id);
+          }
+          onSelectMany(hitIds);
+        } else {
+          onSelectBlock(null);
+        }
+      }
+      setMarquee(null);
+    }
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+    };
+  }, [blocks, marquee, onSelectBlock, onSelectMany, targetWidthPx]);
+
+  function handleStartMarquee(e: React.PointerEvent<HTMLDivElement>) {
+    if (isPanMode || e.button !== 0) return;
+    const targetEl = e.target as HTMLElement;
+    if (targetEl.closest(".spatial-rnd-block")) return;
+
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setMarquee({ startX: x, startY: y, curX: x, curY: y });
+  }
 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
@@ -108,7 +250,12 @@ export function SpatialCanvas2D({
 
   return (
     <div
-      className="relative flex-1 overflow-hidden bg-[#111113] select-none"
+      ref={containerRef}
+      onPointerDown={handleStartMarquee}
+      className={cn(
+        "relative flex-1 overflow-hidden bg-[#111113] select-none",
+        isPanMode ? "cursor-grab active:cursor-grabbing" : "cursor-default",
+      )}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes(BLOCK_DRAG_MIME)) {
           e.preventDefault();
@@ -136,7 +283,10 @@ export function SpatialCanvas2D({
         maxScale={2.2}
         centerOnInit
         limitToBounds={false}
-        panning={{ excluded: ["spatial-rnd-block"] }}
+        panning={{
+          disabled: !isPanMode,
+          excluded: ["spatial-rnd-block"],
+        }}
         wheel={{ step: 0.08 }}
         doubleClick={{ disabled: true }}
         onTransform={(_ref, state) => {
@@ -158,11 +308,6 @@ export function SpatialCanvas2D({
           <div
             className="relative flex items-center justify-center"
             style={{ width: targetWidthPx + 900, height: targetHeightPx + 700 }}
-            onPointerDown={(e) => {
-              if (e.target === e.currentTarget) {
-                onSelectBlock(null);
-              }
-            }}
           >
             {/* Stage centered on AR Target (0, 0) */}
             <div
@@ -171,13 +316,7 @@ export function SpatialCanvas2D({
               style={{ width: targetWidthPx, height: targetHeightPx }}
             >
               {/* Target Image Plane */}
-              <div
-                className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.1] bg-black shadow-2xl"
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  onSelectBlock(null);
-                }}
-              >
+              <div className="relative h-full w-full overflow-hidden rounded-xl border border-white/[0.1] bg-black shadow-2xl">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl}
@@ -186,7 +325,6 @@ export function SpatialCanvas2D({
                   draggable={false}
                 />
 
-                {/* Optical L-Bracket Corners */}
                 <span className="pointer-events-none absolute top-2.5 left-2.5 h-5 w-5 border-t-2 border-l-2 border-white/80" />
                 <span className="pointer-events-none absolute top-2.5 right-2.5 h-5 w-5 border-t-2 border-r-2 border-white/80" />
                 <span className="pointer-events-none absolute bottom-2.5 left-2.5 h-5 w-5 border-b-2 border-l-2 border-white/80" />
@@ -197,7 +335,7 @@ export function SpatialCanvas2D({
                 </div>
               </div>
 
-              {/* Figma-style Draggable + 8-Handle Resizable Blocks */}
+              {/* Figma-style Draggable + Multi-Select + 8-Handle Resizable Blocks */}
               {blocks
                 .filter((b) => b.visible)
                 .map((block) => {
@@ -209,12 +347,14 @@ export function SpatialCanvas2D({
                   const topPx = Math.round(
                     targetHeightPx / 2 - block.y * targetWidthPx - hPx / 2,
                   );
-                  const isSelected = block.id === selectedBlockId;
+                  const isSelected = selectedSet.has(block.id);
 
                   return (
                     <Rnd
                       key={block.id}
                       scale={zoom}
+                      disableDragging={isPanMode}
+                      enableResizing={!isPanMode && selectedBlockIds.length <= 1}
                       size={{ width: wPx, height: hPx }}
                       position={{ x: leftPx, y: topPx }}
                       dragGrid={showGrid ? [gridPx, gridPx] : [1, 1]}
@@ -224,7 +364,7 @@ export function SpatialCanvas2D({
                       maxWidth={Math.round(2.0 * targetWidthPx)}
                       maxHeight={Math.round(1.6 * targetWidthPx)}
                       resizeHandleComponent={
-                        isSelected
+                        isSelected && selectedBlockIds.length === 1
                           ? {
                               topLeft: FIGMA_CORNER_HANDLE,
                               topRight: FIGMA_CORNER_HANDLE,
@@ -234,7 +374,7 @@ export function SpatialCanvas2D({
                           : undefined
                       }
                       resizeHandleStyles={
-                        isSelected
+                        isSelected && selectedBlockIds.length === 1
                           ? {
                               topLeft: {
                                 width: 10,
@@ -263,7 +403,11 @@ export function SpatialCanvas2D({
                             }
                           : undefined
                       }
-                      onDragStart={() => onSelectBlock(block.id)}
+                      onDragStart={() => {
+                        if (!selectedSet.has(block.id)) {
+                          onSelectBlock(block.id, false);
+                        }
+                      }}
                       onDragStop={(_e, d) => {
                         const centerX = d.x + wPx / 2;
                         const centerY = d.y + hPx / 2;
@@ -273,9 +417,17 @@ export function SpatialCanvas2D({
                         const nextY = round2(
                           (targetHeightPx / 2 - centerY) / targetWidthPx,
                         );
-                        onChangeBlock(block.id, { x: nextX, y: nextY }, true);
+                        const dx = round2(nextX - block.x);
+                        const dy = round2(nextY - block.y);
+                        if (dx === 0 && dy === 0) return;
+
+                        if (selectedBlockIds.length > 1 && selectedSet.has(block.id)) {
+                          onMoveBlocksByDelta(selectedBlockIds, dx, dy, 0, true);
+                        } else {
+                          onChangeBlock(block.id, { x: nextX, y: nextY }, true);
+                        }
                       }}
-                      onResizeStart={() => onSelectBlock(block.id)}
+                      onResizeStart={() => onSelectBlock(block.id, false)}
                       onResizeStop={(_e, _dir, ref, _delta, position) => {
                         const nextWPx = ref.offsetWidth;
                         const nextHPx = ref.offsetHeight;
@@ -310,7 +462,10 @@ export function SpatialCanvas2D({
                         className="spatial-rnd-block relative h-full w-full cursor-grab active:cursor-grabbing"
                         onPointerDown={(e) => {
                           e.stopPropagation();
-                          onSelectBlock(block.id);
+                          const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+                          if (additive || !selectedSet.has(block.id)) {
+                            onSelectBlock(block.id, additive);
+                          }
                         }}
                       >
                         <SpatialCardView
@@ -319,8 +474,7 @@ export function SpatialCanvas2D({
                           campaignAccent={campaignAccent}
                         />
 
-                        {/* Figma-style Blue Dimension Pill */}
-                        {isSelected ? (
+                        {isSelected && selectedBlockIds.length === 1 ? (
                           <div className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 rounded bg-[#2f7cf6] px-1.5 py-0.5 font-mono text-[10px] font-medium whitespace-nowrap text-white shadow">
                             {wPx} × {hPx}
                           </div>
@@ -334,6 +488,19 @@ export function SpatialCanvas2D({
         </TransformComponent>
       </TransformWrapper>
 
+      {/* Figma Marquee Selection Box */}
+      {marquee ? (
+        <div
+          className="pointer-events-none absolute z-40 rounded-[2px] border border-[#2f7cf6] bg-[#2f7cf6]/15"
+          style={{
+            left: Math.min(marquee.startX, marquee.curX),
+            top: Math.min(marquee.startY, marquee.curY),
+            width: Math.abs(marquee.curX - marquee.startX),
+            height: Math.abs(marquee.curY - marquee.startY),
+          }}
+        />
+      ) : null}
+
       {/* Drag-over Visual Drop Indicator */}
       {dragOver ? (
         <div className="pointer-events-none absolute inset-3 z-40 flex items-center justify-center rounded-xl border-2 border-dashed border-[#2f7cf6] bg-[#2f7cf6]/10 backdrop-blur-[1px]">
@@ -344,7 +511,7 @@ export function SpatialCanvas2D({
       ) : null}
 
       {/* Bottom Canvas Hint Bar */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#18181b]/85 px-3 py-1 text-[11px] text-zinc-400 backdrop-blur-md">
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#18181b]/85 px-3 py-1 text-[11px] whitespace-nowrap text-zinc-400 backdrop-blur-md">
         {t("dragHint")}
       </div>
     </div>

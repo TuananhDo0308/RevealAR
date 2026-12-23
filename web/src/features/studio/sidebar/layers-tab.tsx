@@ -28,12 +28,12 @@ interface LayersTabProps {
   targets: Target[];
   activeTarget: Target | null;
   blocks: SpatialBlock[];
-  selectedBlockId: string | null;
+  selectedBlockIds: string[];
   uploading: boolean;
   onSelectTarget: (id: string) => void;
   onAddTarget: (file: File) => void;
   onDeleteTarget: (id: string) => void;
-  onSelectBlock: (id: string) => void;
+  onSelectBlock: (id: string, additive?: boolean) => void;
   onToggleBlockVisibility: (block: SpatialBlock) => void;
   onDuplicateBlock: (block: SpatialBlock) => void;
   onDeleteBlock: (id: string) => void;
@@ -55,7 +55,7 @@ export function LayersTab({
   targets,
   activeTarget,
   blocks,
-  selectedBlockId,
+  selectedBlockIds,
   uploading,
   onSelectTarget,
   onAddTarget,
@@ -184,16 +184,18 @@ export function LayersTab({
         ) : (
           <div className="space-y-0.5">
             {filteredBlocks.map((block) => {
-              const isSelected = block.id === selectedBlockId;
+              const isSelected = selectedBlockIds.includes(block.id);
               const Icon = BLOCK_ICONS[block.type] ?? FileText;
               return (
                 <div
                   key={block.id}
-                  onClick={() => onSelectBlock(block.id)}
+                  onClick={(e) =>
+                    onSelectBlock(block.id, e.shiftKey || e.metaKey || e.ctrlKey)
+                  }
                   className={cn(
                     "group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors",
                     isSelected
-                      ? "bg-[#2f7cf6]/20 font-medium text-blue-300"
+                      ? "bg-[#2f7cf6]/25 font-medium text-blue-300"
                       : "text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
                   )}
                 >
