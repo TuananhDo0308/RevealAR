@@ -2,46 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import type { SpatialBlock, ThemePreset } from "@/db/schema";
+import { BASE_TARGET_WIDTH_PX, GRID_SNAP_STEP } from "@/constants/studio";
+import type { DragState, SpatialCanvasProps } from "@/types";
 import { SpatialCardView } from "./spatial-card-view";
-
-const BASE_TARGET_WIDTH_PX = 340;
-
-interface SpatialCanvasProps {
-  imageUrl: string;
-  aspectRatio: number;
-  blocks: SpatialBlock[];
-  selectedBlockId: string | null;
-  theme: ThemePreset;
-  campaignAccent: string;
-  showGrid: boolean;
-  preview3d: boolean;
-  zoom: number;
-  onSelectBlock: (id: string | null) => void;
-  onChangeBlock: (
-    id: string,
-    patch: Partial<SpatialBlock>,
-    commitHistory?: boolean
-  ) => void;
-}
-
-type DragState =
-  | {
-      mode: "move";
-      blockId: string;
-      startClientX: number;
-      startClientY: number;
-      origX: number;
-      origY: number;
-    }
-  | {
-      mode: "resize";
-      blockId: string;
-      startClientX: number;
-      startClientY: number;
-      origW: number;
-      origH: number;
-    };
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -49,7 +12,7 @@ function round2(n: number): number {
 
 function snapValue(n: number, enabled: boolean): number {
   if (!enabled) return round2(n);
-  return round2(Math.round(n / 0.04) * 0.04);
+  return round2(Math.round(n / GRID_SNAP_STEP) * GRID_SNAP_STEP);
 }
 
 export function SpatialCanvas({

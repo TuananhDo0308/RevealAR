@@ -1,20 +1,9 @@
 "use client";
 
-export interface EighthWallTargetData {
-  type: "PLANAR";
-  properties: {
-    top: number;
-    left: number;
-    width: number;
-    height: number;
-    isRotated: boolean;
-    originalWidth: number;
-    originalHeight: number;
-  };
-  imagePath: string;
-  metadata: null;
-  name: string;
-}
+import { LUMINANCE_TARGET_CONFIG } from "@/constants/ar";
+import type { EighthWallTargetData } from "@/types";
+
+export type { EighthWallTargetData };
 
 /**
  * Converts an arbitrary image URL (PNG/JPEG/WebP/SVG) into a crisp grayscale
@@ -38,12 +27,18 @@ export async function generateLuminanceTarget(
     img.src = imageUrl;
   });
 
-  const maxDim = 720;
-  const naturalW = img.naturalWidth || 720;
+  const maxDim = LUMINANCE_TARGET_CONFIG.maxDimension;
+  const naturalW = img.naturalWidth || maxDim;
   const naturalH = img.naturalHeight || 480;
   const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
-  const width = Math.max(240, Math.round(naturalW * scale));
-  const height = Math.max(240, Math.round(naturalH * scale));
+  const width = Math.max(
+    LUMINANCE_TARGET_CONFIG.minDimension,
+    Math.round(naturalW * scale)
+  );
+  const height = Math.max(
+    LUMINANCE_TARGET_CONFIG.minDimension,
+    Math.round(naturalH * scale)
+  );
 
   const canvas = document.createElement("canvas");
   canvas.width = width;

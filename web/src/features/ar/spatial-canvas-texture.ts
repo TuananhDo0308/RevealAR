@@ -1,9 +1,9 @@
 "use client";
 
-import type { SpatialBlock, ThemePreset } from "@/db/schema";
+import { CANVAS_SANS_FONT } from "@/constants/ar";
+import type { SpatialBlock, ThemePreset } from "@/types";
 
-const SANS_FONT =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const SANS_FONT = CANVAS_SANS_FONT;
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,

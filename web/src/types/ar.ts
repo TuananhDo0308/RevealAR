@@ -1,0 +1,101 @@
+export type ThemePreset = "visionos" | "heritage" | "minimal" | "product";
+
+export type CampaignStatus = "draft" | "published" | "archived";
+
+export type SpatialBlockType = "title" | "info" | "cta" | "badge" | "image";
+
+export type CtaActionType = "url" | "maps" | "phone" | "zalo";
+
+export type ScanEventType =
+  | "session_start"
+  | "target_found"
+  | "card_tap"
+  | "cta_click";
+
+export type ScannerStatus = "loading" | "ready" | "error";
+
+export type PublishStep = "idle" | "compiling" | "uploading" | "saving" | "done";
+
+export type AssetKind = "target-image" | "mind-file" | "card-asset";
+
+export interface UploadResult {
+  url: string;
+  pathname: string;
+  size: number;
+  contentType: string;
+  provider: "vercel-blob" | "local";
+}
+
+export interface SpatialBlockStyle {
+  accentColor?: string;
+  borderRadius?: number;
+  opacity?: number;
+}
+
+export interface SpatialBlockContent {
+  title?: string;
+  subtitle?: string;
+  body?: string;
+  bullets?: string[];
+  badgeText?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  ctaType?: CtaActionType;
+  imageUrl?: string;
+}
+
+export interface SpatialBlock {
+  id: string;
+  type: SpatialBlockType;
+  label: string;
+  visible: boolean;
+  /** Relative X position from target image center (in target-width units) */
+  x: number;
+  /** Relative Y position from target image center (in target-width units) */
+  y: number;
+  /** Floating depth toward viewer in meters/units */
+  z: number;
+  width: number;
+  height: number;
+  /** Y-axis tilt in degrees (VisionOS curved feel) */
+  rotationY: number;
+  style: SpatialBlockStyle;
+  content: SpatialBlockContent;
+}
+
+export interface CampaignSettings {
+  theme: ThemePreset;
+  accentColor: string;
+  enableAntiJitter: boolean;
+  showWatermark: boolean;
+}
+
+export interface EighthWallTargetData {
+  type: "PLANAR";
+  properties: {
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+    isRotated: boolean;
+    originalWidth: number;
+    originalHeight: number;
+  };
+  imagePath: string;
+  metadata: null;
+  name: string;
+}
+
+export interface XR8Global {
+  XrController?: {
+    configure: (config: {
+      imageTargetData?: EighthWallTargetData[];
+    }) => void;
+  };
+}
+
+declare global {
+  interface Window {
+    XR8?: XR8Global;
+  }
+}
