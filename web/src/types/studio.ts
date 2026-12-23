@@ -11,6 +11,24 @@ export type AlignAxis =
 
 export type CanvasTool2D = "select" | "hand";
 
+export interface SnapGuideLine {
+  orientation: "vertical" | "horizontal";
+  position: number;
+  start: number;
+  end: number;
+}
+
+export interface CanvasBoundsPx {
+  left: number;
+  centerX: number;
+  right: number;
+  top: number;
+  centerY: number;
+  bottom: number;
+}
+
+export type BlockBatchUpdates = Record<string, Partial<SpatialBlock>>;
+
 export interface StudioWorkspaceProps {
   initialCampaign: Campaign;
   initialTargets: Target[];

@@ -123,6 +123,7 @@ export function DesktopGallery({ campaign, targets }: DesktopGalleryProps) {
             size="xs"
             variant="outline"
             className="border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+            nativeButton={false}
             render={<Link href={`/scan/${campaign.slug}`} />}
           >
             <Camera className="size-3.5" />

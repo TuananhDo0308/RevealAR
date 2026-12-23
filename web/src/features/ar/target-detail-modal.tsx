@@ -77,12 +77,32 @@ export function TargetDetailModal({
           </div>
 
           {target.blocks
-            .filter((b) => b.visible)
+            .filter(
+              (b) =>
+                b.visible &&
+                b.type !== "group" &&
+                b.type !== "divider" &&
+                Boolean(
+                  b.content.text ||
+                    b.content.title ||
+                    b.content.subtitle ||
+                    b.content.body ||
+                    b.content.bullets?.length ||
+                    b.content.ctaLabel ||
+                    b.content.price ||
+                    b.content.badgeText,
+                ),
+            )
             .map((block) => (
               <div
                 key={block.id}
                 className="space-y-1.5 rounded-xl border border-white/10 bg-white/5 p-3.5"
               >
+                {block.content.text ? (
+                  <p className="whitespace-pre-line text-sm font-medium text-white">
+                    {block.content.text}
+                  </p>
+                ) : null}
                 {block.content.title ? (
                   <h3 className="text-sm font-semibold">
                     {block.content.title}
@@ -91,6 +111,11 @@ export function TargetDetailModal({
                 {block.content.subtitle ? (
                   <p className="text-xs text-zinc-400">
                     {block.content.subtitle}
+                  </p>
+                ) : null}
+                {block.content.price ? (
+                  <p className="text-base font-bold text-white">
+                    {block.content.price}
                   </p>
                 ) : null}
                 {block.content.body ? (
@@ -115,7 +140,8 @@ export function TargetDetailModal({
                     ))}
                   </ul>
                 ) : null}
-                {block.type === "cta" && block.content.ctaLabel ? (
+                {(block.type === "cta" || block.type === "button") &&
+                block.content.ctaLabel ? (
                   <a
                     href={formatCtaHref(block)}
                     target="_blank"

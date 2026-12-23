@@ -21,6 +21,11 @@ const updateCampaignSchema = z.object({
     .object({
       theme: z.enum(["visionos", "heritage", "minimal", "product"]),
       accentColor: z.string().min(4).max(32),
+      fontFamily: z.enum(["sans", "heading", "serif", "mono"]).optional(),
+      headingWeight: z.enum(["semibold", "bold", "extrabold"]).optional(),
+      surfaceStyle: z.enum(["glass", "solid", "outline"]).optional(),
+      defaultRadius: z.number().min(0).max(999).optional(),
+      studioBg: z.string().min(4).max(32).optional(),
       enableAntiJitter: z.boolean(),
       showWatermark: z.boolean(),
     })

@@ -14,10 +14,25 @@ import { BlocksTab } from "./sidebar/blocks-tab";
 import { LayersTab } from "./sidebar/layers-tab";
 import { TemplatesTab } from "./sidebar/templates-tab";
 import { PreviewQrCard } from "./preview-qr-card";
-import { SpatialCanvas2D } from "./spatial-canvas-2d";
 import { StudioToolbar, type StudioViewMode } from "./studio-toolbar";
 
 type LeftSidebarTab = "layers" | "blocks" | "templates";
+
+const KonvaCanvas2D = dynamic(
+  () =>
+    import("./canvas/konva-canvas-2d").then((mod) => ({
+      default: mod.KonvaCanvas2D,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center bg-[#0c0c0e] text-xs text-muted-foreground">
+        <Loader2 className="mr-2 size-4 animate-spin" />
+        Loading 2D Canvas...
+      </div>
+    ),
+  },
+);
 
 const SpatialViewport3D = dynamic(
   () =>
@@ -222,7 +237,7 @@ export function StudioWorkspace({
 
         {state.activeTarget ? (
           viewMode === "2d" ? (
-            <SpatialCanvas2D
+            <KonvaCanvas2D
               imageUrl={state.activeTarget.imageUrl}
               aspectRatio={state.activeTarget.aspectRatio}
               blocks={state.activeTarget.blocks}
@@ -236,8 +251,8 @@ export function StudioWorkspace({
               onSelectBlock={state.selectBlock}
               onSelectMany={state.setSelectedBlockIds}
               onMoveBlocksByDelta={state.moveBlocksByDelta}
+              onBatchUpdateBlocks={state.batchUpdateBlocks}
               onDropBlock={state.addBlock}
-              onChangeBlock={state.updateBlock}
             />
           ) : (
             <div className="relative flex min-w-0 flex-1">
