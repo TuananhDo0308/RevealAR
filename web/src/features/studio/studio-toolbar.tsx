@@ -26,7 +26,7 @@ import {
   Video,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { STUDIO_ZOOM } from "@/constants/studio";
+import { STUDIO_BG_SWATCHES, STUDIO_ZOOM } from "@/constants/studio";
 import type {
   Campaign,
   CanvasTool2D,
@@ -35,6 +35,7 @@ import type {
 } from "@/types";
 import { PublishDialog } from "@/features/ar/publish-dialog";
 import { Button } from "@/components/ui/button";
+import { ColorPicker } from "@/components/ui/color-picker";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,11 +65,13 @@ interface StudioToolbarProps {
   showLeftPanel: boolean;
   viewMode: StudioViewMode;
   canvasTool: CanvasTool2D;
+  studioBg: string;
   zoom: number;
   onChangeTitle: (title: string) => void;
   onToggleLeftPanel: () => void;
   onChangeViewMode: (mode: StudioViewMode) => void;
   onChangeCanvasTool: (tool: CanvasTool2D) => void;
+  onChangeStudioBg: (color: string) => void;
   onAddBlock: (type: SpatialBlockType) => void;
   onCopy: () => void;
   onPaste: () => void;
@@ -141,11 +144,13 @@ export function StudioToolbar({
   showLeftPanel,
   viewMode,
   canvasTool,
+  studioBg,
   zoom,
   onChangeTitle,
   onToggleLeftPanel,
   onChangeViewMode,
   onChangeCanvasTool,
+  onChangeStudioBg,
   onAddBlock,
   onCopy,
   onPaste,
@@ -347,6 +352,17 @@ export function StudioToolbar({
         >
           <Grid3X3 className="size-3.5" />
         </ToolIconButton>
+
+        <ColorPicker
+          value={studioBg}
+          onChange={onChangeStudioBg}
+          swatches={STUDIO_BG_SWATCHES}
+          compact
+          label={t("studioBg")}
+          align="center"
+          className="h-7 border-transparent bg-transparent px-1.5 hover:bg-white/[0.08]"
+        />
+
         <ToolIconButton
           label={t("undo")}
           disabled={!canUndo}

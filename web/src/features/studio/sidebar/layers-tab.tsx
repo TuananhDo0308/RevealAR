@@ -2,24 +2,37 @@
 
 import { useMemo, useRef, useState } from "react";
 import {
+  AtSign,
   Copy,
+  DollarSign,
   Eye,
   EyeOff,
   FileText,
   Image as ImageIcon,
   Loader2,
+  Minus,
   MousePointerClick,
   Plus,
   Search,
   Square,
+  Star,
   Tag,
   Trash2,
+  TrendingUp,
   Type,
   Video,
+  Volume2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { BLOCK_TYPES_ORDER } from "@/constants/studio";
 import type { SpatialBlock, SpatialBlockType, Target } from "@/types";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -33,6 +46,7 @@ interface LayersTabProps {
   onSelectTarget: (id: string) => void;
   onAddTarget: (file: File) => void;
   onDeleteTarget: (id: string) => void;
+  onAddBlock: (type: SpatialBlockType) => void;
   onSelectBlock: (id: string, additive?: boolean) => void;
   onToggleBlockVisibility: (block: SpatialBlock) => void;
   onDuplicateBlock: (block: SpatialBlock) => void;
@@ -43,9 +57,15 @@ const BLOCK_ICONS: Record<SpatialBlockType, typeof Type> = {
   text: Type,
   button: MousePointerClick,
   card: Square,
+  divider: Minus,
   image: ImageIcon,
   video: Video,
+  audio: Volume2,
+  price: DollarSign,
   badge: Tag,
+  rating: Star,
+  stats: TrendingUp,
+  social: AtSign,
   title: Type,
   info: FileText,
   cta: MousePointerClick,
@@ -60,6 +80,7 @@ export function LayersTab({
   onSelectTarget,
   onAddTarget,
   onDeleteTarget,
+  onAddBlock,
   onSelectBlock,
   onToggleBlockVisibility,
   onDuplicateBlock,
@@ -78,10 +99,10 @@ export function LayersTab({
 
   return (
     <div className="space-y-3 p-2.5">
-      {/* Scenes / AR Targets */}
+      {/* Targets / Scenes */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold tracking-wide text-muted-foreground">
+          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             {t("targets.heading", { count: targets.length })}
           </span>
           <input
@@ -135,7 +156,7 @@ export function LayersTab({
                     #{idx} {tgt.name}
                   </p>
                   <p className="text-[10px] text-muted-foreground">
-                    {tgt.blocks.length} thẻ AR
+                    {tgt.blocks.length} items
                   </p>
                 </div>
                 {targets.length > 1 ? (
@@ -160,7 +181,7 @@ export function LayersTab({
 
       <Separator className="bg-white/[0.06]" />
 
-      {/* Spline-style Search Input */}
+      {/* Search Layers */}
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -171,11 +192,45 @@ export function LayersTab({
         />
       </div>
 
-      {/* Objects / Spatial Blocks Tree */}
+      {/* Objects Tree with Quick-Add + Menu */}
       <div className="space-y-1">
-        <span className="px-1 text-[11px] font-semibold tracking-wide text-muted-foreground">
-          {t("layers.heading", { count: blocks.length })}
-        </span>
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            {t("layers.heading", { count: blocks.length })}
+          </span>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  title={t("quickAddObject")}
+                  className="flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-[#2f7cf6] hover:text-white"
+                />
+              }
+            >
+              <Plus className="size-3.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              sideOffset={6}
+              className="max-h-72 w-48 overflow-y-auto"
+            >
+              {BLOCK_TYPES_ORDER.map((type) => {
+                const Icon = BLOCK_ICONS[type] ?? FileText;
+                return (
+                  <DropdownMenuItem
+                    key={type}
+                    onClick={() => onAddBlock(type)}
+                    className="text-xs"
+                  >
+                    <Icon className="size-3.5 text-muted-foreground" />
+                    <span>{t(`blocks.types.${type}.name`)}</span>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
 
         {filteredBlocks.length === 0 ? (
           <p className="rounded-lg border border-dashed border-white/[0.08] p-3 text-center text-[11px] text-muted-foreground">
@@ -190,7 +245,10 @@ export function LayersTab({
                 <div
                   key={block.id}
                   onClick={(e) =>
-                    onSelectBlock(block.id, e.shiftKey || e.metaKey || e.ctrlKey)
+                    onSelectBlock(
+                      block.id,
+                      e.shiftKey || e.metaKey || e.ctrlKey,
+                    )
                   }
                   className={cn(
                     "group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-xs transition-colors",

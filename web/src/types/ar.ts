@@ -1,14 +1,23 @@
 export type ThemePreset = "visionos" | "heritage" | "minimal" | "product";
 
+export type CampaignFontFamily = "sans" | "heading" | "serif" | "mono";
+export type CardSurfaceStyle = "glass" | "solid" | "outline";
+
 export type CampaignStatus = "draft" | "published" | "archived";
 
 export type SpatialBlockType =
   | "text"
   | "button"
   | "card"
+  | "divider"
   | "image"
   | "video"
+  | "audio"
+  | "price"
   | "badge"
+  | "rating"
+  | "stats"
+  | "social"
   | "title"
   | "info"
   | "cta";
@@ -38,6 +47,8 @@ export interface UploadResult {
 export interface SpatialBlockStyle {
   accentColor?: string;
   borderRadius?: number;
+  /** Optional individual 4-corner radii: [topLeft, topRight, bottomRight, bottomLeft] */
+  borderRadii?: [number, number, number, number];
   opacity?: number;
   fontSize?: number;
   fontWeight?: "normal" | "medium" | "semibold" | "bold";
@@ -52,6 +63,13 @@ export interface SpatialBlockContent {
   body?: string;
   bullets?: string[];
   badgeText?: string;
+  price?: string;
+  originalPrice?: string;
+  rating?: number;
+  reviewCount?: string;
+  statValue?: string;
+  statLabel?: string;
+  audioDuration?: string;
   ctaLabel?: string;
   ctaUrl?: string;
   ctaType?: CtaActionType;
@@ -81,6 +99,11 @@ export interface SpatialBlock {
 export interface CampaignSettings {
   theme: ThemePreset;
   accentColor: string;
+  fontFamily?: CampaignFontFamily;
+  headingWeight?: "semibold" | "bold" | "extrabold";
+  surfaceStyle?: CardSurfaceStyle;
+  defaultRadius?: number;
+  studioBg?: string;
   enableAntiJitter: boolean;
   showWatermark: boolean;
 }

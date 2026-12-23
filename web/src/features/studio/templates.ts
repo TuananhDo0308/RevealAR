@@ -103,6 +103,116 @@ export function createBlockByType(
           imageUrl: "",
         },
       });
+    case "divider":
+      return withPos({
+        id,
+        type: "divider",
+        label: "Đường kẻ (Divider)",
+        visible: true,
+        x: 0,
+        y: -0.34,
+        z: 0.04,
+        width: 0.72,
+        height: 0.05,
+        rotationY: 0,
+        style: { accentColor, borderRadius: 999, opacity: 0.85 },
+        content: {},
+      });
+    case "audio":
+      return withPos({
+        id,
+        type: "audio",
+        label: "Thuyết minh Audio",
+        visible: true,
+        x: 0,
+        y: -0.46,
+        z: 0.07,
+        width: 0.66,
+        height: 0.17,
+        rotationY: 0,
+        style: { accentColor, borderRadius: 16, opacity: 0.96 },
+        content: {
+          title: "Thuyết minh tự động",
+          subtitle: "Nhấn để nghe giới thiệu",
+          audioDuration: "01:24",
+        },
+      });
+    case "price":
+      return withPos({
+        id,
+        type: "price",
+        label: "Thẻ Giá / Menu",
+        visible: true,
+        x: 0.68,
+        y: -0.22,
+        z: 0.08,
+        width: 0.48,
+        height: 0.28,
+        rotationY: -8,
+        style: { accentColor, borderRadius: 16, opacity: 0.96 },
+        content: {
+          title: "Phiên bản đặc biệt",
+          price: "490.000đ",
+          originalPrice: "650.000đ",
+          badgeText: "-25%",
+        },
+      });
+    case "rating":
+      return withPos({
+        id,
+        type: "rating",
+        label: "Đánh giá 5★",
+        visible: true,
+        x: -0.62,
+        y: -0.36,
+        z: 0.07,
+        width: 0.44,
+        height: 0.18,
+        rotationY: 8,
+        style: { accentColor: "#f59e0b", borderRadius: 14, opacity: 0.96 },
+        content: {
+          rating: 4.9,
+          reviewCount: "2.4k đánh giá",
+        },
+      });
+    case "stats":
+      return withPos({
+        id,
+        type: "stats",
+        label: "Thẻ Số liệu (KPI)",
+        visible: true,
+        x: -0.68,
+        y: 0.28,
+        z: 0.07,
+        width: 0.42,
+        height: 0.24,
+        rotationY: 10,
+        style: { accentColor, borderRadius: 16, opacity: 0.95 },
+        content: {
+          statValue: "98%",
+          statLabel: "Khách hàng hài lòng",
+        },
+      });
+    case "social":
+      return withPos({
+        id,
+        type: "social",
+        label: "Liên hệ / MXH",
+        visible: true,
+        x: 0.66,
+        y: 0.34,
+        z: 0.07,
+        width: 0.54,
+        height: 0.16,
+        rotationY: -8,
+        style: { accentColor, borderRadius: 999, opacity: 0.96 },
+        content: {
+          title: "@revealar.vn",
+          ctaLabel: "Theo dõi",
+          ctaUrl: "https://instagram.com",
+          ctaType: "url",
+        },
+      });
     case "title":
       return withPos({
         id,

@@ -14,13 +14,25 @@ import {
   GRID_SNAP_STEP,
 } from "@/constants/studio";
 import type {
+  CampaignSettings,
   CanvasTool2D,
   SpatialBlock,
   SpatialBlockType,
-  ThemePreset,
 } from "@/types";
 import { cn } from "@/lib/utils";
-import { SpatialCardView } from "./spatial-card-view";
+import {
+  resolveBlockBorderRadiusCss,
+  SpatialCardView,
+} from "./spatial-card-view";
+
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace(/^#/, "");
+  if (clean.length !== 6) return false;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+}
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -42,10 +54,10 @@ interface SpatialCanvas2DProps {
   aspectRatio: number;
   blocks: SpatialBlock[];
   selectedBlockIds: string[];
-  theme: ThemePreset;
-  campaignAccent: string;
+  settings: CampaignSettings;
   showGrid: boolean;
   tool: CanvasTool2D;
+  studioBg: string;
   zoom: number;
   onZoomChange: (zoom: number) => void;
   onSelectBlock: (id: string | null, additive?: boolean) => void;
@@ -73,10 +85,10 @@ export function SpatialCanvas2D({
   aspectRatio,
   blocks,
   selectedBlockIds,
-  theme,
-  campaignAccent,
+  settings,
   showGrid,
   tool,
+  studioBg,
   zoom,
   onZoomChange,
   onSelectBlock,
@@ -85,6 +97,7 @@ export function SpatialCanvas2D({
   onDropBlock,
   onChangeBlock,
 }: SpatialCanvas2DProps) {
+  const lightBg = isLightHex(studioBg);
   const t = useTranslations("studio.canvas");
   const tBlocks = useTranslations("studio.blocks");
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -253,7 +266,7 @@ export function SpatialCanvas2D({
       ref={containerRef}
       onPointerDown={handleStartMarquee}
       className={cn(
-        "relative flex-1 overflow-hidden bg-[#111113] select-none",
+        "relative flex-1 overflow-hidden select-none",
         isPanMode ? "cursor-grab active:cursor-grabbing" : "cursor-default",
       )}
       onDragOver={(e) => {
@@ -270,8 +283,11 @@ export function SpatialCanvas2D({
       }}
       onDrop={handleDrop}
       style={{
+        backgroundColor: studioBg,
         backgroundImage: showGrid
-          ? "radial-gradient(circle, rgba(255,255,255,0.11) 1px, transparent 1px)"
+          ? lightBg
+            ? "radial-gradient(circle, rgba(24,24,27,0.16) 1px, transparent 1px)"
+            : "radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px)"
           : undefined,
         backgroundSize: showGrid ? "20px 20px" : undefined,
       }}
@@ -455,7 +471,10 @@ export function SpatialCanvas2D({
                           : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
                       )}
                       style={{
-                        borderRadius: block.style.borderRadius ?? 16,
+                        borderRadius: resolveBlockBorderRadiusCss(
+                          block,
+                          settings.defaultRadius ?? 16,
+                        ),
                       }}
                     >
                       <div
@@ -470,8 +489,9 @@ export function SpatialCanvas2D({
                       >
                         <SpatialCardView
                           block={block}
-                          theme={theme}
-                          campaignAccent={campaignAccent}
+                          theme={settings.theme}
+                          campaignAccent={settings.accentColor}
+                          settings={settings}
                         />
 
                         {isSelected && selectedBlockIds.length === 1 ? (

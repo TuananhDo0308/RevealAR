@@ -259,10 +259,12 @@
     "saveError": "Không thể lưu thay đổi. Vui lòng thử lại.",
     "uploadError": "Tải ảnh thất bại. Chỉ hỗ trợ PNG/JPEG/WebP tối đa 10MB.",
     "uploading": "Đang tải ảnh lên...",
+    "studioBg": "Màu nền Studio",
+    "quickAddObject": "Thêm nhanh đối tượng",
     "tabs": {
       "layers": "Lớp",
-      "blocks": "Thành phần",
-      "templates": "Chủ đề"
+      "blocks": "Kho UI",
+      "templates": "Giao diện"
     },
     "targets": {
       "heading": "Ảnh nhận diện ({count})",
@@ -277,8 +279,14 @@
     },
     "blocks": {
       "heading": "Kéo thả vào khung thiết kế",
-      "hint": "Kéo trực tiếp thành phần vào khung 2D/3D hoặc bấm để thêm nhanh.",
+      "hint": "Kéo trực tiếp hoặc bấm để thêm thành phần vào không gian AR.",
       "dropHint": "Thả để đặt thành phần vào đây",
+      "categories": {
+        "basic": "Cơ bản",
+        "media": "Đa phương tiện",
+        "commerce": "Bán hàng & Nổi bật",
+        "presets": "Thẻ dựng sẵn"
+      },
       "types": {
         "text": {
           "name": "Chữ tự do",
@@ -292,9 +300,33 @@
           "name": "Thẻ kính",
           "description": "Khung nền trong suốt đa năng, nội dung hoàn toàn tùy chọn."
         },
+        "divider": {
+          "name": "Đường kẻ",
+          "description": "Thanh phân cách thanh mảnh tạo bố cục gọn gàng."
+        },
         "video": {
           "name": "Video",
           "description": "Khung video MP4 kèm ảnh bìa và biểu tượng phát."
+        },
+        "audio": {
+          "name": "Thuyết minh",
+          "description": "Thanh phát âm thanh thuyết minh kèm sóng âm trực quan."
+        },
+        "price": {
+          "name": "Thẻ giá",
+          "description": "Hiển thị giá bán, giá gốc gạch ngang và nhãn ưu đãi."
+        },
+        "rating": {
+          "name": "Đánh giá 5★",
+          "description": "Khối điểm sao và lượt đánh giá tăng độ tin cậy."
+        },
+        "stats": {
+          "name": "Số liệu KPI",
+          "description": "Con số nổi bật cỡ lớn kèm mô tả ngắn."
+        },
+        "social": {
+          "name": "Mạng xã hội",
+          "description": "Thanh tài khoản kèm nút theo dõi / liên hệ nhanh."
         },
         "title": {
           "name": "Thanh tiêu đề",
@@ -319,10 +351,27 @@
       }
     },
     "templatesPanel": {
-      "heading": "Chủ đề & Bố cục mẫu",
-      "switchTheme": "Đổi chủ đề",
-      "applyLayout": "Áp lại bố cục mẫu",
-      "applyLayoutHint": "Thay các đối tượng hiện tại bằng bố cục chuẩn của mẫu này.",
+      "heading": "Tùy chỉnh giao diện",
+      "templatesTitle": "Kho mẫu bố cục (Templates)",
+      "themeStyleTitle": "Hệ thống thiết kế (Theme)",
+      "fontFamily": "Font chữ toàn cục",
+      "fonts": {
+        "sans": "Be Vietnam Pro (Hiện đại)",
+        "heading": "Plus Jakarta (Hình học)",
+        "serif": "Serif Cổ điển (Di sản)",
+        "mono": "JetBrains Mono (Kỹ thuật)"
+      },
+      "headingWeight": "Độ đậm tiêu đề",
+      "surfaceStyle": "Chất liệu bề mặt thẻ",
+      "surfaces": {
+        "glass": "Kính mờ",
+        "solid": "Màu đặc",
+        "outline": "Viền mỏng"
+      },
+      "defaultRadius": "Bo góc mặc định",
+      "switchTheme": "Đổi màu",
+      "applyLayout": "Áp bố cục",
+      "applyLayoutHint": "Xem trước trực quan từng mẫu, bấm Áp bố cục để dựng lại toàn bộ thẻ.",
       "accentColor": "Màu nhấn chủ đạo"
     },
     "canvas": {
@@ -388,6 +437,16 @@
       "height": "Cao H",
       "rotationY": "Xoay Y",
       "borderRadius": "Bo góc",
+      "independentCorners": "Chỉnh riêng 4 góc",
+      "linkCorners": "Đồng bộ 4 góc",
+      "lockAspect": "Khóa tỷ lệ W/H",
+      "price": "Giá bán",
+      "originalPrice": "Giá gốc (gạch ngang)",
+      "rating": "Điểm sao (1–5)",
+      "reviewCount": "Số lượt đánh giá",
+      "statValue": "Giá trị nổi bật",
+      "statLabel": "Mô tả số liệu",
+      "audioDuration": "Thời lượng audio",
       "opacity": "Độ mờ đục",
       "blockAccent": "Màu nhấn"
     }
