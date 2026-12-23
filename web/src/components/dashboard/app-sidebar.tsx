@@ -8,7 +8,6 @@ import {
   Layers,
   LayoutDashboard,
   LogOut,
-  ScanLine,
   Settings,
   Sparkles,
 } from "lucide-react";
@@ -16,6 +15,7 @@ import { useTranslations } from "next-intl";
 import { signOut } from "@/lib/auth-client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { RevealARLogo } from "@/components/ui/revealar-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -104,9 +104,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
               className="rounded-2xl"
               render={<Link href="/dashboard" />}
             >
-              <div className="flex aspect-square size-9 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.55),0_6px_16px_-4px_rgba(0,113,227,0.55)]">
-                <ScanLine className="size-4" />
-              </div>
+              <RevealARLogo size={36} />
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold tracking-tight">
                   {tCommon("brandName")}

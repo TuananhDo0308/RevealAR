@@ -10,6 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LiquidGlassLens } from "@/components/ui/liquid-glass-lens";
+import { RevealARLogo } from "@/components/ui/revealar-logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 
 export default async function HomePage() {
@@ -23,10 +24,8 @@ export default async function HomePage() {
       {/* Floating Apple Liquid Glass Pill Navbar */}
       <div className="sticky top-3 z-30 mx-auto w-full max-w-5xl px-4">
         <header className="liquid-glass-pill flex h-13 items-center justify-between px-4 sm:px-5">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
-              <ScanLine className="size-4" />
-            </span>
+          <Link href="/" className="flex items-center gap-2.5 font-semibold">
+            <RevealARLogo size={30} />
             <span className="tracking-tight">{tCommon("brandName")}</span>
           </Link>
 
