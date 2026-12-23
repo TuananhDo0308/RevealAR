@@ -36,6 +36,7 @@ import {
 import { cn } from "@/lib/utils";
 import { CampaignCard } from "./campaign-card";
 import { CreateCampaignDialog } from "./create-campaign-dialog";
+import { SettingsPanel } from "./settings-panel";
 import {
   SplineSidebar,
   type DashboardSection,
@@ -435,6 +436,8 @@ export function DashboardWorkspace({
             <TemplatesGallery
               onSelectTemplate={(theme) => handleOpenCreate(theme)}
             />
+          ) : activeSection === "settings" ? (
+            <SettingsPanel user={user} />
           ) : activeSection === "analytics" ? (
             <div className="max-w-3xl space-y-5">
               <div className="grid gap-4 sm:grid-cols-3">

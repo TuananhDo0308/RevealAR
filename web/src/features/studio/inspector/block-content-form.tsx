@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 interface BlockContentFormProps {
   block: SpatialBlock;
   uploading: boolean;
+  hideHeaderFields?: boolean;
   onUpdateBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -33,6 +34,7 @@ interface BlockContentFormProps {
 export function BlockContentForm({
   block,
   uploading,
+  hideHeaderFields = false,
   onUpdateBlock,
   onUploadBlockImage,
 }: BlockContentFormProps) {
@@ -64,27 +66,33 @@ export function BlockContentForm({
   const isCtaLike = block.type === "cta" || block.type === "button";
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="space-y-2">
-        <Label htmlFor="blk-label">{t("blockLabel")}</Label>
-        <Input
-          id="blk-label"
-          value={block.label}
-          onChange={(e) => onUpdateBlock(block.id, { label: e.target.value })}
-        />
-      </div>
+    <div className="space-y-3 px-3.5 pb-4">
+      {!hideHeaderFields ? (
+        <>
+          <div className="space-y-2">
+            <Label htmlFor="blk-label">{t("blockLabel")}</Label>
+            <Input
+              id="blk-label"
+              value={block.label}
+              onChange={(e) =>
+                onUpdateBlock(block.id, { label: e.target.value })
+              }
+            />
+          </div>
 
-      <div className="flex items-center justify-between">
-        <Label>{t("visible")}</Label>
-        <Switch
-          checked={block.visible}
-          onCheckedChange={(checked) =>
-            onUpdateBlock(block.id, { visible: checked }, true)
-          }
-        />
-      </div>
+          <div className="flex items-center justify-between">
+            <Label>{t("visible")}</Label>
+            <Switch
+              checked={block.visible}
+              onCheckedChange={(checked) =>
+                onUpdateBlock(block.id, { visible: checked }, true)
+              }
+            />
+          </div>
 
-      <Separator />
+          <Separator />
+        </>
+      ) : null}
 
       {/* Freeform Text Block Controls */}
       {block.type === "text" ? (

@@ -121,7 +121,10 @@ export function PublishDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button size="sm" variant={isPublished ? "secondary" : "default"} />
+          <Button
+            size="sm"
+            className="h-7 gap-1.5 rounded-md bg-[#2f7cf6] px-3 text-xs font-medium text-white shadow-xs hover:bg-[#256be0]"
+          />
         }
       >
         <Rocket className="size-3.5" />

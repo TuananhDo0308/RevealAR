@@ -1,8 +1,18 @@
+import { cookies } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
-import { defaultLocale } from "./config";
+import { defaultLocale, isValidLocale, LOCALE_COOKIE } from "./config";
 
 export default getRequestConfig(async () => {
-  const locale = defaultLocale;
+  let locale = defaultLocale;
+  try {
+    const store = await cookies();
+    const cookieLocale = store.get(LOCALE_COOKIE)?.value;
+    if (isValidLocale(cookieLocale)) {
+      locale = cookieLocale;
+    }
+  } catch {
+    // Prerendered static routes fall back cleanly to defaultLocale
+  }
 
   return {
     locale,

@@ -1,51 +1,25 @@
-import type { SpatialBlock, ThemePreset } from "./ar";
+import type { SpatialBlock } from "./ar";
 import type { Campaign, Target } from "./campaign";
 
-export type DragState =
-  | {
-      mode: "move";
-      blockId: string;
-      startClientX: number;
-      startClientY: number;
-      origX: number;
-      origY: number;
-    }
-  | {
-      mode: "resize";
-      blockId: string;
-      startClientX: number;
-      startClientY: number;
-      origW: number;
-      origH: number;
-    };
+export type AlignAxis =
+  | "left"
+  | "centerX"
+  | "right"
+  | "top"
+  | "centerY"
+  | "bottom";
+
+export type CanvasTool2D = "select" | "hand";
 
 export interface StudioWorkspaceProps {
   initialCampaign: Campaign;
   initialTargets: Target[];
 }
 
-export interface SpatialCanvasProps {
-  imageUrl: string;
-  aspectRatio: number;
-  blocks: SpatialBlock[];
-  selectedBlockId: string | null;
-  theme: ThemePreset;
-  campaignAccent: string;
-  showGrid: boolean;
-  preview3d: boolean;
-  zoom: number;
-  onSelectBlock: (id: string | null) => void;
-  onChangeBlock: (
-    id: string,
-    patch: Partial<SpatialBlock>,
-    commitHistory?: boolean
-  ) => void;
-}
-
 export interface InspectorPanelProps {
   campaign: Campaign;
   activeTarget: Target | null;
-  selectedBlock: SpatialBlock | null;
+  selectedBlocks: SpatialBlock[];
   uploading: boolean;
   onUpdateCampaign: (patch: Partial<Campaign>) => void;
   onUpdateTarget: (patch: Partial<Target>) => void;
@@ -54,7 +28,13 @@ export interface InspectorPanelProps {
   onUpdateBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
-    commitHistory?: boolean
+    commitHistory?: boolean,
   ) => void;
-  onDeleteBlock: (id: string) => void;
+  onUpdateSelectedBlocks: (
+    patch: Partial<SpatialBlock>,
+    commitHistory?: boolean,
+  ) => void;
+  onAlignSelected: (axis: AlignAxis) => void;
+  onDuplicateSelected: () => void;
+  onDeleteSelected: () => void;
 }

@@ -14,6 +14,7 @@ import {
   Plus,
   ScanLine,
   Search,
+  Settings,
   Sparkles,
   Users,
   Zap,
@@ -42,7 +43,8 @@ export type DashboardSection =
   | "templates"
   | "community"
   | "academy"
-  | "analytics";
+  | "analytics"
+  | "settings";
 
 interface SplineSidebarProps {
   user: SidebarUser;
@@ -82,6 +84,7 @@ export function SplineSidebar({
     { id: "community", label: tSidebar("nav.community"), icon: Users },
     { id: "academy", label: tSidebar("nav.academy"), icon: BookOpen },
     { id: "analytics", label: tSidebar("nav.analytics"), icon: BarChart3 },
+    { id: "settings", label: tSidebar("nav.settings"), icon: Settings },
   ];
 
   async function handleSignOut() {

@@ -1,0 +1,438 @@
+{
+  "meta": {
+    "title": "RevealAR — Spatial AR Cards Studio",
+    "titleTemplate": "%s | RevealAR",
+    "description": "Turn any poster, artwork, menu, or product into an interactive 3D spatial AR experience right in the mobile browser."
+  },
+  "common": {
+    "brandName": "RevealAR",
+    "brandTagline": "Spatial AR Studio",
+    "workspaceLabel": "Workspace",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "signOut": "Sign out",
+    "getStartedFree": "Start for free",
+    "freePlan": "Free Plan",
+    "save": "Save",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "unsaved": "Unsaved",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "duplicate": "Duplicate",
+    "copy": "Copy",
+    "paste": "Paste",
+    "back": "Back",
+    "loading": "Loading..."
+  },
+  "home": {
+    "badge": "Spatial WebAR Platform",
+    "heroTitle": "Bring 3D spatial AR to every poster, artwork, and product",
+    "heroDescription": "Upload a target image, arrange floating 3D cards like Figma, generate a QR code, and let customers scan directly in their browser — no app required.",
+    "ctaPrimary": "Start for free",
+    "ctaSecondary": "Open Workspace",
+    "features": {
+      "editorTitle": "2D & 3D Visual Studio",
+      "editorDescription": "Start from curated themes or freely drag text, buttons, glass cards, images, and videos around your target.",
+      "scannerTitle": "8th Wall WebAR Tracking",
+      "scannerDescription": "Instant scanning on mobile Safari & Chrome with rock-solid 60 FPS SLAM tracking.",
+      "analyticsTitle": "QR Publishing & Insights",
+      "analyticsDescription": "Optimize targets in-browser, download print-ready QR codes, and track real-time engagement."
+    }
+  },
+  "auth": {
+    "login": {
+      "title": "Welcome back",
+      "description": "Sign in to continue designing in RevealAR Studio.",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@company.com",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "••••••••",
+      "submit": "Sign in",
+      "noAccount": "Don't have an account?",
+      "registerLink": "Create one",
+      "invalidCredentials": "Incorrect email or password.",
+      "genericError": "Unable to sign in right now. Please try again."
+    },
+    "register": {
+      "title": "Create your RevealAR account",
+      "description": "Start building interactive spatial WebAR experiences for free.",
+      "nameLabel": "Full name",
+      "namePlaceholder": "Alex Nguyen",
+      "emailLabel": "Email",
+      "emailPlaceholder": "you@company.com",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "At least 8 characters",
+      "submit": "Create account",
+      "hasAccount": "Already have an account?",
+      "loginLink": "Sign in",
+      "passwordTooShort": "Password must be at least 8 characters.",
+      "createFailed": "Unable to create account right now.",
+      "genericError": "Something went wrong. Please check your connection and try again."
+    }
+  },
+  "sidebar": {
+    "workspaceGroup": "Workspace",
+    "projectsGroup": "Projects",
+    "newProject": "New Project",
+    "search": "Search projects",
+    "notifications": "Notifications",
+    "notificationsEmpty": "You're all caught up.",
+    "nav": {
+      "home": "Home",
+      "myFiles": "My files",
+      "templates": "Templates",
+      "community": "Community",
+      "academy": "Guides",
+      "analytics": "Analytics",
+      "settings": "Settings"
+    },
+    "promo": {
+      "arTitle": "Test WebAR Scanner",
+      "arSubtitle": "Open live camera preview on mobile.",
+      "upgradeTitle": "Upgrade workspace",
+      "upgradeSubtitle": "Unlock unlimited projects and analytics."
+    },
+    "badges": {
+      "phase1": "New",
+      "phase4": "Coming soon"
+    }
+  },
+  "dashboard": {
+    "title": "My files",
+    "description": "Manage all your image-tracking campaigns and 3D spatial AR scenes.",
+    "createCampaign": "Create",
+    "newFolder": "New Project",
+    "openStudio": "Open Studio",
+    "searchPlaceholder": "Search by title or slug...",
+    "clearFilters": "Clear filters",
+    "tabs": {
+      "myFiles": "My files",
+      "published": "Published",
+      "templates": "Templates"
+    },
+    "filters": {
+      "all": "All",
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "sort": {
+      "lastModified": "Last modified",
+      "nameAsc": "Name A–Z",
+      "mostTargets": "Most targets"
+    },
+    "view": {
+      "grid": "Grid view",
+      "list": "List view"
+    },
+    "relativeTime": {
+      "justNow": "Edited just now",
+      "minutesAgo": "Edited {count}m ago",
+      "hoursAgo": "Edited {count}h ago",
+      "daysAgo": "Edited {count}d ago",
+      "onDate": "Edited {date}"
+    },
+    "templatesSection": {
+      "useTemplate": "Use template",
+      "comingSoonTitle": "Coming soon",
+      "comingSoonDescription": "This section will arrive in an upcoming RevealAR update."
+    },
+    "actions": {
+      "openStudio": "Open in Studio",
+      "openCamera": "Open AR Camera",
+      "openGallery": "Open Desktop Gallery",
+      "copyLink": "Copy AR link",
+      "copied": "Link copied",
+      "more": "More actions"
+    },
+    "deleteConfirmTitle": "Delete this project?",
+    "deleteConfirmDescription": "All target images and spatial AR blocks in this project will be permanently removed.",
+    "targetsCount": "{count} targets",
+    "updatedAt": "Updated {date}",
+    "status": {
+      "draft": "Draft",
+      "published": "Published",
+      "archived": "Archived"
+    },
+    "storage": {
+      "vercelBlob": "Vercel Blob Cloud",
+      "local": "Local Storage (Dev)"
+    },
+    "stats": {
+      "totalCampaigns": "Total projects",
+      "totalTargets": "Image targets",
+      "totalScans": "AR scans"
+    },
+    "empty": {
+      "title": "No projects yet",
+      "description": "Create your first project, pick a spatial theme, and arrange 3D AR cards around your target image.",
+      "cta": "Create first project"
+    },
+    "noResults": {
+      "title": "No matching projects",
+      "description": "Try another search query or reset your status filter."
+    },
+    "createDialog": {
+      "title": "Create AR Project",
+      "description": "Name your project and pick a starter theme. You can customize everything freely in Studio.",
+      "nameLabel": "Project name",
+      "namePlaceholder": "e.g. Heritage Exhibition 2026 or Coffee Menu",
+      "descriptionLabel": "Short description (optional)",
+      "descriptionPlaceholder": "Quick note about this campaign...",
+      "templateLabel": "Starter style",
+      "submit": "Create & Open Studio",
+      "creating": "Creating...",
+      "error": "Unable to create project. Please try again."
+    }
+  },
+  "settings": {
+    "title": "Workspace Settings",
+    "description": "Manage interface language, account details, and RevealAR Studio keyboard shortcuts.",
+    "language": {
+      "title": "Interface language",
+      "description": "Choose the display language for Dashboard and Spatial Studio.",
+      "vi": "Tiếng Việt",
+      "viHint": "Vietnamese interface",
+      "en": "English",
+      "enHint": "International English workspace",
+      "switching": "Switching language..."
+    },
+    "account": {
+      "title": "Account",
+      "description": "Your current signed-in profile.",
+      "planLabel": "Current plan",
+      "signOutButton": "Sign out"
+    },
+    "shortcuts": {
+      "title": "Studio Keyboard Shortcuts",
+      "description": "Work faster in 2D and 3D canvas like Figma & Photoshop.",
+      "selectTool": "Select & Marquee box (2D)",
+      "handTool": "Pan canvas (Hand tool)",
+      "multiSelect": "Add / remove from selection",
+      "copyPaste": "Copy & Paste selected objects",
+      "duplicate": "Duplicate selected objects",
+      "selectAll": "Select all visible objects",
+      "delete": "Delete selected objects",
+      "undoRedo": "Undo / Redo"
+    }
+  },
+  "templates": {
+    "visionos": {
+      "name": "VisionOS Glass",
+      "description": "Sleek dark translucent glass ideal for showrooms and tech exhibitions."
+    },
+    "heritage": {
+      "name": "Heritage & Museum",
+      "description": "Warm parchment and classic gold trim tailored for galleries and culture."
+    },
+    "minimal": {
+      "name": "Minimal Light",
+      "description": "High-contrast crisp white cards ideal for menus, brochures, and print."
+    },
+    "product": {
+      "name": "Retail & Product",
+      "description": "Bold pricing badges and action buttons crafted for packaging and F&B."
+    }
+  },
+  "studio": {
+    "backToDashboard": "Back to projects",
+    "toggleLeftPanel": "Toggle left sidebar",
+    "mode2d": "2D",
+    "mode3d": "3D",
+    "modePreview": "Preview",
+    "searchObjects": "Search layers...",
+    "selectTool": "Select & Marquee (V)",
+    "handTool": "Hand / Pan (H)",
+    "copySelected": "Copy (⌘C)",
+    "pasteSelected": "Paste (⌘V)",
+    "duplicateSelected": "Duplicate (⌘D)",
+    "deleteSelected": "Delete (⌫)",
+    "undo": "Undo (⌘Z)",
+    "redo": "Redo (⇧⌘Z)",
+    "toggleGrid": "Grid & Snap (G)",
+    "preview3d": "3D Mode",
+    "preview2d": "2D Mode",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "resetZoom": "Reset 100%",
+    "exportJson": "Export JSON",
+    "saveError": "Failed to save changes. Please try again.",
+    "uploadError": "Image upload failed. Supports PNG/JPEG/WebP up to 10MB.",
+    "uploading": "Uploading image...",
+    "tabs": {
+      "layers": "Layers",
+      "blocks": "Components",
+      "templates": "Themes"
+    },
+    "targets": {
+      "heading": "Targets ({count})",
+      "addTarget": "Add target",
+      "replaceImage": "Replace target image",
+      "targetName": "Target name",
+      "deleteTarget": "Delete target"
+    },
+    "layers": {
+      "heading": "Objects ({count})",
+      "empty": "No objects yet. Drag & drop from Components to begin."
+    },
+    "blocks": {
+      "heading": "Drag onto canvas",
+      "hint": "Drag any component directly into 2D/3D canvas, or click to insert.",
+      "dropHint": "Drop component here",
+      "types": {
+        "text": {
+          "name": "Text",
+          "description": "Freeform typography layer with custom size, weight, alignment, and color."
+        },
+        "button": {
+          "name": "Button",
+          "description": "Standalone interactive CTA for Website, Maps, Zalo, or Phone."
+        },
+        "card": {
+          "name": "Glass Card",
+          "description": "Flexible spatial container with completely optional title and body."
+        },
+        "video": {
+          "name": "Video",
+          "description": "MP4 video frame with poster image and play overlay."
+        },
+        "title": {
+          "name": "Title Banner",
+          "description": "Headline and subtitle card above or below the target."
+        },
+        "info": {
+          "name": "Info Card",
+          "description": "Structured card with description and bullet highlights."
+        },
+        "cta": {
+          "name": "CTA Card",
+          "description": "Content card combined with an interactive action button."
+        },
+        "badge": {
+          "name": "Badge",
+          "description": "Compact pill badge for price tags, labels, or promos."
+        },
+        "image": {
+          "name": "Image / Logo",
+          "description": "Secondary image or brand logo frame."
+        }
+      }
+    },
+    "templatesPanel": {
+      "heading": "Themes & Presets",
+      "switchTheme": "Apply theme",
+      "applyLayout": "Reset to preset layout",
+      "applyLayoutHint": "Replace current objects with this preset's starter layout.",
+      "accentColor": "Campaign accent color"
+    },
+    "canvas": {
+      "targetLabel": "Target Image (Origin 0, 0)",
+      "tiltHint": "Move cursor to preview 3D parallax depth",
+      "dragHint": "Drag canvas to marquee-select • Hold Space or (H) to pan • Shift+Click to multi-select",
+      "orbitHint": "Drag to orbit 3D • Scroll to zoom • Shift+Click to multi-select • Use X/Y/Z gizmo to move or resize",
+      "moveTool": "Move 3D (Translate)",
+      "rotateTool": "Rotate 3D",
+      "scaleTool": "Resize 3D (Scale)",
+      "resetCamera": "Reset camera"
+    },
+    "inspector": {
+      "campaignTitle": "Project Properties",
+      "campaignName": "Project name",
+      "campaignSlug": "Public URL slug",
+      "antiJitter": "2-Stage Anti-Jitter (60 FPS)",
+      "antiJitterHint": "Locks hand shake during mobile AR scanning.",
+      "blockSettings": "Properties",
+      "multiSelectTitle": "{count} objects selected",
+      "alignSection": "Align",
+      "alignLeft": "Align left",
+      "alignCenterX": "Align horizontal center",
+      "alignRight": "Align right",
+      "alignTop": "Align top",
+      "alignCenterY": "Align vertical center",
+      "alignBottom": "Align bottom",
+      "batchActions": "Selection actions",
+      "sectionTransform": "Transform",
+      "sectionContent": "Content",
+      "sectionAppearance": "Appearance",
+      "contentTab": "Content",
+      "spatialTab": "3D Spatial",
+      "blockLabel": "Layer name",
+      "visible": "Visible",
+      "freeText": "Text content",
+      "fontSize": "Font size",
+      "fontWeight": "Weight",
+      "textAlign": "Align",
+      "textColor": "Text color",
+      "videoUrl": "Video URL (MP4)",
+      "videoPoster": "Video poster",
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "body": "Body",
+      "bullets": "Bullet points (one per line)",
+      "badgeText": "Badge label",
+      "ctaLabel": "Button label",
+      "ctaType": "Click action",
+      "ctaTypes": {
+        "url": "Open Website",
+        "maps": "Google Maps directions",
+        "phone": "Call phone",
+        "zalo": "Open Zalo chat"
+      },
+      "ctaUrl": "URL / Phone number",
+      "imageUrl": "Image URL",
+      "uploadBlockImage": "Upload image",
+      "posX": "X",
+      "posY": "Y",
+      "posZ": "Depth Z",
+      "width": "Width W",
+      "height": "Height H",
+      "rotationY": "Rotate Y",
+      "borderRadius": "Radius",
+      "opacity": "Opacity",
+      "blockAccent": "Accent color"
+    }
+  },
+  "publish": {
+    "button": "Publish",
+    "republishButton": "Update publish",
+    "dialogTitle": "Publish & Share WebAR",
+    "dialogDescription": "Optimize target images for 8th Wall SLAM Engine for smooth instant scanning.",
+    "compileReady": "Ready to prepare {count} target images for 8th Wall WebAR.",
+    "startPublish": "Process & Publish",
+    "compiling": "Preparing 8th Wall targets ({progress}%)...",
+    "uploadingMind": "Saving AR target manifest...",
+    "savingPublish": "Activating public links...",
+    "publishedSuccess": "Published successfully!",
+    "error": "Unable to publish right now. Please try again.",
+    "scannerLink": "WebAR Camera Link",
+    "galleryLink": "Desktop Gallery Link (for scan testing)",
+    "copyLink": "Copy",
+    "copied": "Copied",
+    "downloadQr": "Download QR (PNG)",
+    "openScanner": "Open AR Camera",
+    "openGallery": "Open Gallery",
+    "httpsHint": "Tip: Desktop localhost supports camera directly. For mobile scanning, open your Vercel HTTPS link."
+  },
+  "scanner": {
+    "loadingTitle": "Starting WebAR Camera...",
+    "loadingSubtitle": "Please allow camera access in your browser",
+    "readyHint": "Point your camera at the target image to reveal 3D spatial cards",
+    "notFoundTitle": "Project not published",
+    "notFoundDescription": "This WebAR link does not exist or is still in draft mode.",
+    "backHome": "Back to home",
+    "tapDetails": "Details",
+    "closeModal": "Close",
+    "poweredBy": "Made with RevealAR",
+    "cameraError": "Unable to access camera. Check browser permissions and HTTPS connection.",
+    "retry": "Try again"
+  },
+  "gallery": {
+    "scanQrTitle": "Scan with your phone",
+    "scanQrHint": "Scan this QR code on your phone, then point at the image displayed on this screen.",
+    "openScannerHere": "Open Camera here",
+    "slideCounter": "{current} / {total}",
+    "keyboardHint": "Use ← → keys, scroll, or swipe to browse images",
+    "emptyTitle": "No target images yet",
+    "emptyDescription": "Add a target image and publish in RevealAR Studio."
+  }
+}
