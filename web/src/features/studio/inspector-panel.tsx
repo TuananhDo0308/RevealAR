@@ -17,7 +17,6 @@ import type { AlignAxis, InspectorPanelProps } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { BlockContentForm } from "./inspector/block-content-form";
@@ -90,8 +89,8 @@ export function InspectorPanel({
       selectedBlocks.length;
 
     return (
-      <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-sidebar">
-        <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+      <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
+        <div className="flex shrink-0 items-center justify-between border-b border-border px-3.5 py-2.5">
           <h2 className="truncate text-xs font-semibold">
             {t("multiSelectTitle", { count: selectedBlocks.length })}
           </h2>
@@ -115,7 +114,7 @@ export function InspectorPanel({
           </div>
         </div>
 
-        <ScrollArea className="flex-1">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <SectionTitle>{t("alignSection")}</SectionTitle>
           <div className="grid grid-cols-6 gap-1 px-3.5 pb-3.5">
             {alignButtons.map((btn) => {
@@ -178,7 +177,7 @@ export function InspectorPanel({
               </Button>
             </div>
           </div>
-        </ScrollArea>
+        </div>
       </aside>
     );
   }
@@ -187,9 +186,9 @@ export function InspectorPanel({
   const block = selectedBlocks[0];
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-sidebar">
+    <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
       {/* Compact Layer Header */}
-      <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
+      <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-2">
         <Input
           value={block.label}
           onChange={(e) => onUpdateBlock(block.id, { label: e.target.value })}
@@ -228,7 +227,7 @@ export function InspectorPanel({
       </div>
 
       {/* Unified Scrollable Sections: Transform -> Content -> Appearance */}
-      <ScrollArea className="flex-1">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <SectionTitle>{t("sectionTransform")}</SectionTitle>
         <BlockSpatialForm
           block={block}
@@ -257,7 +256,7 @@ export function InspectorPanel({
           section="appearance"
           onUpdateBlock={onUpdateBlock}
         />
-      </ScrollArea>
+      </div>
     </aside>
   );
 }

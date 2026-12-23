@@ -2,13 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { Layers, Loader2, Palette, Plus } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
 import type { CanvasTool2D, StudioWorkspaceProps } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 import { useStudioState } from "./hooks/use-studio-state";
 import { InspectorPanel } from "./inspector-panel";
 import { BlocksTab } from "./sidebar/blocks-tab";
@@ -16,6 +15,8 @@ import { LayersTab } from "./sidebar/layers-tab";
 import { TemplatesTab } from "./sidebar/templates-tab";
 import { SpatialCanvas2D } from "./spatial-canvas-2d";
 import { StudioToolbar, type StudioViewMode } from "./studio-toolbar";
+
+type LeftSidebarTab = "layers" | "blocks" | "templates";
 
 const SpatialViewport3D = dynamic(
   () =>
@@ -41,6 +42,7 @@ export function StudioWorkspace({
 
   const [showGrid, setShowGrid] = useState(true);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
+  const [leftTab, setLeftTab] = useState<LeftSidebarTab>("layers");
   const [viewMode, setViewMode] = useState<StudioViewMode>("3d");
   const [canvasTool, setCanvasTool] = useState<CanvasTool2D>("select");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
@@ -50,7 +52,8 @@ export function StudioWorkspace({
     uploadError: t("uploadError"),
   });
 
-  // Tool & grid shortcuts: V (Select), H (Hand/Pan), G (Toggle Grid)
+  const studioBg = state.campaign.settings.studioBg || "#0c0c0e";
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -72,6 +75,12 @@ export function StudioWorkspace({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const leftTabs: { id: LeftSidebarTab; label: string }[] = [
+    { id: "layers", label: t("tabs.layers") },
+    { id: "blocks", label: t("tabs.blocks") },
+    { id: "templates", label: t("tabs.templates") },
+  ];
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
       <StudioToolbar
@@ -87,11 +96,17 @@ export function StudioWorkspace({
         showLeftPanel={showLeftPanel}
         viewMode={viewMode}
         canvasTool={canvasTool}
+        studioBg={studioBg}
         zoom={zoom}
         onChangeTitle={(title) => state.updateCampaign({ title })}
         onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
         onChangeViewMode={setViewMode}
         onChangeCanvasTool={setCanvasTool}
+        onChangeStudioBg={(nextBg) =>
+          state.updateCampaign({
+            settings: { ...state.campaign.settings, studioBg: nextBg },
+          })
+        }
         onAddBlock={state.addBlock}
         onCopy={state.copySelectedBlocks}
         onPaste={state.pasteBlocks}
@@ -116,72 +131,71 @@ export function StudioWorkspace({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         {showLeftPanel ? (
-          <aside className="flex w-64 shrink-0 flex-col border-r border-border bg-sidebar">
-            <Tabs
-              defaultValue="layers"
-              className="flex flex-1 flex-col overflow-hidden"
-            >
-              <div className="border-b border-border px-2.5 py-2">
-                <TabsList className="grid h-7 w-full grid-cols-3 bg-white/[0.04] p-0.5">
-                  <TabsTrigger value="layers" className="h-6 text-[11px]">
-                    <Layers className="size-3" />
-                    {t("tabs.layers")}
-                  </TabsTrigger>
-                  <TabsTrigger value="blocks" className="h-6 text-[11px]">
-                    <Plus className="size-3" />
-                    {t("tabs.blocks")}
-                  </TabsTrigger>
-                  <TabsTrigger value="templates" className="h-6 text-[11px]">
-                    <Palette className="size-3" />
-                    {t("tabs.templates")}
-                  </TabsTrigger>
-                </TabsList>
-              </div>
+          <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar">
+            {/* Clean Figma/Spline Underline Tab Strip */}
+            <div className="grid h-10 shrink-0 grid-cols-3 border-b border-border px-1">
+              {leftTabs.map((tab) => {
+                const active = leftTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setLeftTab(tab.id)}
+                    className={cn(
+                      "relative flex items-center justify-center text-xs transition-colors",
+                      active
+                        ? "font-semibold text-foreground"
+                        : "font-medium text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span className="truncate">{tab.label}</span>
+                    {active ? (
+                      <span className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#2f7cf6]" />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
 
-              <ScrollArea className="flex-1">
-                <TabsContent value="layers" className="mt-0">
-                  <LayersTab
-                    targets={state.targets}
-                    activeTarget={state.activeTarget}
-                    blocks={state.blocks}
-                    selectedBlockIds={state.selectedBlockIds}
-                    uploading={state.uploading}
-                    onSelectTarget={state.selectTarget}
-                    onAddTarget={state.addTarget}
-                    onDeleteTarget={state.deleteTarget}
-                    onSelectBlock={state.selectBlock}
-                    onToggleBlockVisibility={(block) =>
-                      state.updateBlock(
-                        block.id,
-                        { visible: !block.visible },
-                        true,
-                      )
-                    }
-                    onDuplicateBlock={state.duplicateBlock}
-                    onDeleteBlock={state.deleteBlock}
-                  />
-                </TabsContent>
-
-                <TabsContent value="blocks" className="mt-0">
-                  <BlocksTab onAddBlock={state.addBlock} />
-                </TabsContent>
-
-                <TabsContent value="templates" className="mt-0">
-                  <TemplatesTab
-                    currentTheme={state.campaign.settings.theme}
-                    accentColor={state.campaign.settings.accentColor}
-                    onChangeAccent={(accentColor) =>
-                      state.updateCampaign({
-                        settings: { ...state.campaign.settings, accentColor },
-                      })
-                    }
-                    onSwitchTheme={state.switchTheme}
-                  />
-                </TabsContent>
-              </ScrollArea>
-            </Tabs>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {leftTab === "layers" ? (
+                <LayersTab
+                  targets={state.targets}
+                  activeTarget={state.activeTarget}
+                  blocks={state.blocks}
+                  selectedBlockIds={state.selectedBlockIds}
+                  uploading={state.uploading}
+                  onSelectTarget={state.selectTarget}
+                  onAddTarget={state.addTarget}
+                  onDeleteTarget={state.deleteTarget}
+                  onAddBlock={state.addBlock}
+                  onSelectBlock={state.selectBlock}
+                  onToggleBlockVisibility={(block) =>
+                    state.updateBlock(
+                      block.id,
+                      { visible: !block.visible },
+                      true,
+                    )
+                  }
+                  onDuplicateBlock={state.duplicateBlock}
+                  onDeleteBlock={state.deleteBlock}
+                />
+              ) : leftTab === "blocks" ? (
+                <BlocksTab onAddBlock={state.addBlock} />
+              ) : (
+                <TemplatesTab
+                  settings={state.campaign.settings}
+                  onUpdateSettings={(patch) =>
+                    state.updateCampaign({
+                      settings: { ...state.campaign.settings, ...patch },
+                    })
+                  }
+                  onSwitchTheme={state.switchTheme}
+                />
+              )}
+            </div>
           </aside>
         ) : null}
 
@@ -192,10 +206,10 @@ export function StudioWorkspace({
               aspectRatio={state.activeTarget.aspectRatio}
               blocks={state.activeTarget.blocks}
               selectedBlockIds={state.selectedBlockIds}
-              theme={state.campaign.settings.theme}
-              campaignAccent={state.campaign.settings.accentColor}
+              settings={state.campaign.settings}
               showGrid={showGrid}
               tool={canvasTool}
+              studioBg={studioBg}
               zoom={zoom}
               onZoomChange={setZoom}
               onSelectBlock={state.selectBlock}
@@ -210,9 +224,9 @@ export function StudioWorkspace({
               aspectRatio={state.activeTarget.aspectRatio}
               blocks={state.activeTarget.blocks}
               selectedBlockIds={state.selectedBlockIds}
-              theme={state.campaign.settings.theme}
-              campaignAccent={state.campaign.settings.accentColor}
+              settings={state.campaign.settings}
               showGrid={showGrid}
+              studioBg={studioBg}
               previewOnly={viewMode === "preview"}
               onSelectBlock={state.selectBlock}
               onMoveBlocksByDelta={state.moveBlocksByDelta}

@@ -7,7 +7,6 @@ import type { Campaign, Target } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 
@@ -33,13 +32,13 @@ export function CampaignInspector({
   const targetFileRef = useRef<HTMLInputElement>(null);
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-l border-border bg-sidebar">
-      <div className="border-b border-border px-3.5 py-2.5">
+    <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
+      <div className="shrink-0 border-b border-border px-3.5 py-2.5">
         <h2 className="text-xs font-semibold tracking-wide">
           {t("campaignTitle")}
         </h2>
       </div>
-      <ScrollArea className="flex-1">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="space-y-5 p-4">
           <div className="space-y-2">
             <Label htmlFor="cmp-name">{t("campaignName")}</Label>
@@ -127,7 +126,7 @@ export function CampaignInspector({
             </>
           ) : null}
         </div>
-      </ScrollArea>
+      </div>
     </aside>
   );
 }

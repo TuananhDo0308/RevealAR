@@ -1,18 +1,27 @@
 "use client";
 
 import {
+  AtSign,
   ExternalLink,
   MapPin,
   MessageCircle,
   Phone,
   Play,
+  Star,
+  Volume2,
 } from "lucide-react";
-import type { SpatialBlock, ThemePreset } from "@/types";
+import type {
+  CampaignFontFamily,
+  CampaignSettings,
+  SpatialBlock,
+  ThemePreset,
+} from "@/types";
 
 interface SpatialCardViewProps {
   block: SpatialBlock;
   theme: ThemePreset;
   campaignAccent: string;
+  settings?: CampaignSettings;
 }
 
 function getCtaIcon(type?: string) {
@@ -28,20 +37,57 @@ function getCtaIcon(type?: string) {
   }
 }
 
+function resolveFontStack(family?: CampaignFontFamily): string | undefined {
+  switch (family) {
+    case "heading":
+      return "var(--font-plus-jakarta-sans), var(--font-be-vietnam-pro), sans-serif";
+    case "serif":
+      return "Georgia, 'Times New Roman', serif";
+    case "mono":
+      return "var(--font-jetbrains-mono), ui-monospace, monospace";
+    default:
+      return "var(--font-be-vietnam-pro), ui-sans-serif, sans-serif";
+  }
+}
+
+export function resolveBlockBorderRadiusCss(
+  block: SpatialBlock,
+  defaultRadius = 16,
+): string {
+  if (block.style.borderRadii) {
+    const [tl, tr, br, bl] = block.style.borderRadii;
+    return `${tl}px ${tr}px ${br}px ${bl}px`;
+  }
+  const r = block.style.borderRadius ?? defaultRadius;
+  return `${r}px`;
+}
+
 export function SpatialCardView({
   block,
   theme,
   campaignAccent,
+  settings,
 }: SpatialCardViewProps) {
   const accent = block.style.accentColor || campaignAccent || "#2f7cf6";
-  const borderRadius = block.style.borderRadius ?? 16;
+  const borderRadius = resolveBlockBorderRadiusCss(
+    block,
+    settings?.defaultRadius ?? 16,
+  );
   const opacity = block.style.opacity ?? 0.94;
+  const fontFamily = resolveFontStack(settings?.fontFamily);
+  const headingWeight =
+    settings?.headingWeight === "extrabold"
+      ? 800
+      : settings?.headingWeight === "semibold"
+        ? 600
+        : 700;
+  const surfaceMode = settings?.surfaceStyle ?? "glass";
 
   const isHeritage = theme === "heritage";
   const isMinimal = theme === "minimal";
   const isProduct = theme === "product";
 
-  const surfaceStyle: React.CSSProperties = isHeritage
+  const baseSurface: React.CSSProperties = isHeritage
     ? {
         background:
           "linear-gradient(155deg, rgba(253,247,228,0.98), rgba(242,226,182,0.96))",
@@ -49,8 +95,6 @@ export function SpatialCardView({
         border: "1.5px solid #c69749",
         boxShadow:
           "inset 0 0 0 3px rgba(198,151,73,0.22), 0 10px 28px rgba(42,26,14,0.28)",
-        borderRadius,
-        opacity,
       }
     : isMinimal
       ? {
@@ -58,8 +102,6 @@ export function SpatialCardView({
           color: "#09090b",
           border: "1px solid rgba(24,24,27,0.14)",
           boxShadow: "0 10px 28px rgba(0,0,0,0.12)",
-          borderRadius,
-          opacity,
         }
       : isProduct
         ? {
@@ -70,8 +112,6 @@ export function SpatialCardView({
             boxShadow:
               "0 12px 30px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.12)",
             backdropFilter: "blur(14px)",
-            borderRadius,
-            opacity,
           }
         : {
             background:
@@ -81,9 +121,31 @@ export function SpatialCardView({
             boxShadow:
               "0 12px 32px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.16)",
             backdropFilter: "blur(16px)",
-            borderRadius,
-            opacity,
           };
+
+  const surfaceStyle: React.CSSProperties = {
+    ...baseSurface,
+    ...(surfaceMode === "solid"
+      ? {
+          background: isHeritage
+            ? "#f7ebd0"
+            : isMinimal
+              ? "#ffffff"
+              : "#18181b",
+          backdropFilter: "none",
+        }
+      : surfaceMode === "outline"
+        ? {
+            background: isMinimal
+              ? "rgba(255,255,255,0.22)"
+              : "rgba(9,9,11,0.28)",
+            border: `1.5px solid ${accent}`,
+          }
+        : {}),
+    borderRadius,
+    opacity,
+    fontFamily,
+  };
 
   const mutedTextClass = isHeritage
     ? "text-[#5b4129]"
@@ -91,7 +153,7 @@ export function SpatialCardView({
       ? "text-zinc-600"
       : "text-zinc-300";
 
-  // 1. Freeform Text Layer (Figma-style, no forced card box)
+  // 1. Freeform Text Layer
   if (block.type === "text") {
     const fontWeightMap = {
       normal: 400,
@@ -114,6 +176,7 @@ export function SpatialCardView({
           color: block.style.textColor || "#ffffff",
           fontSize: `${block.style.fontSize ?? 20}px`,
           fontWeight: fontWeightMap[block.style.fontWeight ?? "bold"],
+          fontFamily,
           opacity,
           lineHeight: 1.25,
           textShadow: "0 2px 10px rgba(0,0,0,0.45)",
@@ -126,7 +189,24 @@ export function SpatialCardView({
     );
   }
 
-  // 2. Standalone Interactive Button
+  // 2. Divider
+  if (block.type === "divider") {
+    return (
+      <div
+        className="flex h-full w-full items-center justify-center px-1"
+        style={{ opacity }}
+      >
+        <div
+          className="h-[3px] w-full rounded-full"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
+          }}
+        />
+      </div>
+    );
+  }
+
+  // 3. Standalone Button
   if (block.type === "button") {
     return (
       <div
@@ -135,6 +215,7 @@ export function SpatialCardView({
           backgroundColor: accent,
           borderRadius,
           opacity,
+          fontFamily,
           fontSize: "13px",
         }}
       >
@@ -146,7 +227,165 @@ export function SpatialCardView({
     );
   }
 
-  // 3. Freeform Glass/Themed Card Container (optional title/body)
+  // 4. Audio / Voice Guide
+  if (block.type === "audio") {
+    return (
+      <div
+        className="flex h-full w-full items-center gap-2.5 px-3 py-2"
+        style={surfaceStyle}
+      >
+        <span
+          className="flex size-8 shrink-0 items-center justify-center rounded-full text-white shadow"
+          style={{ backgroundColor: accent }}
+        >
+          <Volume2 className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p
+            className="truncate text-xs leading-tight"
+            style={{ fontWeight: headingWeight }}
+          >
+            {block.content.title || block.label}
+          </p>
+          <div className="mt-1 flex items-end gap-0.5">
+            {[5, 10, 7, 13, 8, 12, 6, 11, 7, 9, 5].map((h, i) => (
+              <span
+                key={i}
+                className="w-1 rounded-full opacity-75"
+                style={{ height: h, backgroundColor: accent }}
+              />
+            ))}
+          </div>
+        </div>
+        {block.content.audioDuration ? (
+          <span className={`font-mono text-[10px] ${mutedTextClass}`}>
+            {block.content.audioDuration}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  // 5. Price Card
+  if (block.type === "price") {
+    return (
+      <div
+        className="flex h-full w-full flex-col justify-between overflow-hidden p-3"
+        style={surfaceStyle}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className={`truncate text-[11px] font-medium ${mutedTextClass}`}>
+            {block.content.title || block.label}
+          </span>
+          {block.content.badgeText ? (
+            <span
+              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+              style={{ backgroundColor: accent }}
+            >
+              {block.content.badgeText}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span
+            className="truncate text-lg leading-none"
+            style={{ fontWeight: headingWeight }}
+          >
+            {block.content.price || "0đ"}
+          </span>
+          {block.content.originalPrice ? (
+            <span className={`truncate text-[11px] line-through opacity-65`}>
+              {block.content.originalPrice}
+            </span>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  // 6. Rating 5★
+  if (block.type === "rating") {
+    const score = block.content.rating ?? 4.9;
+    return (
+      <div
+        className="flex h-full w-full items-center justify-between gap-2 px-3 py-2"
+        style={surfaceStyle}
+      >
+        <div className="flex items-center gap-0.5 text-amber-400">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Star
+              key={i}
+              className={`size-3.5 ${i < Math.round(score) ? "fill-current" : "opacity-30"}`}
+            />
+          ))}
+        </div>
+        <div className="min-w-0 text-right">
+          <p className="text-xs leading-none" style={{ fontWeight: headingWeight }}>
+            {score.toFixed(1)}
+          </p>
+          {block.content.reviewCount ? (
+            <p className={`mt-0.5 truncate text-[10px] ${mutedTextClass}`}>
+              {block.content.reviewCount}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  // 7. Stats / KPI
+  if (block.type === "stats") {
+    return (
+      <div
+        className="flex h-full w-full flex-col items-center justify-center overflow-hidden p-3 text-center"
+        style={surfaceStyle}
+      >
+        <span
+          className="truncate text-2xl leading-none"
+          style={{ color: accent, fontWeight: headingWeight }}
+        >
+          {block.content.statValue || "98%"}
+        </span>
+        {block.content.statLabel ? (
+          <span className={`mt-1 truncate text-[11px] ${mutedTextClass}`}>
+            {block.content.statLabel}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  // 8. Social Bar
+  if (block.type === "social") {
+    return (
+      <div
+        className="flex h-full w-full items-center justify-between gap-2 px-3 py-1.5"
+        style={surfaceStyle}
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          <span
+            className="flex size-6 shrink-0 items-center justify-center rounded-full text-white"
+            style={{ backgroundColor: accent }}
+          >
+            <AtSign className="size-3.5" />
+          </span>
+          <span className="truncate text-xs font-medium">
+            {block.content.title || "@revealar"}
+          </span>
+        </div>
+        {block.content.ctaLabel ? (
+          <span
+            className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold text-white"
+            style={{ backgroundColor: accent }}
+          >
+            {block.content.ctaLabel}
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  // 9. Freeform Card Container
   if (block.type === "card") {
     const hasTitle = Boolean(block.content.title?.trim());
     const hasBody = Boolean(block.content.body?.trim());
@@ -156,7 +395,10 @@ export function SpatialCardView({
         style={surfaceStyle}
       >
         {hasTitle ? (
-          <h4 className="truncate text-xs font-semibold tracking-tight">
+          <h4
+            className="truncate text-xs tracking-tight"
+            style={{ fontWeight: headingWeight }}
+          >
             {block.content.title}
           </h4>
         ) : null}
@@ -171,7 +413,7 @@ export function SpatialCardView({
     );
   }
 
-  // 4. Video Block
+  // 10. Video Block
   if (block.type === "video") {
     return (
       <div
@@ -179,6 +421,7 @@ export function SpatialCardView({
         style={{
           borderRadius,
           opacity,
+          fontFamily,
           border: "1px solid rgba(255,255,255,0.16)",
         }}
       >
@@ -221,7 +464,7 @@ export function SpatialCardView({
     );
   }
 
-  // 5. Badge Pill
+  // 11. Badge Pill
   if (block.type === "badge") {
     return (
       <div
@@ -230,6 +473,7 @@ export function SpatialCardView({
           backgroundColor: accent,
           borderRadius,
           opacity,
+          fontFamily,
           fontSize: "12px",
         }}
       >
@@ -238,7 +482,7 @@ export function SpatialCardView({
     );
   }
 
-  // 6. Image Frame
+  // 12. Image Frame
   if (block.type === "image") {
     return (
       <div
@@ -262,7 +506,7 @@ export function SpatialCardView({
     );
   }
 
-  // 7. Title Banner
+  // 13. Title Banner
   if (block.type === "title") {
     return (
       <div
@@ -275,7 +519,10 @@ export function SpatialCardView({
             style={{ backgroundColor: accent }}
           />
         ) : null}
-        <h3 className="truncate text-sm font-bold leading-tight">
+        <h3
+          className="truncate text-sm leading-tight"
+          style={{ fontWeight: headingWeight }}
+        >
           {block.content.title || block.label}
         </h3>
         {block.content.subtitle ? (
@@ -287,7 +534,7 @@ export function SpatialCardView({
     );
   }
 
-  // 8. Info & CTA Preset Cards
+  // 14. Info & CTA Preset Cards
   return (
     <div
       className="flex h-full w-full flex-col justify-between overflow-hidden p-3.5"
@@ -300,7 +547,10 @@ export function SpatialCardView({
               className="inline-block size-2 shrink-0 rounded-full"
               style={{ backgroundColor: accent }}
             />
-            <h4 className="truncate text-xs font-semibold tracking-tight">
+            <h4
+              className="truncate text-xs tracking-tight"
+              style={{ fontWeight: headingWeight }}
+            >
               {block.content.title}
             </h4>
           </div>

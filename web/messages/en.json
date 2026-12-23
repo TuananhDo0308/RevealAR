@@ -259,10 +259,12 @@
     "saveError": "Failed to save changes. Please try again.",
     "uploadError": "Image upload failed. Supports PNG/JPEG/WebP up to 10MB.",
     "uploading": "Uploading image...",
+    "studioBg": "Studio background",
+    "quickAddObject": "Quick add object",
     "tabs": {
       "layers": "Layers",
-      "blocks": "Components",
-      "templates": "Themes"
+      "blocks": "Assets",
+      "templates": "Theme"
     },
     "targets": {
       "heading": "Targets ({count})",
@@ -277,8 +279,14 @@
     },
     "blocks": {
       "heading": "Drag onto canvas",
-      "hint": "Drag any component directly into 2D/3D canvas, or click to insert.",
+      "hint": "Drag any component into 2D/3D canvas, or click to insert.",
       "dropHint": "Drop component here",
+      "categories": {
+        "basic": "Basic",
+        "media": "Media",
+        "commerce": "Commerce & Social",
+        "presets": "Presets"
+      },
       "types": {
         "text": {
           "name": "Text",
@@ -292,9 +300,33 @@
           "name": "Glass Card",
           "description": "Flexible spatial container with completely optional title and body."
         },
+        "divider": {
+          "name": "Divider",
+          "description": "Sleek horizontal accent divider for clean layouts."
+        },
         "video": {
           "name": "Video",
           "description": "MP4 video frame with poster image and play overlay."
+        },
+        "audio": {
+          "name": "Audio Guide",
+          "description": "Interactive voiceover bar with waveform visualization."
+        },
+        "price": {
+          "name": "Price Card",
+          "description": "Showcase sale price, strikethrough price, and discount badge."
+        },
+        "rating": {
+          "name": "5★ Rating",
+          "description": "Star score and review counter for instant social proof."
+        },
+        "stats": {
+          "name": "Metric / KPI",
+          "description": "Large highlight figure paired with a concise label."
+        },
+        "social": {
+          "name": "Social Bar",
+          "description": "Profile handle paired with a follow or contact pill."
         },
         "title": {
           "name": "Title Banner",
@@ -319,11 +351,28 @@
       }
     },
     "templatesPanel": {
-      "heading": "Themes & Presets",
-      "switchTheme": "Apply theme",
-      "applyLayout": "Reset to preset layout",
-      "applyLayoutHint": "Replace current objects with this preset's starter layout.",
-      "accentColor": "Campaign accent color"
+      "heading": "Design & Templates",
+      "templatesTitle": "Visual Templates",
+      "themeStyleTitle": "Global Theme",
+      "fontFamily": "Font family",
+      "fonts": {
+        "sans": "Be Vietnam Pro (Modern)",
+        "heading": "Plus Jakarta (Geometric)",
+        "serif": "Classic Serif (Heritage)",
+        "mono": "JetBrains Mono (Tech)"
+      },
+      "headingWeight": "Heading weight",
+      "surfaceStyle": "Card surface",
+      "surfaces": {
+        "glass": "Glass",
+        "solid": "Solid",
+        "outline": "Outline"
+      },
+      "defaultRadius": "Default radius",
+      "switchTheme": "Style only",
+      "applyLayout": "Apply layout",
+      "applyLayoutHint": "Preview each spatial layout visually, then apply style or full layout.",
+      "accentColor": "Primary accent"
     },
     "canvas": {
       "targetLabel": "Target Image (Origin 0, 0)",
@@ -387,7 +436,17 @@
       "width": "Width W",
       "height": "Height H",
       "rotationY": "Rotate Y",
-      "borderRadius": "Radius",
+      "borderRadius": "Corner radius",
+      "independentCorners": "Independent corners",
+      "linkCorners": "Uniform corners",
+      "lockAspect": "Constrain proportions",
+      "price": "Price",
+      "originalPrice": "Original price",
+      "rating": "Rating (1–5)",
+      "reviewCount": "Reviews label",
+      "statValue": "Metric value",
+      "statLabel": "Metric label",
+      "audioDuration": "Duration",
       "opacity": "Opacity",
       "blockAccent": "Accent color"
     }

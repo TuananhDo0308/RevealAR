@@ -15,7 +15,11 @@ import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { BLOCK_DRAG_MIME } from "@/constants/studio";
 import { renderBlockToCanvas } from "@/features/ar/spatial-canvas-texture";
-import type { SpatialBlock, SpatialBlockType, ThemePreset } from "@/types";
+import type {
+  CampaignSettings,
+  SpatialBlock,
+  SpatialBlockType,
+} from "@/types";
 import { cn } from "@/lib/utils";
 
 const TARGET_WORLD_WIDTH = 2.4;
@@ -26,14 +30,23 @@ function round2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+function isLightHex(hex: string): boolean {
+  const clean = hex.replace(/^#/, "");
+  if (clean.length !== 6) return false;
+  const r = Number.parseInt(clean.slice(0, 2), 16);
+  const g = Number.parseInt(clean.slice(2, 4), 16);
+  const b = Number.parseInt(clean.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 155;
+}
+
 interface SpatialViewport3DProps {
   imageUrl: string;
   aspectRatio: number;
   blocks: SpatialBlock[];
   selectedBlockIds: string[];
-  theme: ThemePreset;
-  campaignAccent: string;
+  settings: CampaignSettings;
   showGrid: boolean;
+  studioBg: string;
   previewOnly: boolean;
   onSelectBlock: (id: string | null, additive?: boolean) => void;
   onMoveBlocksByDelta: (
@@ -127,8 +140,7 @@ interface SpatialBlockMesh3DProps {
   selectedBlockIds: string[];
   previewOnly: boolean;
   transformMode: TransformMode3D;
-  theme: ThemePreset;
-  campaignAccent: string;
+  settings: CampaignSettings;
   orbitRef: React.RefObject<OrbitControlsImpl | null>;
   onSelect: (additive: boolean) => void;
   onMoveBlocksByDelta: (
@@ -152,8 +164,7 @@ function SpatialBlockMesh3D({
   selectedBlockIds,
   previewOnly,
   transformMode,
-  theme,
-  campaignAccent,
+  settings,
   orbitRef,
   onSelect,
   onMoveBlocksByDelta,
@@ -182,7 +193,12 @@ function SpatialBlockMesh3D({
 
   useEffect(() => {
     let active = true;
-    renderBlockToCanvas(block, theme, campaignAccent).then((canvas) => {
+    renderBlockToCanvas(
+      block,
+      settings.theme,
+      settings.accentColor,
+      settings,
+    ).then((canvas) => {
       if (!active || !canvas) return;
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -200,7 +216,7 @@ function SpatialBlockMesh3D({
     return () => {
       active = false;
     };
-  }, [block, theme, campaignAccent, gl]);
+  }, [block, settings, gl]);
 
   useEffect(() => {
     return () => {
@@ -298,9 +314,9 @@ export function SpatialViewport3D({
   aspectRatio,
   blocks,
   selectedBlockIds,
-  theme,
-  campaignAccent,
+  settings,
   showGrid,
+  studioBg,
   previewOnly,
   onSelectBlock,
   onMoveBlocksByDelta,
@@ -317,10 +333,12 @@ export function SpatialViewport3D({
 
   const selectedSet = new Set(selectedBlockIds);
   const primaryId = selectedBlockIds[selectedBlockIds.length - 1] ?? null;
+  const lightBg = isLightHex(studioBg);
 
   return (
     <div
-      className="relative flex-1 overflow-hidden bg-[#0c0c0e]"
+      className="relative flex-1 overflow-hidden"
+      style={{ backgroundColor: studioBg }}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes(BLOCK_DRAG_MIME)) {
           e.preventDefault();
@@ -350,7 +368,7 @@ export function SpatialViewport3D({
         onPointerMissed={() => onSelectBlock(null)}
         dpr={[1, 2]}
       >
-        <color attach="background" args={["#0c0c0e"]} />
+        <color attach="background" args={[studioBg]} />
         <ambientLight intensity={0.9} />
         <directionalLight position={[4, 6, 5]} intensity={1.1} />
 
@@ -360,10 +378,10 @@ export function SpatialViewport3D({
             args={[20, 20]}
             cellSize={0.4}
             cellThickness={0.5}
-            cellColor="#26262c"
+            cellColor={lightBg ? "#d4d4d8" : "#26262c"}
             sectionSize={2}
             sectionThickness={0.9}
-            sectionColor="#3a3a44"
+            sectionColor={lightBg ? "#a1a1aa" : "#3a3a44"}
             fadeDistance={16}
             fadeStrength={1.2}
             infiniteGrid
@@ -387,8 +405,7 @@ export function SpatialViewport3D({
               selectedBlockIds={selectedBlockIds}
               previewOnly={previewOnly}
               transformMode={transformMode}
-              theme={theme}
-              campaignAccent={campaignAccent}
+              settings={settings}
               orbitRef={orbitRef}
               onSelect={(additive) => onSelectBlock(block.id, additive)}
               onMoveBlocksByDelta={onMoveBlocksByDelta}

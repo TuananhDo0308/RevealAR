@@ -1,10 +1,24 @@
 "use client";
 
+import { useState } from "react";
+import {
+  ArrowLeftRight,
+  ArrowUpDown,
+  CornerUpLeft,
+  Layers2,
+  Link2,
+  MoveHorizontal,
+  MoveVertical,
+  RotateCw,
+  Scan,
+  Unlink2,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SpatialBlock } from "@/types";
-import { Input } from "@/components/ui/input";
+import { ColorPicker } from "@/components/ui/color-picker";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
+import { cn } from "@/lib/utils";
 
 interface BlockSpatialFormProps {
   block: SpatialBlock;
@@ -21,21 +35,32 @@ function sliderNum(val: number | readonly number[]): number {
   return typeof val === "number" ? val : (val[0] ?? 0);
 }
 
-function NumericField({
-  prefix,
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function FigmaNumberInput({
+  icon,
+  label,
   value,
   step = 0.02,
+  suffix,
   onChange,
 }: {
-  prefix: string;
+  icon: React.ReactNode;
+  label: string;
   value: number;
   step?: number;
+  suffix?: string;
   onChange: (val: number) => void;
 }) {
   return (
-    <div className="flex h-7 items-center rounded-md border border-white/[0.07] bg-white/[0.03] px-2 focus-within:border-[#2f7cf6]">
-      <span className="mr-1.5 text-[10px] font-medium text-muted-foreground select-none">
-        {prefix}
+    <div
+      title={label}
+      className="flex h-7 items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.03] px-2 transition-colors focus-within:border-[#2f7cf6]"
+    >
+      <span className="flex shrink-0 items-center text-muted-foreground select-none">
+        {icon}
       </span>
       <input
         type="number"
@@ -47,6 +72,11 @@ function NumericField({
         }}
         className="w-full min-w-0 bg-transparent text-right font-mono text-[11px] text-foreground outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
+      {suffix ? (
+        <span className="shrink-0 text-[10px] text-muted-foreground select-none">
+          {suffix}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -59,10 +89,77 @@ export function BlockSpatialForm({
 }: BlockSpatialFormProps) {
   const t = useTranslations("studio.inspector");
   const accentColor = block.style.accentColor || campaignAccent;
+  const [lockAspect, setLockAspect] = useState(false);
+  const [independentCorners, setIndependentCorners] = useState(() =>
+    Boolean(block.style.borderRadii),
+  );
 
-  const updateStyle = (patch: Partial<SpatialBlock["style"]>) => {
-    onUpdateBlock(block.id, { style: { ...block.style, ...patch } });
+  const uniformRadius = block.style.borderRadius ?? 16;
+  const radii: [number, number, number, number] = block.style.borderRadii ?? [
+    uniformRadius,
+    uniformRadius,
+    uniformRadius,
+    uniformRadius,
+  ];
+
+  const updateStyle = (
+    patch: Partial<SpatialBlock["style"]>,
+    commit = false,
+  ) => {
+    onUpdateBlock(block.id, { style: { ...block.style, ...patch } }, commit);
   };
+
+  function handleWidthChange(nextW: number) {
+    const clampedW = round2(Math.max(0.16, Math.min(2.0, nextW)));
+    if (lockAspect && block.width > 0) {
+      const ratio = block.height / block.width;
+      const nextH = round2(Math.max(0.05, Math.min(1.6, clampedW * ratio)));
+      onUpdateBlock(block.id, { width: clampedW, height: nextH });
+    } else {
+      onUpdateBlock(block.id, { width: clampedW });
+    }
+  }
+
+  function handleHeightChange(nextH: number) {
+    const clampedH = round2(Math.max(0.05, Math.min(1.6, nextH)));
+    if (lockAspect && block.height > 0) {
+      const ratio = block.width / block.height;
+      const nextW = round2(Math.max(0.16, Math.min(2.0, clampedH * ratio)));
+      onUpdateBlock(block.id, { width: nextW, height: clampedH });
+    } else {
+      onUpdateBlock(block.id, { height: clampedH });
+    }
+  }
+
+  function handleToggleCorners() {
+    if (independentCorners) {
+      setIndependentCorners(false);
+      updateStyle(
+        { borderRadius: radii[0], borderRadii: undefined },
+        true,
+      );
+    } else {
+      setIndependentCorners(true);
+      updateStyle(
+        {
+          borderRadii: [
+            uniformRadius,
+            uniformRadius,
+            uniformRadius,
+            uniformRadius,
+          ],
+        },
+        true,
+      );
+    }
+  }
+
+  function handleCornerChange(index: 0 | 1 | 2 | 3, val: number) {
+    const clamped = Math.max(0, Math.min(64, Math.round(val)));
+    const next: [number, number, number, number] = [...radii];
+    next[index] = clamped;
+    updateStyle({ borderRadii: next, borderRadius: next[0] });
+  }
 
   const showTransform = section === "all" || section === "transform";
   const showAppearance = section === "all" || section === "appearance";
@@ -71,47 +168,76 @@ export function BlockSpatialForm({
     <div className="space-y-3 px-3.5 pb-4">
       {showTransform ? (
         <>
-          {/* Compact Photoshop/Figma 2-col numeric grid */}
+          {/* Figma Position X / Y */}
           <div className="grid grid-cols-2 gap-1.5">
-            <NumericField
-              prefix="X"
+            <FigmaNumberInput
+              icon={<MoveHorizontal className="size-3" />}
+              label={t("posX")}
               value={Number(block.x.toFixed(2))}
-              onChange={(v) => onUpdateBlock(block.id, { x: v })}
+              onChange={(v) => onUpdateBlock(block.id, { x: round2(v) })}
             />
-            <NumericField
-              prefix="Y"
+            <FigmaNumberInput
+              icon={<MoveVertical className="size-3" />}
+              label={t("posY")}
               value={Number(block.y.toFixed(2))}
-              onChange={(v) => onUpdateBlock(block.id, { y: v })}
+              onChange={(v) => onUpdateBlock(block.id, { y: round2(v) })}
             />
-            <NumericField
-              prefix="W"
-              value={Number(block.width.toFixed(2))}
-              onChange={(v) =>
-                onUpdateBlock(block.id, {
-                  width: Math.max(0.16, Math.min(2.0, v)),
-                })
-              }
-            />
-            <NumericField
-              prefix="H"
-              value={Number(block.height.toFixed(2))}
-              onChange={(v) =>
-                onUpdateBlock(block.id, {
-                  height: Math.max(0.08, Math.min(1.6, v)),
-                })
-              }
-            />
-            <NumericField
-              prefix="Z"
+          </div>
+
+          {/* Figma Width / Height + Lock Proportions */}
+          <div className="flex items-center gap-1.5">
+            <div className="grid flex-1 grid-cols-2 gap-1.5">
+              <FigmaNumberInput
+                icon={<ArrowLeftRight className="size-3" />}
+                label={t("width")}
+                value={Number(block.width.toFixed(2))}
+                onChange={handleWidthChange}
+              />
+              <FigmaNumberInput
+                icon={<ArrowUpDown className="size-3" />}
+                label={t("height")}
+                value={Number(block.height.toFixed(2))}
+                onChange={handleHeightChange}
+              />
+            </div>
+            <button
+              type="button"
+              title={t("lockAspect")}
+              onClick={() => setLockAspect((v) => !v)}
+              className={cn(
+                "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
+                lockAspect
+                  ? "border-[#2f7cf6] bg-[#2f7cf6]/20 text-blue-300"
+                  : "border-white/[0.07] bg-white/[0.03] text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {lockAspect ? (
+                <Link2 className="size-3.5" />
+              ) : (
+                <Unlink2 className="size-3.5" />
+              )}
+            </button>
+          </div>
+
+          {/* 3D Depth Z + Y-Axis Rotation */}
+          <div className="grid grid-cols-2 gap-1.5">
+            <FigmaNumberInput
+              icon={<Layers2 className="size-3" />}
+              label={t("posZ")}
               step={0.01}
+              suffix="m"
               value={Number(block.z.toFixed(2))}
               onChange={(v) =>
-                onUpdateBlock(block.id, { z: Math.max(0, Math.min(0.4, v)) })
+                onUpdateBlock(block.id, {
+                  z: round2(Math.max(0, Math.min(0.4, v))),
+                })
               }
             />
-            <NumericField
-              prefix="°"
+            <FigmaNumberInput
+              icon={<RotateCw className="size-3" />}
+              label={t("rotationY")}
               step={1}
+              suffix="°"
               value={block.rotationY}
               onChange={(v) =>
                 onUpdateBlock(block.id, {
@@ -121,7 +247,8 @@ export function BlockSpatialForm({
             />
           </div>
 
-          <div className="space-y-2.5 pt-1">
+          {/* Quick Depth & Tilt Sliders */}
+          <div className="space-y-2 pt-0.5">
             <div className="space-y-1">
               <div className="flex justify-between text-[11px]">
                 <Label className="text-[11px] text-muted-foreground">
@@ -167,26 +294,102 @@ export function BlockSpatialForm({
 
       {showAppearance ? (
         <div className="space-y-3">
-          <div className="space-y-1">
-            <div className="flex justify-between text-[11px]">
+          {/* Figma-style Corner Radius (Uniform <-> Independent 4 Corners) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
               <Label className="text-[11px] text-muted-foreground">
                 {t("borderRadius")}
               </Label>
-              <span className="font-mono text-muted-foreground">
-                {block.style.borderRadius ?? 16}px
-              </span>
+              <button
+                type="button"
+                title={
+                  independentCorners
+                    ? t("linkCorners")
+                    : t("independentCorners")
+                }
+                onClick={handleToggleCorners}
+                className={cn(
+                  "flex size-6 items-center justify-center rounded border transition-colors",
+                  independentCorners
+                    ? "border-[#2f7cf6] bg-[#2f7cf6]/20 text-blue-300"
+                    : "border-white/[0.07] bg-white/[0.03] text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Scan className="size-3" />
+              </button>
             </div>
-            <Slider
-              min={0}
-              max={32}
-              step={2}
-              value={[block.style.borderRadius ?? 16]}
-              onValueChange={(v) =>
-                updateStyle({ borderRadius: sliderNum(v) })
-              }
-            />
+
+            {!independentCorners ? (
+              <div className="flex items-center gap-2">
+                <div className="w-24 shrink-0">
+                  <FigmaNumberInput
+                    icon={<CornerUpLeft className="size-3" />}
+                    label={t("borderRadius")}
+                    step={1}
+                    suffix="px"
+                    value={uniformRadius}
+                    onChange={(v) =>
+                      updateStyle({
+                        borderRadius: Math.max(0, Math.min(64, Math.round(v))),
+                        borderRadii: undefined,
+                      })
+                    }
+                  />
+                </div>
+                <div className="flex-1">
+                  <Slider
+                    min={0}
+                    max={40}
+                    step={1}
+                    value={[Math.min(40, uniformRadius)]}
+                    onValueChange={(v) =>
+                      updateStyle({
+                        borderRadius: sliderNum(v),
+                        borderRadii: undefined,
+                      })
+                    }
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5">
+                <FigmaNumberInput
+                  icon={<span className="text-[11px] leading-none">⌜</span>}
+                  label="Top-Left"
+                  step={1}
+                  suffix="px"
+                  value={radii[0]}
+                  onChange={(v) => handleCornerChange(0, v)}
+                />
+                <FigmaNumberInput
+                  icon={<span className="text-[11px] leading-none">⌝</span>}
+                  label="Top-Right"
+                  step={1}
+                  suffix="px"
+                  value={radii[1]}
+                  onChange={(v) => handleCornerChange(1, v)}
+                />
+                <FigmaNumberInput
+                  icon={<span className="text-[11px] leading-none">⌞</span>}
+                  label="Bottom-Left"
+                  step={1}
+                  suffix="px"
+                  value={radii[3]}
+                  onChange={(v) => handleCornerChange(3, v)}
+                />
+                <FigmaNumberInput
+                  icon={<span className="text-[11px] leading-none">⌟</span>}
+                  label="Bottom-Right"
+                  step={1}
+                  suffix="px"
+                  value={radii[2]}
+                  onChange={(v) => handleCornerChange(2, v)}
+                />
+              </div>
+            )}
           </div>
 
+          {/* Opacity */}
           <div className="space-y-1">
             <div className="flex justify-between text-[11px]">
               <Label className="text-[11px] text-muted-foreground">
@@ -205,23 +408,15 @@ export function BlockSpatialForm({
             />
           </div>
 
+          {/* Shadcn Color Picker */}
           <div className="space-y-1.5">
             <Label className="text-[11px] text-muted-foreground">
               {t("blockAccent")}
             </Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                className="h-7 w-9 cursor-pointer rounded border border-white/[0.1] bg-transparent p-0.5"
-                value={accentColor}
-                onChange={(e) => updateStyle({ accentColor: e.target.value })}
-              />
-              <Input
-                value={accentColor}
-                onChange={(e) => updateStyle({ accentColor: e.target.value })}
-                className="h-7 font-mono text-xs"
-              />
-            </div>
+            <ColorPicker
+              value={accentColor}
+              onChange={(hex) => updateStyle({ accentColor: hex })}
+            />
           </div>
         </div>
       ) : null}
