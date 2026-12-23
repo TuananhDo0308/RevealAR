@@ -85,19 +85,34 @@ export function createBlockByType(
       return withPos({
         id,
         type: "card",
-        label: "Thẻ kính (Card)",
+        label: "Khung thẻ (Card)",
         visible: true,
         x: 0.72,
         y: 0,
         z: 0.06,
         width: 0.56,
-        height: 0.48,
+        height: 0.44,
         rotationY: 0,
-        style: { accentColor, borderRadius: 16, opacity: 0.94 },
-        content: {
-          title: "Thẻ nội dung",
-          body: "Tùy chỉnh nội dung hoặc để trống làm khung nền.",
+        style: {
+          accentColor,
+          borderRadius: 16,
+          opacity: 0.96,
+          fillType: "gradient",
+          fillColor: "#18181b",
+          fillGradientTo: "#09090b",
+          fillGradientAngle: 145,
+          fillOpacity: 0.88,
+          strokeEnabled: true,
+          strokeColor: "#ffffff",
+          strokeWidth: 1,
+          strokeStyle: "solid",
+          shadowEnabled: true,
+          shadowColor: "#000000",
+          shadowBlur: 28,
+          shadowY: 12,
+          backdropBlur: 16,
         },
+        content: {},
       });
     case "video":
       return withPos({
@@ -326,6 +341,344 @@ export function createBlockByType(
         },
       });
   }
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/**
+ * Figma-style composable factory: Card / Title / Info / CTA spawn a pure Card Frame
+ * plus independent child Text (and Button) layers nested via parentId.
+ */
+export function createComposableBlocksByType(
+  type: SpatialBlockType,
+  accentColor = "#2f7cf6",
+  position?: { x: number; y: number },
+): SpatialBlock[] {
+  if (type === "card" || type === "info") {
+    const card = createBlockByType("card", accentColor, position);
+    card.label = type === "info" ? "Thẻ Thông tin" : "Khung thẻ (Card)";
+    const childZ = round2(card.z + 0.01);
+    const padW = round2(card.width - 0.08);
+
+    const heading: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tiêu đề (Text)",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y + card.height * 0.25),
+      z: childZ,
+      width: padW,
+      height: 0.11,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 16,
+        fontWeight: "bold",
+        textAlign: "left",
+        textColor: "#fafafa",
+        lineHeight: 1.25,
+      },
+      content: {
+        text: type === "info" ? "Điểm nổi bật" : "Tiêu đề thẻ",
+      },
+    };
+
+    const body: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Nội dung (Text)",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y - card.height * 0.1),
+      z: childZ,
+      width: padW,
+      height: round2(card.height * 0.48),
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 12,
+        fontWeight: "normal",
+        textAlign: "left",
+        textColor: "#d4d4d8",
+        lineHeight: 1.45,
+      },
+      content: {
+        text:
+          type === "info"
+            ? "• Điểm nổi bật thứ nhất\n• Điểm nổi bật thứ hai"
+            : "Chọn từng lớp Text để chỉnh font, màu sắc và vị trí tự do như Figma.",
+      },
+    };
+
+    return [card, heading, body];
+  }
+
+  if (type === "title") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: 0, y: 0.44 },
+    );
+    card.label = "Thanh tiêu đề";
+    card.width = 0.96;
+    card.height = 0.22;
+    const childZ = round2(card.z + 0.01);
+
+    const heading: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tiêu đề chính",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y + 0.03),
+      z: childZ,
+      width: 0.86,
+      height: 0.09,
+      rotationY: 0,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 18,
+        fontWeight: "bold",
+        textAlign: "center",
+        textColor: "#ffffff",
+      },
+      content: { text: "Tiêu đề nổi bật" },
+    };
+
+    const subtitle: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Phụ đề",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y - 0.05),
+      z: childZ,
+      width: 0.86,
+      height: 0.07,
+      rotationY: 0,
+      style: {
+        accentColor,
+        opacity: 0.9,
+        fontSize: 12,
+        fontWeight: "normal",
+        textAlign: "center",
+        textColor: "#d4d4d8",
+      },
+      content: { text: "Mô tả ngắn phía trên bức ảnh" },
+    };
+
+    return [card, heading, subtitle];
+  }
+
+  if (type === "cta") {
+    const card = createBlockByType(
+      "card",
+      accentColor,
+      position ?? { x: 0.78, y: 0 },
+    );
+    card.label = "Thẻ Kêu gọi (CTA)";
+    card.height = 0.54;
+    const childZ = round2(card.z + 0.01);
+    const padW = round2(card.width - 0.08);
+
+    const heading: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tiêu đề CTA",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y + 0.16),
+      z: childZ,
+      width: padW,
+      height: 0.09,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 1,
+        fontSize: 15,
+        fontWeight: "bold",
+        textAlign: "left",
+        textColor: "#ffffff",
+      },
+      content: { text: "Thông tin & Liên hệ" },
+    };
+
+    const body: SpatialBlock = {
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Mô tả CTA",
+      parentId: card.id,
+      visible: true,
+      x: card.x,
+      y: round2(card.y + 0.01),
+      z: childZ,
+      width: padW,
+      height: 0.16,
+      rotationY: card.rotationY,
+      style: {
+        accentColor,
+        opacity: 0.95,
+        fontSize: 12,
+        fontWeight: "normal",
+        textAlign: "left",
+        textColor: "#d4d4d8",
+        lineHeight: 1.4,
+      },
+      content: { text: "Mở cửa: 08:00 - 21:00\nNhấn nút bên dưới để xem ngay." },
+    };
+
+    const btn: SpatialBlock = {
+      ...createBlockByType("button", accentColor),
+      parentId: card.id,
+      label: "Nút hành động",
+      x: card.x,
+      y: round2(card.y - 0.16),
+      z: round2(childZ + 0.005),
+      width: padW,
+      height: 0.12,
+      rotationY: card.rotationY,
+      content: {
+        ctaLabel: "Xem chỉ đường",
+        ctaUrl: "https://maps.google.com",
+        ctaType: "maps",
+      },
+    };
+
+    return [card, heading, body, btn];
+  }
+
+  return [createBlockByType(type, accentColor, position)];
+}
+
+/**
+ * Detach a legacy pre-baked card (title / info / cta / card with text)
+ * into a pure Card Frame + independent child Text & Button layers.
+ */
+export function detachBlockIntoChildLayers(
+  block: SpatialBlock,
+  accentColor: string,
+): { frame: SpatialBlock; children: SpatialBlock[] } {
+  const accent = block.style.accentColor || accentColor;
+  const frame: SpatialBlock = {
+    ...block,
+    type: "card",
+    collapsed: false,
+    style: {
+      ...block.style,
+      fillType: block.style.fillType ?? "gradient",
+      fillColor: block.style.fillColor ?? "#18181b",
+      fillGradientTo: block.style.fillGradientTo ?? "#09090b",
+      fillGradientAngle: block.style.fillGradientAngle ?? 145,
+      fillOpacity: block.style.fillOpacity ?? 0.88,
+      strokeEnabled: block.style.strokeEnabled ?? true,
+      strokeColor: block.style.strokeColor ?? "#ffffff",
+      strokeWidth: block.style.strokeWidth ?? 1,
+    },
+    content: {},
+  };
+
+  const children: SpatialBlock[] = [];
+  const childZ = round2(block.z + 0.01);
+  const padW = round2(Math.max(0.2, block.width - 0.08));
+  const align = block.type === "title" ? "center" : "left";
+
+  const hasTitle = Boolean(block.content.title?.trim());
+  const bodyLines = [
+    block.content.subtitle?.trim(),
+    block.content.body?.trim(),
+    ...(block.content.bullets ?? []).map((b) => `• ${b}`),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const hasBody = Boolean(bodyLines);
+  const hasCta = block.type === "cta" && Boolean(block.content.ctaLabel?.trim());
+
+  if (hasTitle) {
+    children.push({
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Tiêu đề (Text)",
+      parentId: frame.id,
+      visible: block.visible,
+      x: block.x,
+      y: round2(block.y + block.height * (hasBody || hasCta ? 0.28 : 0)),
+      z: childZ,
+      width: padW,
+      height: round2(Math.min(0.14, block.height * 0.34)),
+      rotationY: block.rotationY,
+      style: {
+        accentColor: accent,
+        opacity: 1,
+        fontSize: block.type === "title" ? 18 : 15,
+        fontWeight: "bold",
+        textAlign: align,
+        textColor: "#ffffff",
+      },
+      content: { text: block.content.title },
+    });
+  }
+
+  if (hasBody) {
+    children.push({
+      id: generateBlockId("text"),
+      type: "text",
+      label: "Nội dung (Text)",
+      parentId: frame.id,
+      visible: block.visible,
+      x: block.x,
+      y: round2(
+        block.y +
+          block.height * (hasCta ? 0.0 : hasTitle ? -0.14 : 0),
+      ),
+      z: childZ,
+      width: padW,
+      height: round2(block.height * (hasCta ? 0.38 : 0.48)),
+      rotationY: block.rotationY,
+      style: {
+        accentColor: accent,
+        opacity: 0.95,
+        fontSize: 12,
+        fontWeight: "normal",
+        textAlign: align,
+        textColor: "#d4d4d8",
+        lineHeight: 1.4,
+      },
+      content: { text: bodyLines },
+    });
+  }
+
+  if (hasCta) {
+    children.push({
+      ...createBlockByType("button", accent),
+      parentId: frame.id,
+      label: "Nút CTA",
+      visible: block.visible,
+      x: block.x,
+      y: round2(block.y - block.height * 0.3),
+      z: round2(childZ + 0.005),
+      width: padW,
+      height: 0.12,
+      rotationY: block.rotationY,
+      content: {
+        ctaLabel: block.content.ctaLabel,
+        ctaUrl: block.content.ctaUrl,
+        ctaType: block.content.ctaType ?? "url",
+      },
+    });
+  }
+
+  return { frame, children };
 }
 
 export const STUDIO_TEMPLATES: TemplateDefinition[] = [

@@ -35,6 +35,7 @@ export interface InspectorPanelProps {
     commitHistory?: boolean,
   ) => void;
   onAlignSelected: (axis: AlignAxis) => void;
+  onDetachBlock: (id: string) => void;
   onDuplicateSelected: () => void;
   onDeleteSelected: () => void;
 }

@@ -10,6 +10,7 @@ import {
   CopyPlus,
   Eye,
   EyeOff,
+  Scissors,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -22,6 +23,7 @@ import { Slider } from "@/components/ui/slider";
 import { BlockContentForm } from "./inspector/block-content-form";
 import { BlockSpatialForm } from "./inspector/block-spatial-form";
 import { CampaignInspector } from "./inspector/campaign-inspector";
+import { FigmaStyleForm } from "./inspector/figma-style-form";
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -45,6 +47,7 @@ export function InspectorPanel({
   onUpdateBlock,
   onUpdateSelectedBlocks,
   onAlignSelected,
+  onDetachBlock,
   onDuplicateSelected,
   onDeleteSelected,
 }: InspectorPanelProps) {
@@ -182,8 +185,16 @@ export function InspectorPanel({
     );
   }
 
-  // Single block -> Unified Photoshop / Figma Single-Scroll Inspector (NO TABS)
+  // Single block -> Unified Figma Single-Scroll Inspector
   const block = selectedBlocks[0];
+  const canDetach =
+    block.type === "title" ||
+    block.type === "info" ||
+    block.type === "cta" ||
+    (block.type === "card" &&
+      Boolean(block.content.title?.trim() || block.content.body?.trim()));
+  const hasContentSection = block.type !== "card" && block.type !== "group" && block.type !== "divider";
+  const showFigmaSurfaceStyles = block.type !== "group" && block.type !== "divider";
 
   return (
     <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
@@ -226,8 +237,24 @@ export function InspectorPanel({
         </Button>
       </div>
 
-      {/* Unified Scrollable Sections: Transform -> Content -> Appearance */}
+      {/* Unified Scrollable Sections: Transform -> Detach (if legacy) -> Content/Typography -> Fill/Stroke/Effects -> Opacity */}
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {canDetach ? (
+          <div className="border-b border-white/[0.06] bg-[#2f7cf6]/8 p-3">
+            <Button
+              size="sm"
+              className="h-7 w-full gap-1.5 bg-[#2f7cf6] text-[11px] font-medium text-white hover:bg-[#256be0]"
+              onClick={() => onDetachBlock(block.id)}
+            >
+              <Scissors className="size-3.5" />
+              {t("detachToLayers")}
+            </Button>
+            <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+              {t("detachHint")}
+            </p>
+          </div>
+        ) : null}
+
         <SectionTitle>{t("sectionTransform")}</SectionTitle>
         <BlockSpatialForm
           block={block}
@@ -236,16 +263,34 @@ export function InspectorPanel({
           onUpdateBlock={onUpdateBlock}
         />
 
-        <Separator className="bg-white/[0.06]" />
+        {hasContentSection ? (
+          <>
+            <Separator className="bg-white/[0.06]" />
+            <SectionTitle>
+              {block.type === "text"
+                ? t("sectionTypography")
+                : t("sectionContent")}
+            </SectionTitle>
+            <BlockContentForm
+              block={block}
+              uploading={uploading}
+              hideHeaderFields
+              onUpdateBlock={onUpdateBlock}
+              onUploadBlockImage={onUploadBlockImage}
+            />
+          </>
+        ) : null}
 
-        <SectionTitle>{t("sectionContent")}</SectionTitle>
-        <BlockContentForm
-          block={block}
-          uploading={uploading}
-          hideHeaderFields
-          onUpdateBlock={onUpdateBlock}
-          onUploadBlockImage={onUploadBlockImage}
-        />
+        {showFigmaSurfaceStyles ? (
+          <>
+            <Separator className="bg-white/[0.06]" />
+            <FigmaStyleForm
+              block={block}
+              campaignAccent={campaign.settings.accentColor}
+              onUpdateBlock={onUpdateBlock}
+            />
+          </>
+        ) : null}
 
         <Separator className="bg-white/[0.06]" />
 

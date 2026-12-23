@@ -265,6 +265,7 @@ export function StudioWorkspace({
           onUpdateBlock={state.updateBlock}
           onUpdateSelectedBlocks={state.updateSelectedBlocks}
           onAlignSelected={state.alignSelectedBlocks}
+          onDetachBlock={state.detachBlock}
           onDuplicateSelected={state.duplicateSelectedBlocks}
           onDeleteSelected={state.deleteSelectedBlocks}
         />

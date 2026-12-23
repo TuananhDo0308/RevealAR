@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LocateFixed, Minus, Plus } from "lucide-react";
 import { Rnd } from "react-rnd";
 import {
   TransformComponent,
@@ -24,6 +25,7 @@ import {
   resolveBlockBorderRadiusCss,
   SpatialCardView,
 } from "./spatial-card-view";
+import { collectDescendantIds } from "./utils/hierarchy";
 
 function isLightHex(hex: string): boolean {
   const clean = hex.replace(/^#/, "");
@@ -103,10 +105,17 @@ export function SpatialCanvas2D({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const transformStateRef = useRef({ positionX: 0, positionY: 0, scale: zoom });
   const lastExternalZoomRef = useRef(zoom);
   const [dragOver, setDragOver] = useState(false);
   const [spacePressed, setSpacePressed] = useState(false);
   const [marquee, setMarquee] = useState<MarqueeRect | null>(null);
+  const [liveDrag, setLiveDrag] = useState<{
+    draggedId: string;
+    followerIds: Set<string>;
+    dxPx: number;
+    dyPx: number;
+  } | null>(null);
 
   const isPanMode = tool === "hand" || spacePressed;
   const selectedSet = new Set(selectedBlockIds);
@@ -125,7 +134,57 @@ export function SpatialCanvas2D({
     api.centerView(zoom, 140);
   }, [zoom]);
 
-  // Hold Spacebar to temporarily pan like Figma
+  // Native Figma trackpad & mouse wheel UX:
+  // - 2-finger swipe / scroll wheel -> smooth Pan (up/down/left/right)
+  // - Trackpad pinch (ctrlKey) or Cmd/Ctrl + wheel -> zoom toward cursor
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    function handleWheel(e: WheelEvent) {
+      const api = transformRef.current;
+      if (!api) return;
+      e.preventDefault();
+
+      const { positionX, positionY, scale } = transformStateRef.current;
+
+      if (e.ctrlKey || e.metaKey) {
+        const rect = el!.getBoundingClientRect();
+        const cursorX = e.clientX - rect.left;
+        const cursorY = e.clientY - rect.top;
+
+        const factor = Math.exp(-e.deltaY * 0.008);
+        const nextScale = Math.max(0.4, Math.min(2.2, scale * factor));
+        const ratio = nextScale / scale;
+        const nextX = cursorX - (cursorX - positionX) * ratio;
+        const nextY = cursorY - (cursorY - positionY) * ratio;
+
+        transformStateRef.current = {
+          positionX: nextX,
+          positionY: nextY,
+          scale: nextScale,
+        };
+        api.setTransform(nextX, nextY, nextScale, 0);
+        const rounded = Math.round(nextScale * 100) / 100;
+        lastExternalZoomRef.current = rounded;
+        onZoomChange(rounded);
+      } else {
+        const nextX = positionX - e.deltaX;
+        const nextY = positionY - e.deltaY;
+        transformStateRef.current = {
+          positionX: nextX,
+          positionY: nextY,
+          scale,
+        };
+        api.setTransform(nextX, nextY, scale, 0);
+      }
+    }
+
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, [onZoomChange]);
+
+  // Hold Spacebar to pan + Shift+1 to fit/center canvas like Figma
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
@@ -139,6 +198,11 @@ export function SpatialCanvas2D({
       }
       if (e.code === "Space" && !e.repeat) {
         setSpacePressed(true);
+      } else if (e.shiftKey && (e.key === "!" || e.code === "Digit1")) {
+        e.preventDefault();
+        lastExternalZoomRef.current = 1;
+        onZoomChange(1);
+        transformRef.current?.centerView(1, 160);
       }
     }
     function onKeyUp(e: KeyboardEvent) {
@@ -152,7 +216,7 @@ export function SpatialCanvas2D({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, []);
+  }, [onZoomChange]);
 
   // Marquee pointermove / pointerup tracking
   useEffect(() => {
@@ -303,9 +367,14 @@ export function SpatialCanvas2D({
           disabled: !isPanMode,
           excluded: ["spatial-rnd-block"],
         }}
-        wheel={{ step: 0.08 }}
+        wheel={{ disabled: true }}
+        pinch={{ disabled: true }}
         doubleClick={{ disabled: true }}
+        onInit={(ref) => {
+          transformStateRef.current = { ...ref.state };
+        }}
         onTransform={(_ref, state) => {
+          transformStateRef.current = { ...state };
           const rounded = Math.round(state.scale * 100) / 100;
           lastExternalZoomRef.current = rounded;
           onZoomChange(rounded);
@@ -357,12 +426,22 @@ export function SpatialCanvas2D({
                 .map((block) => {
                   const wPx = Math.round(block.width * targetWidthPx);
                   const hPx = Math.round(block.height * targetWidthPx);
-                  const leftPx = Math.round(
+                  const baseLeftPx = Math.round(
                     targetWidthPx / 2 + block.x * targetWidthPx - wPx / 2,
                   );
-                  const topPx = Math.round(
+                  const baseTopPx = Math.round(
                     targetHeightPx / 2 - block.y * targetWidthPx - hPx / 2,
                   );
+                  const isFollower =
+                    liveDrag !== null &&
+                    liveDrag.draggedId !== block.id &&
+                    liveDrag.followerIds.has(block.id);
+                  const leftPx = isFollower
+                    ? baseLeftPx + liveDrag.dxPx
+                    : baseLeftPx;
+                  const topPx = isFollower
+                    ? baseTopPx + liveDrag.dyPx
+                    : baseTopPx;
                   const isSelected = selectedSet.has(block.id);
 
                   return (
@@ -424,11 +503,34 @@ export function SpatialCanvas2D({
                           : undefined
                       }
                       onDragStart={() => {
+                        const activeRoots =
+                          selectedBlockIds.length > 1 &&
+                          selectedSet.has(block.id)
+                            ? selectedBlockIds
+                            : [block.id];
                         if (!selectedSet.has(block.id)) {
                           onSelectBlock(block.id, false);
                         }
+                        const followers = collectDescendantIds(
+                          blocks,
+                          activeRoots,
+                        );
+                        setLiveDrag({
+                          draggedId: block.id,
+                          followerIds: followers,
+                          dxPx: 0,
+                          dyPx: 0,
+                        });
+                      }}
+                      onDrag={(_e, d) => {
+                        const dxPx = d.x - baseLeftPx;
+                        const dyPx = d.y - baseTopPx;
+                        setLiveDrag((prev) =>
+                          prev ? { ...prev, dxPx, dyPx } : null,
+                        );
                       }}
                       onDragStop={(_e, d) => {
+                        setLiveDrag(null);
                         const centerX = d.x + wPx / 2;
                         const centerY = d.y + hPx / 2;
                         const nextX = round2(
@@ -445,7 +547,13 @@ export function SpatialCanvas2D({
                           selectedBlockIds.length > 1 &&
                           selectedSet.has(block.id)
                         ) {
-                          onMoveBlocksByDelta(selectedBlockIds, dx, dy, 0, true);
+                          onMoveBlocksByDelta(
+                            selectedBlockIds,
+                            dx,
+                            dy,
+                            0,
+                            true,
+                          );
                         } else {
                           onMoveBlocksByDelta([block.id], dx, dy, 0, true);
                         }
@@ -477,9 +585,13 @@ export function SpatialCanvas2D({
                           ? isSelected
                             ? "z-10 ring-[1.5px] ring-[#2f7cf6]"
                             : "z-10 hover:ring-1 hover:ring-white/25"
-                          : isSelected
-                            ? "z-30 ring-[1.5px] ring-[#2f7cf6]"
-                            : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
+                          : block.parentId
+                            ? isSelected
+                              ? "z-40 ring-[1.5px] ring-[#2f7cf6]"
+                              : "z-30 hover:ring-1 hover:ring-[#2f7cf6]/60"
+                            : isSelected
+                              ? "z-25 ring-[1.5px] ring-[#2f7cf6]"
+                              : "z-20 hover:ring-1 hover:ring-[#2f7cf6]/60",
                       )}
                       style={{
                         borderRadius: resolveBlockBorderRadiusCss(
@@ -540,6 +652,57 @@ export function SpatialCanvas2D({
           </span>
         </div>
       ) : null}
+
+      {/* Floating Figma-style Zoom & Fit-to-Center HUD */}
+      <div className="absolute right-4 bottom-4 z-30 flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#18181b]/90 p-1 text-zinc-300 shadow-lg backdrop-blur-md">
+        <button
+          type="button"
+          onClick={() => {
+            const next = Math.max(0.4, round2(zoom - 0.15));
+            onZoomChange(next);
+          }}
+          className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] hover:text-white"
+          title="Zoom out"
+        >
+          <Minus className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            lastExternalZoomRef.current = 1;
+            onZoomChange(1);
+            transformRef.current?.centerView(1, 160);
+          }}
+          className="h-7 min-w-[46px] rounded-md px-1.5 font-mono text-[11px] hover:bg-white/[0.08] hover:text-white"
+          title="Reset 100%"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const next = Math.min(2.2, round2(zoom + 0.15));
+            onZoomChange(next);
+          }}
+          className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] hover:text-white"
+          title="Zoom in"
+        >
+          <Plus className="size-3.5" />
+        </button>
+        <span className="mx-0.5 h-4 w-px bg-white/[0.08]" />
+        <button
+          type="button"
+          onClick={() => {
+            lastExternalZoomRef.current = 1;
+            onZoomChange(1);
+            transformRef.current?.centerView(1, 160);
+          }}
+          className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] hover:text-white"
+          title="Center view (⇧1)"
+        >
+          <LocateFixed className="size-3.5" />
+        </button>
+      </div>
 
       {/* Bottom Canvas Hint Bar */}
       <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#18181b]/85 px-3 py-1 text-[11px] whitespace-nowrap text-zinc-400 backdrop-blur-md">
