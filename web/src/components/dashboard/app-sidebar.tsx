@@ -131,7 +131,7 @@ export function AppSidebar({ user }: AppSidebarProps) {
                     <SidebarMenuButton
                       isActive={isActive}
                       tooltip={item.title}
-                      className="h-9 rounded-full px-3 data-[active=true]:bg-primary/12 data-[active=true]:font-semibold data-[active=true]:text-primary"
+                      className="h-9 rounded-full px-3 text-muted-foreground data-[active=true]:bg-foreground/10 data-[active=true]:font-medium data-[active=true]:text-foreground"
                       render={<Link href={item.href} />}
                     >
                       <Icon className="size-4" />

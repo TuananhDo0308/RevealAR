@@ -13,12 +13,12 @@ function subscribe(cb: () => void) {
 }
 
 function getSnapshot(): boolean {
-  if (typeof document === "undefined") return false;
+  if (typeof document === "undefined") return true;
   return document.documentElement.classList.contains("dark");
 }
 
 function getServerSnapshot(): boolean {
-  return false;
+  return true;
 }
 
 function applyTheme(dark: boolean) {
@@ -32,7 +32,9 @@ export function ThemeToggle() {
 
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY);
-    if (saved === "dark" && !document.documentElement.classList.contains("dark")) {
+    if (saved === "light") {
+      applyTheme(false);
+    } else if (saved === "dark") {
       applyTheme(true);
     }
   }, []);

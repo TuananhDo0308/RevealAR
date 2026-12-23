@@ -11,7 +11,6 @@ import {
   type CampaignCardItem,
 } from "@/components/dashboard/campaigns-grid";
 import { CreateCampaignDialog } from "@/components/dashboard/create-campaign-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -92,48 +91,45 @@ async function DashboardContent() {
       label: t("stats.totalCampaigns"),
       value: campaignItems.length,
       icon: Layers,
-      iconClass: "bg-blue-500/12 text-blue-600 dark:bg-blue-400/15 dark:text-blue-400",
     },
     {
       label: t("stats.totalTargets"),
       value: targetCount,
       icon: QrCode,
-      iconClass: "bg-violet-500/12 text-violet-600 dark:bg-violet-400/15 dark:text-violet-400",
     },
     {
       label: t("stats.totalScans"),
       value: scanCount,
       icon: ScanLine,
-      iconClass: "bg-emerald-500/12 text-emerald-600 dark:bg-emerald-400/15 dark:text-emerald-400",
     },
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-7">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">{t("title")}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            {t("title")}
+          </h1>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
         <div className="flex items-center gap-2.5">
-          <Badge
-            variant="outline"
-            className="liquid-glass-pill h-8 px-3 text-xs font-medium"
-          >
+          <span className="liquid-glass-pill inline-flex h-9 items-center gap-2 px-3.5 text-xs font-medium text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-emerald-400" />
             {storageMode}
-          </Badge>
+          </span>
           <CreateCampaignDialog />
         </div>
       </div>
 
-      {/* Compact Jewel-Like Apple Spatial KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      {/* Unified Monochrome Liquid Glass Metrics Strip */}
+      <Card className="grid divide-y divide-border/70 rounded-3xl p-0 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         {stats.map((stat) => {
           const Icon = stat.icon;
           return (
-            <Card
+            <div
               key={stat.label}
-              className="flex flex-row items-center justify-between rounded-3xl p-5"
+              className="flex items-center justify-between px-6 py-5"
             >
               <div className="space-y-1">
                 <p className="text-xs font-medium text-muted-foreground">
@@ -143,15 +139,13 @@ async function DashboardContent() {
                   {stat.value}
                 </p>
               </div>
-              <div
-                className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${stat.iconClass}`}
-              >
-                <Icon className="size-5" />
-              </div>
-            </Card>
+              <span className="flex size-10 items-center justify-center rounded-2xl border border-border bg-muted/60 text-muted-foreground">
+                <Icon className="size-4" />
+              </span>
+            </div>
           );
         })}
-      </div>
+      </Card>
 
       <CampaignsGrid initialCampaigns={campaignItems} />
     </div>
@@ -164,11 +158,7 @@ export default function DashboardPage() {
       fallback={
         <div className="mx-auto max-w-6xl space-y-5">
           <Skeleton className="h-10 w-52 rounded-full" />
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Skeleton className="h-24 rounded-3xl" />
-            <Skeleton className="h-24 rounded-3xl" />
-            <Skeleton className="h-24 rounded-3xl" />
-          </div>
+          <Skeleton className="h-24 w-full rounded-3xl" />
         </div>
       }
     >
