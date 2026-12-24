@@ -9,6 +9,7 @@ import {
   Folder,
   FolderOpen,
   FolderPlus,
+  Hexagon,
   Image as ImageIcon,
   Loader2,
   Lock,
@@ -16,7 +17,6 @@ import {
   Plus,
   QrCode,
   Search,
-  Square,
   Trash2,
   Type,
   Unlock,
@@ -40,7 +40,7 @@ const TARGET_LAYER_MIME = "application/x-revealar-target-layer";
 const ELEMENT_ICONS: Record<TargetElementType, typeof Type> = {
   group: Folder,
   text: Type,
-  shape: Square,
+  shape: Hexagon,
   image: ImageIcon,
   qrBadge: QrCode,
   divider: Minus,
@@ -178,26 +178,23 @@ function TargetLayerRow({
           }
         }}
         onClick={(e) => onSelect(el.id, e.shiftKey || e.metaKey || e.ctrlKey)}
-        style={{ paddingLeft: `${8 + depth * 14}px` }}
         className={cn(
-          "group relative flex cursor-pointer items-center gap-1 rounded-md py-1 pr-1.5 text-xs transition-colors select-none",
+          "group relative flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs transition-colors select-none",
           isSelected
-            ? "bg-[#0d99ff]/15 font-medium text-foreground ring-1 ring-[#0d99ff]/40"
-            : "text-foreground/85 hover:bg-muted/70",
+            ? "bg-[#2f7cf6]/18 font-medium text-foreground"
+            : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
           !isVisible && "opacity-45",
           currentZone === "inside" &&
-            "bg-[#0d99ff]/20 ring-1 ring-[#0d99ff]",
+            "bg-[#2f7cf6]/20 ring-1 ring-[#2f7cf6]",
         )}
       >
-        {/* Top/Bottom insertion indicator bar (Figma-style blue line) */}
         {currentZone === "above" ? (
-          <span className="pointer-events-none absolute top-0 right-1 left-2 h-[2px] rounded-full bg-[#0d99ff]" />
+          <span className="pointer-events-none absolute top-0 right-1 left-2 h-[2px] rounded-full bg-[#2f7cf6]" />
         ) : null}
         {currentZone === "below" ? (
-          <span className="pointer-events-none absolute right-1 bottom-0 left-2 h-[2px] rounded-full bg-[#0d99ff]" />
+          <span className="pointer-events-none absolute right-1 bottom-0 left-2 h-[2px] rounded-full bg-[#2f7cf6]" />
         ) : null}
 
-        {/* Expand / collapse chevron */}
         {hasChildren || el.type === "group" ? (
           <button
             type="button"
@@ -220,7 +217,7 @@ function TargetLayerRow({
         <Icon
           className={cn(
             "size-3.5 shrink-0",
-            isSelected ? "text-[#0d99ff]" : "text-muted-foreground",
+            isSelected ? "text-[#2f7cf6]" : "opacity-75",
           )}
         />
 
@@ -238,7 +235,7 @@ function TargetLayerRow({
               }
             }}
             onClick={(e) => e.stopPropagation()}
-            className="h-5 min-w-0 flex-1 rounded bg-background px-1 text-xs outline-none ring-1 ring-[#0d99ff]"
+            className="h-5 min-w-0 flex-1 rounded bg-background px-1 text-xs text-foreground outline-none ring-1 ring-[#2f7cf6]"
           />
         ) : (
           <span
@@ -253,14 +250,8 @@ function TargetLayerRow({
           </span>
         )}
 
-        <div
-          className={cn(
-            "flex items-center gap-0.5 transition-opacity",
-            !isVisible || el.locked
-              ? "opacity-100"
-              : "opacity-0 group-hover:opacity-100",
-          )}
-        >
+        {/* Identical Spline/Figma hover controls: Lock + Eye + Delete */}
+        <div className="flex items-center gap-0.5">
           <button
             type="button"
             title={
@@ -271,8 +262,10 @@ function TargetLayerRow({
               onToggleLock(el);
             }}
             className={cn(
-              "flex size-5 items-center justify-center rounded hover:bg-accent",
-              el.locked ? "text-amber-500" : "text-muted-foreground",
+              "flex size-5 items-center justify-center rounded transition-opacity hover:bg-accent",
+              el.locked
+                ? "text-amber-500 opacity-100"
+                : "opacity-0 group-hover:opacity-70 hover:!opacity-100",
             )}
           >
             {el.locked ? (
@@ -281,6 +274,7 @@ function TargetLayerRow({
               <Unlock className="size-3" />
             )}
           </button>
+
           <button
             type="button"
             title={tStudio("inspector.toggleVisibility")}
@@ -288,7 +282,12 @@ function TargetLayerRow({
               e.stopPropagation();
               onToggleVisibility(el);
             }}
-            className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+            className={cn(
+              "flex size-5 items-center justify-center rounded transition-opacity hover:bg-accent",
+              !isVisible
+                ? "opacity-90"
+                : "opacity-0 group-hover:opacity-70 hover:!opacity-100",
+            )}
           >
             {isVisible ? (
               <Eye className="size-3" />
@@ -296,6 +295,7 @@ function TargetLayerRow({
               <EyeOff className="size-3" />
             )}
           </button>
+
           <button
             type="button"
             title={tCommon("delete")}
@@ -303,15 +303,16 @@ function TargetLayerRow({
               e.stopPropagation();
               onDelete(el.id);
             }}
-            className="flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+            className="hidden size-5 items-center justify-center rounded text-destructive/80 hover:bg-accent hover:text-destructive group-hover:flex"
           >
             <Trash2 className="size-3" />
           </button>
         </div>
       </div>
 
+      {/* Recursive nested children with identical vertical guide line as LayersTab */}
       {hasChildren && !el.collapsed ? (
-        <div>
+        <div className="relative ml-3 border-l border-border pl-0.5">
           {children.map((child) => (
             <TargetLayerRow
               key={child.id}
@@ -378,7 +379,6 @@ export function TargetLayersTree({
 
   const { rootItems, childrenMap } = useMemo(() => {
     const q = search.trim().toLowerCase();
-    // Reverse so top-most rendered layer appears at top of Figma Layers list
     const reversed = [...elements].reverse();
     const idSet = new Set(elements.map((e) => e.id));
     const map = new Map<string | null, TargetElement[]>();
@@ -399,11 +399,11 @@ export function TargetLayersTree({
   }, [elements, search]);
 
   return (
-    <div className="space-y-3 p-3 pb-6">
-      {/* Targets Switcher (same as 2D/3D LayersTab) */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+    <div className="space-y-3 p-2.5">
+      {/* Scenes / AR Targets (1:1 identical styling to LayersTab) */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
             {t("targets.heading", { count: targets.length })}
           </span>
           <input
@@ -417,22 +417,22 @@ export function TargetLayersTree({
               e.target.value = "";
             }}
           />
-          <Button
-            variant="ghost"
-            size="icon-xs"
+          <button
+            type="button"
             disabled={uploading}
-            title={t("targets.addTarget")}
             onClick={() => targetInputRef.current?.click()}
+            title={t("targets.addTarget")}
+            className="flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
           >
             {uploading ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <Loader2 className="size-3 animate-spin" />
             ) : (
               <Plus className="size-3.5" />
             )}
-          </Button>
+          </button>
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {targets.map((tgt, idx) => {
             const active = activeTarget?.id === tgt.id;
             return (
@@ -440,40 +440,39 @@ export function TargetLayersTree({
                 key={tgt.id}
                 onClick={() => onSelectTarget(tgt.id)}
                 className={cn(
-                  "group flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors",
+                  "group flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 transition-colors",
                   active
-                    ? "border-[#0d99ff]/50 bg-[#0d99ff]/10"
-                    : "border-transparent hover:bg-muted/70",
+                    ? "bg-accent text-foreground"
+                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
                 )}
               >
-                <div className="h-7 w-9 shrink-0 overflow-hidden rounded border border-border bg-muted">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={tgt.imageUrl}
-                    alt={tgt.name}
-                    className="h-full w-full object-cover"
-                  />
-                </div>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={tgt.imageUrl}
+                  alt={tgt.name}
+                  className="h-7 w-10 shrink-0 rounded border border-border object-cover"
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-foreground">
+                  <p className="truncate text-xs font-medium">
                     #{idx} {tgt.name}
                   </p>
                   <p className="text-[10px] text-muted-foreground">
-                    {elements.length} layers
+                    {elements.length} items
                   </p>
                 </div>
                 {targets.length > 1 ? (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
                     title={t("targets.deleteTarget")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDeleteTarget(tgt.id);
                     }}
-                    className="opacity-0 transition-opacity group-hover:opacity-100"
+                    className="opacity-0 group-hover:opacity-100"
                   >
-                    <Trash2 className="size-3 text-muted-foreground hover:text-destructive" />
-                  </button>
+                    <Trash2 className="size-3 text-destructive" />
+                  </Button>
                 ) : null}
               </div>
             );
@@ -483,46 +482,58 @@ export function TargetLayersTree({
 
       <Separator className="bg-border" />
 
-      {/* Search Layers */}
+      {/* Search Bar (1:1 identical to LayersTab) */}
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t("searchObjects")}
-          className="h-7 pl-7 text-xs"
+          className="h-7 rounded-md border-border bg-muted/40 pl-8 text-xs"
         />
       </div>
 
-      {/* Target Artboard Layers Header + Quick Add + Group */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-            {tTarget("layersHeading", { count: elements.length })}
+      {/* Hierarchical Layers Tree (1:1 identical to LayersTab) */}
+      <div className="space-y-1">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            {t("layers.heading", { count: elements.length })}
           </span>
           <div className="flex items-center gap-0.5">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              title={t("createGroup")}
+            <button
+              type="button"
               onClick={onCreateGroup}
+              title={t("createGroup")}
+              className="flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <FolderPlus className="size-3.5" />
-            </Button>
+            </button>
 
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
+                  <button
+                    type="button"
                     title={t("quickAddObject")}
+                    className="flex size-5 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-[#2f7cf6] hover:text-white"
                   />
                 }
               >
                 <Plus className="size-3.5" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuContent
+                align="end"
+                sideOffset={6}
+                className="w-48"
+              >
+                <DropdownMenuItem
+                  onClick={onCreateGroup}
+                  className="text-xs font-medium"
+                >
+                  <FolderPlus className="size-3.5 text-[#2f7cf6]" />
+                  <span>{t("createGroup")}</span>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 {(
                   [
                     { type: "text", label: tTarget("addText") },
@@ -537,21 +548,13 @@ export function TargetLayersTree({
                     <DropdownMenuItem
                       key={item.type}
                       onClick={() => onAddElement(item.type)}
-                      className="gap-2 text-xs"
+                      className="text-xs"
                     >
                       <Icon className="size-3.5 text-muted-foreground" />
                       <span>{item.label}</span>
                     </DropdownMenuItem>
                   );
                 })}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={onCreateGroup}
-                  className="gap-2 text-xs"
-                >
-                  <FolderPlus className="size-3.5 text-muted-foreground" />
-                  <span>{t("createGroup")}</span>
-                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -576,7 +579,7 @@ export function TargetLayersTree({
             className={cn(
               "rounded-md border border-dashed px-2 py-1.5 text-center text-[10px] transition-colors",
               rootDropOver
-                ? "border-[#0d99ff] bg-[#0d99ff]/15 text-[#0d99ff]"
+                ? "border-[#2f7cf6] bg-[#2f7cf6]/15 text-[#2f7cf6]"
                 : "border-border text-muted-foreground",
             )}
           >

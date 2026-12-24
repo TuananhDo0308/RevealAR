@@ -196,7 +196,7 @@ export function BlocksTab({ onAddBlock }: BlocksTabProps) {
                 }}
                 onClick={() => onAddBlock(type)}
                 title={t(`types.${type}.description`)}
-                className="group flex cursor-grab flex-col gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] p-1.5 text-left transition-all hover:border-[#2f7cf6]/60 hover:bg-white/[0.06] active:cursor-grabbing"
+                className="group flex cursor-grab flex-col gap-1.5 rounded-lg border border-border bg-card/70 p-1.5 text-left transition-all hover:border-[#2f7cf6]/60 hover:bg-accent/50 active:cursor-grabbing"
               >
                 <ComponentMiniPreview type={type} />
                 <span className="truncate px-0.5 text-[11px] font-medium text-foreground">

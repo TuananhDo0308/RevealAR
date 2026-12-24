@@ -3,13 +3,12 @@
 import { useMemo, useState } from "react";
 import {
   Expand,
-  FolderPlus,
+  Folder,
+  Hexagon,
   Image as ImageIcon,
-  Minus,
   QrCode,
   ShieldCheck,
-  Square,
-  Type,
+  Star,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
@@ -128,6 +127,57 @@ export function TargetTemplatesSidebar({
   );
 }
 
+function TargetElementMiniPreview({ type }: { type: TargetElementType }) {
+  switch (type) {
+    case "text":
+      return (
+        <div className="flex h-11 w-full items-center justify-center rounded-md bg-zinc-950/80 px-2">
+          <span className="text-sm font-bold tracking-tight text-white">
+            Aa Text
+          </span>
+        </div>
+      );
+    case "shape":
+      return (
+        <div className="flex h-11 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-950/80 px-2">
+          <span className="size-3.5 rounded-full bg-[#2f7cf6]" />
+          <Hexagon className="size-4 fill-indigo-500/80 text-indigo-300" />
+          <Star className="size-3.5 fill-amber-400 text-amber-300" />
+        </div>
+      );
+    case "image":
+      return (
+        <div className="flex h-11 w-full items-center justify-center rounded-md bg-gradient-to-br from-zinc-900 to-zinc-950">
+          <ImageIcon className="size-4 text-zinc-400" />
+        </div>
+      );
+    case "qrBadge":
+      return (
+        <div className="flex h-11 w-full items-center justify-center rounded-md bg-zinc-950/80">
+          <span className="flex items-center gap-1 rounded bg-white px-1.5 py-0.5 text-[9px] font-bold text-zinc-950">
+            <QrCode className="size-3" />
+            AR
+          </span>
+        </div>
+      );
+    case "divider":
+      return (
+        <div className="flex h-11 w-full items-center justify-center rounded-md bg-zinc-950/80 px-3">
+          <div className="h-[2px] w-full rounded-full bg-gradient-to-r from-transparent via-[#2f7cf6] to-transparent" />
+        </div>
+      );
+    case "group":
+      return (
+        <div className="flex h-11 w-full items-center justify-center rounded-md bg-zinc-950/80 p-1.5">
+          <div className="flex h-full w-full items-center justify-center gap-1 rounded border border-dashed border-[#2f7cf6]/60 bg-[#2f7cf6]/10 text-[9px] font-medium text-blue-300">
+            <Folder className="size-3" />
+            <span>Group</span>
+          </div>
+        </div>
+      );
+  }
+}
+
 interface TargetElementsSidebarProps {
   onAddElement: (type: TargetElementType) => void;
 }
@@ -136,93 +186,95 @@ export function TargetElementsSidebar({
   onAddElement,
 }: TargetElementsSidebarProps) {
   const t = useTranslations("studio.targetDesigner");
+  const tBlocks = useTranslations("studio.blocks");
   const tStudio = useTranslations("studio");
 
-  const items: {
-    type: TargetElementType;
-    icon: typeof Type;
-    title: string;
-    desc: string;
+  const groups: {
+    id: string;
+    heading: string;
+    items: { type: TargetElementType; title: string; desc: string }[];
   }[] = [
     {
-      type: "text",
-      icon: Type,
-      title: t("addText"),
-      desc: t("elementDescs.text"),
+      id: "basic",
+      heading: tBlocks("categories.basic"),
+      items: [
+        {
+          type: "text",
+          title: t("addText"),
+          desc: t("elementDescs.text"),
+        },
+        {
+          type: "shape",
+          title: t("addShape"),
+          desc: t("elementDescs.shape"),
+        },
+        {
+          type: "image",
+          title: t("addImage"),
+          desc: t("elementDescs.image"),
+        },
+        {
+          type: "divider",
+          title: t("addDivider"),
+          desc: t("elementDescs.divider"),
+        },
+      ],
     },
     {
-      type: "shape",
-      icon: Square,
-      title: t("addShape"),
-      desc: t("elementDescs.shape"),
-    },
-    {
-      type: "image",
-      icon: ImageIcon,
-      title: t("addImage"),
-      desc: t("elementDescs.image"),
-    },
-    {
-      type: "qrBadge",
-      icon: QrCode,
-      title: t("addQrBadge"),
-      desc: t("elementDescs.qrBadge"),
-    },
-    {
-      type: "divider",
-      icon: Minus,
-      title: t("addDivider"),
-      desc: t("elementDescs.divider"),
-    },
-    {
-      type: "group",
-      icon: FolderPlus,
-      title: tStudio("createGroup"),
-      desc: tStudio("blocks.types.group.description"),
+      id: "special",
+      heading: tBlocks("categories.presets"),
+      items: [
+        {
+          type: "qrBadge",
+          title: t("addQrBadge"),
+          desc: t("elementDescs.qrBadge"),
+        },
+        {
+          type: "group",
+          title: tStudio("createGroup"),
+          desc: tStudio("blocks.types.group.description"),
+        },
+      ],
     },
   ];
 
   return (
-    <div className="space-y-3 p-3">
-      <div>
-        <span className="text-[11px] font-semibold text-foreground">
-          {t("elementsTitle")}
-        </span>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">
+    <div className="space-y-4 p-2.5">
+      <div className="px-0.5">
+        <p className="text-[11px] leading-snug text-muted-foreground">
           {t("elementsHint")}
         </p>
       </div>
 
-      <div className="space-y-1.5">
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.type}
-              type="button"
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData(TARGET_ELEMENT_DRAG_MIME, item.type);
-                e.dataTransfer.effectAllowed = "copy";
-              }}
-              onClick={() => onAddElement(item.type)}
-              className="flex w-full cursor-grab items-start gap-2.5 rounded-lg border border-border bg-card p-2.5 text-left transition-colors hover:border-[#0d99ff] hover:bg-accent/40 active:cursor-grabbing"
-            >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
-                <Icon className="size-3.5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-xs font-medium text-foreground">
+      {groups.map((group) => (
+        <div key={group.id} className="space-y-2">
+          <h4 className="px-0.5 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+            {group.heading}
+          </h4>
+
+          <div className="grid grid-cols-2 gap-1.5">
+            {group.items.map((item) => (
+              <button
+                key={item.type}
+                type="button"
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(TARGET_ELEMENT_DRAG_MIME, item.type);
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                onClick={() => onAddElement(item.type)}
+                title={item.desc}
+                className="group flex cursor-grab flex-col gap-1.5 rounded-lg border border-border bg-card/70 p-1.5 text-left transition-all hover:border-[#2f7cf6]/60 hover:bg-accent/50 active:cursor-grabbing"
+              >
+                <TargetElementMiniPreview type={item.type} />
+                <span className="truncate px-0.5 text-[11px] font-medium text-foreground">
                   {item.title}
-                </p>
-                <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-                  {item.desc}
-                </p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

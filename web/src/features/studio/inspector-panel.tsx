@@ -59,13 +59,11 @@ export function InspectorPanel({
   onDeleteSelected,
   targetDesign,
   selectedTargetElements,
-  targetArScore,
   applyingTarget,
   justAppliedTarget,
   onChangeTargetDesign,
   onChangeTargetAspect,
   onSelectTargetStarter,
-  onBoostTargetAr,
   onApplyTarget,
   onDownloadTargetPrint,
   onUpdateTargetElement,
@@ -167,7 +165,6 @@ export function InspectorPanel({
         onChangeTargetDesign &&
         onChangeTargetAspect &&
         onSelectTargetStarter &&
-        onBoostTargetAr &&
         onApplyTarget &&
         onDownloadTargetPrint &&
         onUpdateTargetElement &&
@@ -182,14 +179,12 @@ export function InspectorPanel({
             campaignTitle={campaign.title}
             design={targetDesign}
             selectedElements={selectedTargetElements ?? []}
-            arScore={targetArScore ?? { score: 90, rating: "excellent" }}
             uploading={uploading}
             applying={Boolean(applyingTarget)}
             justApplied={Boolean(justAppliedTarget)}
             onChangeDesign={onChangeTargetDesign}
             onChangeAspect={onChangeTargetAspect}
             onSelectStarter={onSelectTargetStarter}
-            onBoostAr={onBoostTargetAr}
             onApplyTarget={onApplyTarget}
             onDownloadPrint={onDownloadTargetPrint}
             onUpdateElement={onUpdateTargetElement}

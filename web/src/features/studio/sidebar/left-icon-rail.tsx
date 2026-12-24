@@ -166,11 +166,8 @@ export function LeftIconRail({
               />
             }
           >
-            {resolvedTheme === "dark" ? (
-              <Sun className="size-4" />
-            ) : (
-              <Moon className="size-4" />
-            )}
+            <Sun className="hidden size-4 dark:block" />
+            <Moon className="block size-4 dark:hidden" />
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={8} className="text-[11px]">
             {t("toggleTheme")}

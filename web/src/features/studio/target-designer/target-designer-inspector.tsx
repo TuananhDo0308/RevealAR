@@ -18,8 +18,6 @@ import {
   Loader2,
   RotateCcw,
   Scan,
-  ShieldCheck,
-  Sparkles,
   Trash2,
   Unlink2,
   Upload,
@@ -62,21 +60,18 @@ import {
   AlignmentToolbar,
   FigmaScrubInput,
 } from "../inspector/figma-position-layout";
-import type { ARTrackabilityScore } from "./ar-score";
 import { TargetTemplatesDialog } from "./target-templates-dialog";
 
 interface TargetDesignerInspectorProps {
   campaignTitle: string;
   design: TargetDesign;
   selectedElements: TargetElement[];
-  arScore: ARTrackabilityScore;
   uploading: boolean;
   applying: boolean;
   justApplied: boolean;
   onChangeDesign: (next: TargetDesign) => void;
   onChangeAspect: (presetId: TargetAspectPresetId) => void;
   onSelectStarter: (starter: TargetDesignStarter) => void;
-  onBoostAr: () => void;
   onApplyTarget: () => void;
   onDownloadPrint: () => void;
   onUpdateElement: (
@@ -104,14 +99,12 @@ export function TargetDesignerInspector({
   campaignTitle,
   design,
   selectedElements,
-  arScore,
   uploading,
   applying,
   justApplied,
   onChangeDesign,
   onChangeAspect,
   onSelectStarter,
-  onBoostAr,
   onApplyTarget,
   onDownloadPrint,
   onUpdateElement,
@@ -133,13 +126,6 @@ export function TargetDesignerInspector({
   const [independentCorners, setIndependentCorners] = useState(false);
 
   const singleEl = selectedElements.length === 1 ? selectedElements[0] : null;
-
-  const scoreTone =
-    arScore.rating === "excellent"
-      ? "text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10"
-      : arScore.rating === "good"
-        ? "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
-        : "text-destructive border-destructive/30 bg-destructive/10";
 
   function handleResize(
     el: TargetElement,
@@ -170,34 +156,8 @@ export function TargetDesignerInspector({
 
   return (
     <div className="pb-8">
-      {/* Top Action & AR Score Header (crisp single-line, never wraps or overflows) */}
-      <div className="space-y-2 border-b border-border p-3">
-        <div className="flex items-center justify-between gap-1.5">
-          <div
-            className={cn(
-              "inline-flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10.5px] font-semibold whitespace-nowrap",
-              scoreTone,
-            )}
-            title={t("scoreHint")}
-          >
-            <ShieldCheck className="size-3 shrink-0" />
-            <span className="truncate">
-              AR {arScore.score}/100 · {t(`rating.${arScore.rating}`)}
-            </span>
-          </div>
-
-          {arScore.score < 78 ? (
-            <button
-              type="button"
-              onClick={onBoostAr}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-1 text-[10.5px] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent"
-            >
-              <Sparkles className="size-3 shrink-0 text-[#0d99ff]" />
-              <span>{t("boostAr")}</span>
-            </button>
-          ) : null}
-        </div>
-
+      {/* Clean Action Bar: Apply Target & Print PNG */}
+      <div className="border-b border-border p-3">
         <div className="grid grid-cols-2 gap-1.5">
           <Button
             type="button"
@@ -414,7 +374,7 @@ export function TargetDesignerInspector({
               }
             >
               <SelectTrigger className="h-8 w-full text-xs">
-                <SelectValue />
+                <SelectValue>{t(`patterns.${design.pattern}`)}</SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {TARGET_PATTERNS.map((p) => (
