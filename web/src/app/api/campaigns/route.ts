@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { campaigns, targets, type ThemePreset } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import {
+  adaptBlocksToTargetAspect,
   getDefaultStarterForTheme,
   getTargetStarterById,
 } from "@/constants/target-designer";
@@ -147,7 +148,10 @@ export async function POST(request: Request) {
         name: "Ảnh mục tiêu #1",
         imageUrl: initialImageUrl,
         aspectRatio: initialAspectRatio,
-        blocks: template.createStarterBlocks(title),
+        blocks: adaptBlocksToTargetAspect(
+          template.createStarterBlocks(title),
+          initialAspectRatio,
+        ),
         targetDesign: initialTargetDesign,
       })
       .returning();

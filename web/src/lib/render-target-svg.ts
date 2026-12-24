@@ -192,6 +192,9 @@ export function renderTargetDesignToDataUri(design: TargetDesign): string {
   ${design.elements.map(renderElement).join("\n  ")}
 </svg>`;
 
-  const base64 = Buffer.from(svg, "utf8").toString("base64");
-  return `data:image/svg+xml;base64,${base64}`;
+  if (typeof Buffer !== "undefined") {
+    const base64 = Buffer.from(svg, "utf8").toString("base64");
+    return `data:image/svg+xml;base64,${base64}`;
+  }
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

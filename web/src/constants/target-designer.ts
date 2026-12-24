@@ -1,4 +1,5 @@
 import type {
+  SpatialBlock,
   TargetAspectPresetId,
   TargetDesign,
   TargetElement,
@@ -1352,4 +1353,44 @@ export function getDefaultStarterForTheme(
     TARGET_DESIGN_STARTERS.find((s) => s.pairedTheme === theme) ??
     TARGET_DESIGN_STARTERS[0]
   );
+}
+
+/**
+ * Adjusts top/bottom AR block Y positions so portrait (3:4, A5) and square (1:1)
+ * targets never collide with floating AR cards above or below the target.
+ */
+export function adaptBlocksToTargetAspect(
+  blocks: SpatialBlock[],
+  aspectRatio: number,
+): SpatialBlock[] {
+  const safeRatio = Math.max(0.4, Math.min(2.5, aspectRatio));
+  const baseHalfH = 1 / 1.5 / 2; // 0.333 (standard 3:2 target)
+  const actualHalfH = 1 / safeRatio / 2;
+  const extraY = actualHalfH - baseHalfH;
+  if (extraY <= 0.02) return blocks;
+
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const getRoot = (b: SpatialBlock): SpatialBlock => {
+    let cur = b;
+    const seen = new Set<string>();
+    while (cur.parentId && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      const parent = byId.get(cur.parentId);
+      if (!parent) break;
+      cur = parent;
+    }
+    return cur;
+  };
+
+  const shift = Math.round(extraY * 100) / 100;
+  return blocks.map((b) => {
+    const root = getRoot(b);
+    if (root.y > 0.25) {
+      return { ...b, y: Math.round((b.y + shift) * 100) / 100 };
+    }
+    if (root.y < -0.25) {
+      return { ...b, y: Math.round((b.y - shift) * 100) / 100 };
+    }
+    return b;
+  });
 }
