@@ -50,6 +50,8 @@ export interface SpatialBlockStyle {
   borderRadius?: number;
   /** Optional individual 4-corner radii: [topLeft, topRight, bottomRight, bottomLeft] */
   borderRadii?: [number, number, number, number];
+  /** Figma Clip content: clip child layers inside container bounds */
+  clipContent?: boolean;
   opacity?: number;
 
   // Figma Fill

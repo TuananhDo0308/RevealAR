@@ -1,22 +1,28 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
-import type { CanvasTool2D, StudioWorkspaceProps } from "@/types";
+import type {
+  CanvasTool2D,
+  LeftSidebarTab,
+  StudioViewMode,
+  StudioWorkspaceProps,
+} from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { cn } from "@/lib/utils";
+import { FloatingBottomDock } from "./floating-bottom-dock";
 import { useStudioState } from "./hooks/use-studio-state";
 import { InspectorPanel } from "./inspector-panel";
+import { PreviewQrCard } from "./preview-qr-card";
 import { BlocksTab } from "./sidebar/blocks-tab";
 import { LayersTab } from "./sidebar/layers-tab";
+import { LeftIconRail } from "./sidebar/left-icon-rail";
+import { LeftProjectHeader } from "./sidebar/left-project-header";
 import { TemplatesTab } from "./sidebar/templates-tab";
-import { PreviewQrCard } from "./preview-qr-card";
-import { StudioToolbar, type StudioViewMode } from "./studio-toolbar";
-
-type LeftSidebarTab = "layers" | "blocks" | "templates";
+import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 
 const KonvaCanvas2D = dynamic(
   () =>
@@ -54,14 +60,16 @@ export function StudioWorkspace({
   initialCampaign,
   initialTargets,
 }: StudioWorkspaceProps) {
+  const router = useRouter();
   const t = useTranslations("studio");
 
   const [showGrid, setShowGrid] = useState(true);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [leftTab, setLeftTab] = useState<LeftSidebarTab>("layers");
-  const [viewMode, setViewMode] = useState<StudioViewMode>("3d");
+  const [viewMode, setViewMode] = useState<StudioViewMode>("2d");
   const [canvasTool, setCanvasTool] = useState<CanvasTool2D>("select");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
+  const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
 
   const state = useStudioState(initialCampaign, initialTargets, {
     saveError: t("saveError"),
@@ -70,9 +78,20 @@ export function StudioWorkspace({
 
   const studioBg = state.campaign.settings.studioBg || "#0c0c0e";
 
+  // Browser-level guard for refresh / tab close / browser back when dirty
+  useEffect(() => {
+    if (!state.dirty) return;
+    function onBeforeUnload(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [state.dirty]);
+
+  // Tool hotkeys (V / H / G / Cmd+S)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const el = e.target as HTMLElement | null;
       if (
         el &&
@@ -82,6 +101,12 @@ export function StudioWorkspace({
       ) {
         return;
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        state.saveAll();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const key = e.key.toLowerCase();
       if (key === "v") setCanvasTool("select");
       else if (key === "h") setCanvasTool("hand");
@@ -89,150 +114,112 @@ export function StudioWorkspace({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [state]);
 
-  const leftTabs: { id: LeftSidebarTab; label: string }[] = [
-    { id: "layers", label: t("tabs.layers") },
-    { id: "blocks", label: t("tabs.blocks") },
-    { id: "templates", label: t("tabs.templates") },
-  ];
+  const handleRequestExit = useCallback(() => {
+    if (state.dirty) {
+      setUnsavedDialogOpen(true);
+    } else {
+      router.push("/dashboard");
+    }
+  }, [router, state.dirty]);
+
+  const handleSelectRailTab = useCallback(
+    (tab: LeftSidebarTab) => {
+      if (showLeftPanel && leftTab === tab) {
+        setShowLeftPanel(false);
+      } else {
+        setLeftTab(tab);
+        setShowLeftPanel(true);
+      }
+    },
+    [leftTab, showLeftPanel],
+  );
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-background text-foreground">
-      <StudioToolbar
-        campaign={state.campaign}
-        targets={state.targets}
-        dirty={state.dirty}
-        saving={state.saving}
-        canUndo={state.canUndo}
-        canRedo={state.canRedo}
-        canPaste={state.canPaste}
-        canUngroup={state.canUngroup}
-        hasSelection={state.selectedBlockIds.length > 0}
-        showGrid={showGrid}
-        showLeftPanel={showLeftPanel}
-        viewMode={viewMode}
-        canvasTool={canvasTool}
-        studioBg={studioBg}
-        zoom={zoom}
-        onChangeTitle={(title) => state.updateCampaign({ title })}
-        onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
-        onChangeViewMode={setViewMode}
-        onChangeCanvasTool={setCanvasTool}
-        onChangeStudioBg={(nextBg) =>
-          state.updateCampaign({
-            settings: { ...state.campaign.settings, studioBg: nextBg },
-          })
-        }
-        onCopy={state.copySelectedBlocks}
-        onPaste={state.pasteBlocks}
-        onDuplicate={state.duplicateSelectedBlocks}
-        onGroup={state.groupSelectedBlocks}
-        onUngroup={state.ungroupSelectedBlocks}
-        onDelete={state.deleteSelectedBlocks}
-        onUndo={state.undo}
-        onRedo={state.redo}
-        onToggleGrid={() => setShowGrid((g) => !g)}
-        onChangeZoom={setZoom}
-        onExportJson={state.exportJson}
-        onSave={state.saveAll}
-        onPublished={state.setCampaign}
+    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+      {/* Far-Left Figma UI3 Slim Icon Rail (App Logo + Vertical Tabs) */}
+      <LeftIconRail
+        activeTab={leftTab}
+        showPanel={showLeftPanel}
+        onSelectTab={handleSelectRailTab}
+        onRequestExit={handleRequestExit}
       />
 
-      {state.errorBanner ? (
-        <div className="border-b bg-destructive/10 px-4 py-2">
-          <Alert variant="destructive" className="py-2">
-            <AlertDescription className="text-xs">
-              {state.errorBanner}
-            </AlertDescription>
-          </Alert>
-        </div>
+      {/* Collapsible Left Drawer (Project Header + Layers / Blocks / Templates) */}
+      {showLeftPanel ? (
+        <aside className="flex h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar">
+          <LeftProjectHeader
+            campaign={state.campaign}
+            dirty={state.dirty}
+            saving={state.saving}
+            onChangeTitle={(title) => state.updateCampaign({ title })}
+            onSave={state.saveAll}
+            onExportJson={state.exportJson}
+            onCollapsePanel={() => setShowLeftPanel(false)}
+            onRequestExit={handleRequestExit}
+          />
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {leftTab === "layers" ? (
+              <LayersTab
+                targets={state.targets}
+                activeTarget={state.activeTarget}
+                blocks={state.blocks}
+                selectedBlockIds={state.selectedBlockIds}
+                uploading={state.uploading}
+                onSelectTarget={state.selectTarget}
+                onAddTarget={state.addTarget}
+                onDeleteTarget={state.deleteTarget}
+                onAddBlock={state.addBlock}
+                onCreateGroup={state.groupSelectedBlocks}
+                onReparentBlock={state.reparentBlock}
+                onSelectBlock={state.selectBlock}
+                onRenameBlock={(id, label) =>
+                  state.updateBlock(id, { label }, true)
+                }
+                onToggleBlockVisibility={(block) =>
+                  state.updateBlock(block.id, { visible: !block.visible }, true)
+                }
+                onToggleBlockLock={(block) =>
+                  state.updateBlock(block.id, { locked: !block.locked }, true)
+                }
+                onToggleBlockCollapse={(block) =>
+                  state.updateBlock(
+                    block.id,
+                    { collapsed: !block.collapsed },
+                    false,
+                  )
+                }
+                onDeleteBlock={state.deleteBlock}
+              />
+            ) : leftTab === "blocks" ? (
+              <BlocksTab onAddBlock={state.addBlock} />
+            ) : (
+              <TemplatesTab
+                settings={state.campaign.settings}
+                onUpdateSettings={(patch) =>
+                  state.updateCampaign({
+                    settings: { ...state.campaign.settings, ...patch },
+                  })
+                }
+                onSwitchTheme={state.switchTheme}
+              />
+            )}
+          </div>
+        </aside>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {showLeftPanel ? (
-          <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar">
-            {/* Clean Figma/Spline Underline Tab Strip */}
-            <div className="grid h-10 shrink-0 grid-cols-3 border-b border-border px-1">
-              {leftTabs.map((tab) => {
-                const active = leftTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setLeftTab(tab.id)}
-                    className={cn(
-                      "relative flex items-center justify-center text-xs transition-colors",
-                      active
-                        ? "font-semibold text-foreground"
-                        : "font-medium text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <span className="truncate">{tab.label}</span>
-                    {active ? (
-                      <span className="absolute right-2 bottom-0 left-2 h-[2px] rounded-full bg-[#2f7cf6]" />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              {leftTab === "layers" ? (
-                <LayersTab
-                  targets={state.targets}
-                  activeTarget={state.activeTarget}
-                  blocks={state.blocks}
-                  selectedBlockIds={state.selectedBlockIds}
-                  uploading={state.uploading}
-                  onSelectTarget={state.selectTarget}
-                  onAddTarget={state.addTarget}
-                  onDeleteTarget={state.deleteTarget}
-                  onAddBlock={state.addBlock}
-                  onCreateGroup={state.groupSelectedBlocks}
-                  onReparentBlock={state.reparentBlock}
-                  onSelectBlock={state.selectBlock}
-                  onRenameBlock={(id, label) =>
-                    state.updateBlock(id, { label }, true)
-                  }
-                  onToggleBlockVisibility={(block) =>
-                    state.updateBlock(
-                      block.id,
-                      { visible: !block.visible },
-                      true,
-                    )
-                  }
-                  onToggleBlockLock={(block) =>
-                    state.updateBlock(
-                      block.id,
-                      { locked: !block.locked },
-                      true,
-                    )
-                  }
-                  onToggleBlockCollapse={(block) =>
-                    state.updateBlock(
-                      block.id,
-                      { collapsed: !block.collapsed },
-                      false,
-                    )
-                  }
-                  onDeleteBlock={state.deleteBlock}
-                />
-              ) : leftTab === "blocks" ? (
-                <BlocksTab onAddBlock={state.addBlock} />
-              ) : (
-                <TemplatesTab
-                  settings={state.campaign.settings}
-                  onUpdateSettings={(patch) =>
-                    state.updateCampaign({
-                      settings: { ...state.campaign.settings, ...patch },
-                    })
-                  }
-                  onSwitchTheme={state.switchTheme}
-                />
-              )}
-            </div>
-          </aside>
+      {/* Full-Height Center Canvas + Floating Bottom Dock */}
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        {state.errorBanner ? (
+          <div className="absolute top-3 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4">
+            <Alert variant="destructive" className="py-2 shadow-lg">
+              <AlertDescription className="text-xs">
+                {state.errorBanner}
+              </AlertDescription>
+            </Alert>
+          </div>
         ) : null}
 
         {state.activeTarget ? (
@@ -255,7 +242,7 @@ export function StudioWorkspace({
               onDropBlock={state.addBlock}
             />
           ) : (
-            <div className="relative flex min-w-0 flex-1">
+            <div className="relative flex min-h-0 min-w-0 flex-1">
               <SpatialViewport3D
                 imageUrl={state.activeTarget.imageUrl}
                 aspectRatio={state.activeTarget.aspectRatio}
@@ -278,23 +265,84 @@ export function StudioWorkspace({
           )
         ) : null}
 
-        <InspectorPanel
-          campaign={state.campaign}
-          activeTarget={state.activeTarget}
+        <FloatingBottomDock
+          viewMode={viewMode}
+          canvasTool={canvasTool}
+          showGrid={showGrid}
+          studioBg={studioBg}
+          canUndo={state.canUndo}
+          canRedo={state.canRedo}
+          canPaste={state.canPaste}
+          canUngroup={state.canUngroup}
           selectedBlocks={state.selectedBlocks}
-          uploading={state.uploading}
-          onUpdateCampaign={state.updateCampaign}
-          onUpdateTarget={state.updateTarget}
-          onUploadTargetImage={state.replaceTargetImage}
-          onUploadBlockImage={state.uploadBlockImage}
-          onUpdateBlock={state.updateBlock}
-          onUpdateSelectedBlocks={state.updateSelectedBlocks}
-          onAlignSelected={state.alignSelectedBlocks}
+          onChangeViewMode={setViewMode}
+          onChangeCanvasTool={setCanvasTool}
+          onAddBlock={state.addBlock}
+          onToggleGrid={() => setShowGrid((g) => !g)}
+          onChangeStudioBg={(nextBg) =>
+            state.updateCampaign({
+              settings: { ...state.campaign.settings, studioBg: nextBg },
+            })
+          }
+          onUndo={state.undo}
+          onRedo={state.redo}
+          onCopy={state.copySelectedBlocks}
+          onPaste={state.pasteBlocks}
+          onDuplicate={state.duplicateSelectedBlocks}
+          onGroup={state.groupSelectedBlocks}
+          onUngroup={state.ungroupSelectedBlocks}
           onDetachBlock={state.detachBlock}
-          onDuplicateSelected={state.duplicateSelectedBlocks}
-          onDeleteSelected={state.deleteSelectedBlocks}
+          onDelete={state.deleteSelectedBlocks}
         />
       </div>
+
+      {/* Right Figma UI3 Inspector */}
+      <InspectorPanel
+        campaign={state.campaign}
+        targets={state.targets}
+        activeTarget={state.activeTarget}
+        selectedBlocks={state.selectedBlocks}
+        dirty={state.dirty}
+        saving={state.saving}
+        uploading={state.uploading}
+        viewMode={viewMode}
+        zoom={zoom}
+        onChangeViewMode={setViewMode}
+        onChangeZoom={setZoom}
+        onSave={state.saveAll}
+        onPublished={state.setCampaign}
+        onExportJson={state.exportJson}
+        onUpdateCampaign={state.updateCampaign}
+        onUpdateTarget={state.updateTarget}
+        onUploadTargetImage={state.replaceTargetImage}
+        onUploadBlockImage={state.uploadBlockImage}
+        onUpdateBlock={state.updateBlock}
+        onUpdateSelectedBlocks={state.updateSelectedBlocks}
+        onAlignSelected={state.alignSelectedBlocks}
+        onDistributeSelected={state.distributeSelectedBlocks}
+        onFlipSelected={state.flipSelectedBlocks}
+        onDetachBlock={state.detachBlock}
+        onDuplicateSelected={state.duplicateSelectedBlocks}
+        onDeleteSelected={state.deleteSelectedBlocks}
+      />
+
+      {/* Unsaved Changes Confirmation Dialog */}
+      <UnsavedChangesDialog
+        open={unsavedDialogOpen}
+        saving={state.saving}
+        onOpenChange={setUnsavedDialogOpen}
+        onSaveAndExit={async () => {
+          const ok = await state.saveAll();
+          if (ok) {
+            setUnsavedDialogOpen(false);
+            router.push("/dashboard");
+          }
+        }}
+        onDiscardAndExit={() => {
+          setUnsavedDialogOpen(false);
+          router.push("/dashboard");
+        }}
+      />
     </div>
   );
 }

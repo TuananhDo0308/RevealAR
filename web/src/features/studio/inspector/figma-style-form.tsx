@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils";
 
 interface FigmaStyleFormProps {
   block: SpatialBlock;
-  campaignAccent: string;
   onUpdateBlock: (
     id: string,
     patch: Partial<SpatialBlock>,
@@ -38,9 +37,7 @@ function FigmaSectionHeader({
 }) {
   return (
     <div className="flex items-center justify-between px-3.5 pt-3 pb-2">
-      <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-        {title}
-      </span>
+      <span className="text-[11px] font-semibold text-foreground">{title}</span>
       <button
         type="button"
         title={enabled ? removeLabel : addLabel}
@@ -55,7 +52,6 @@ function FigmaSectionHeader({
 
 export function FigmaStyleForm({
   block,
-  campaignAccent,
   onUpdateBlock,
 }: FigmaStyleFormProps) {
   const t = useTranslations("studio.inspector");
@@ -360,19 +356,6 @@ export function FigmaStyleForm({
             onValueChange={(v) => updateStyle({ backdropBlur: sliderNum(v) })}
           />
         </div>
-
-        {/* Layer Accent Color for non-pure-card interactive elements */}
-        {block.type !== "card" && block.type !== "text" ? (
-          <div className="space-y-1.5 pt-1">
-            <Label className="text-[11px] text-muted-foreground">
-              {t("blockAccent")}
-            </Label>
-            <ColorPicker
-              value={st.accentColor || campaignAccent}
-              onChange={(hex) => updateStyle({ accentColor: hex })}
-            />
-          </div>
-        ) : null}
       </div>
     </div>
   );

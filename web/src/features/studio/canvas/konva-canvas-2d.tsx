@@ -949,8 +949,8 @@ export function KonvaCanvas2D({
         </button>
       </div>
 
-      {/* Bottom Canvas Hint Bar */}
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/[0.08] bg-[#18181b]/85 px-3 py-1 text-[11px] whitespace-nowrap text-zinc-400 backdrop-blur-md">
+      {/* Bottom-left subtle canvas hint (clear of floating center dock) */}
+      <div className="pointer-events-none absolute bottom-4 left-4 hidden rounded-full border border-white/[0.06] bg-[#18181b]/75 px-2.5 py-1 text-[10px] whitespace-nowrap text-zinc-500 backdrop-blur-md xl:block">
         {t("dragHint")}
       </div>
     </div>

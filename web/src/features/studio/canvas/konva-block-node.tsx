@@ -1020,25 +1020,61 @@ export function KonvaBlockNode({
       ) : null}
 
       {/* True Nested Children rendered recursively inside parent Konva <Group>! */}
-      {children.map((child) => (
-        <KonvaBlockNode
-          key={child.id}
-          block={child}
-          parentBlock={block}
-          childrenByParent={childrenByParent}
-          selectedSet={selectedSet}
-          hoveredId={hoveredId}
-          targetWidthPx={targetWidthPx}
-          settings={settings}
-          isPanMode={isPanMode}
-          onRegisterNode={onRegisterNode}
-          onHoverChange={onHoverChange}
-          onSelect={onSelect}
-          onDragStartNode={onDragStartNode}
-          onDragMoveNode={onDragMoveNode}
-          onDragEndNode={onDragEndNode}
-        />
-      ))}
+      {children.length > 0 ? (
+        block.style.clipContent ? (
+          <Group
+            clipFunc={(ctx) => {
+              const r =
+                typeof cornerRadius === "number"
+                  ? cornerRadius
+                  : cornerRadius[0];
+              ctx.beginPath();
+              ctx.roundRect(0, 0, wPx, hPx, r);
+              ctx.closePath();
+            }}
+          >
+            {children.map((child) => (
+              <KonvaBlockNode
+                key={child.id}
+                block={child}
+                parentBlock={block}
+                childrenByParent={childrenByParent}
+                selectedSet={selectedSet}
+                hoveredId={hoveredId}
+                targetWidthPx={targetWidthPx}
+                settings={settings}
+                isPanMode={isPanMode}
+                onRegisterNode={onRegisterNode}
+                onHoverChange={onHoverChange}
+                onSelect={onSelect}
+                onDragStartNode={onDragStartNode}
+                onDragMoveNode={onDragMoveNode}
+                onDragEndNode={onDragEndNode}
+              />
+            ))}
+          </Group>
+        ) : (
+          children.map((child) => (
+            <KonvaBlockNode
+              key={child.id}
+              block={child}
+              parentBlock={block}
+              childrenByParent={childrenByParent}
+              selectedSet={selectedSet}
+              hoveredId={hoveredId}
+              targetWidthPx={targetWidthPx}
+              settings={settings}
+              isPanMode={isPanMode}
+              onRegisterNode={onRegisterNode}
+              onHoverChange={onHoverChange}
+              onSelect={onSelect}
+              onDragStartNode={onDragStartNode}
+              onDragMoveNode={onDragMoveNode}
+              onDragEndNode={onDragEndNode}
+            />
+          ))
+        )
+      ) : null}
     </Group>
   );
 }

@@ -10,9 +10,19 @@ export const CAMERA_HD_CONSTRAINTS = {
 } as const;
 
 export const LUMINANCE_TARGET_CONFIG = {
-  maxDimension: 720,
-  minDimension: 240,
-  jpegQuality: 0.9,
+  maxDimension: 960,
+  minDimension: 320,
+  jpegQuality: 0.92,
+} as const;
+
+export const AR_ANCHOR_LOCK_CONFIG = {
+  lostGraceMs: 500,
+  lockPosThresh: 0.0035,
+  lockRotThresh: 0.0105,
+  unlockPosThresh: 0.006,
+  unlockRotThresh: 0.0175,
+  catchupPosSpeed: 36,
+  catchupRotSpeed: 34,
 } as const;
 
 export const CANVAS_SANS_FONT =
