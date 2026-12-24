@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
-  BookOpen,
   ChevronDown,
   LayoutGrid,
   List,
@@ -13,7 +12,6 @@ import {
   Plus,
   ScanLine,
   Search,
-  Users,
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -37,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { CampaignCard } from "./campaign-card";
 import { CreateCampaignDialog } from "./create-campaign-dialog";
 import { DashboardHomeView } from "./dashboard-home-view";
+import { GuidesPanel } from "./guides-panel";
 import { SettingsPanel } from "./settings-panel";
 import { SplineSidebar, type DashboardSection } from "./spline-sidebar";
 import { TemplateVisualPreview } from "./template-visual-preview";
@@ -481,21 +480,12 @@ export function DashboardWorkspace({
                 </p>
               </div>
             </div>
-          ) : (
-            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-xl border border-dashed border-border px-6 py-16 text-center">
-              {activeSection === "community" ? (
-                <Users className="mb-2.5 size-6 text-muted-foreground" />
-              ) : (
-                <BookOpen className="mb-2.5 size-6 text-muted-foreground" />
-              )}
-              <p className="text-sm font-medium text-foreground">
-                {t("templatesSection.comingSoonTitle")}
-              </p>
-              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                {t("templatesSection.comingSoonDescription")}
-              </p>
-            </div>
-          )}
+          ) : activeSection === "academy" ? (
+            <GuidesPanel
+              onCreateProject={() => handleOpenCreate("visionos")}
+              onBrowseTemplates={() => handleSelectSection("templates")}
+            />
+          ) : null}
         </main>
       </div>
 

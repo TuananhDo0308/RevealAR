@@ -243,35 +243,101 @@
   "templates": {
     "visionos": {
       "name": "VisionOS Glass",
-      "description": "Kính mờ tối hiện đại, hợp showroom, sản phẩm công nghệ và triển lãm."
+      "description": "3 thẻ kính mờ bao quanh + nhãn nổi bên dưới, hợp showroom và triển lãm công nghệ."
     },
     "heritage": {
-      "name": "Di sản & Bảo tàng",
-      "description": "Giấy dó kem ấm & viền vàng cổ điển, tôn vinh di tích và hiện vật."
+      "name": "Di sản & Thuyết minh",
+      "description": "Thẻ giấy dó hai bên kèm thanh phát Audio thuyết minh sóng âm phía dưới ảnh."
     },
     "minimal": {
-      "name": "Tối giản sáng",
-      "description": "Nền sáng sắc nét, độ tương phản cao, hợp menu và ấn phẩm in."
+      "name": "Editorial Tối giản",
+      "description": "Bố cục bất đối xứng 1 cột thanh lịch bên phải + đường kẻ mảnh, cực thoáng mắt."
     },
     "product": {
-      "name": "Sản phẩm & Bán lẻ",
-      "description": "Nhấn mạnh giá bán và nút hành động, hợp bao bì và F&B."
+      "name": "Video Unbox & Giá bán",
+      "description": "Video mở hộp bên trái + cụm Giá bán, Đánh giá 5★ và nút Mua ngay xếp dọc bên phải."
     },
     "menu": {
       "name": "Menu Nhà hàng & Cafe",
-      "description": "Hiển thị tên món, giá nổi bật, khẩu vị và nút đặt bàn nhanh."
+      "description": "Thẻ Đánh giá 5★ + Giá món phía trên, ghi chú đầu bếp & nút Đặt bàn ngay dưới đĩa."
     },
     "event": {
-      "name": "Sự kiện & Vé mời",
-      "description": "Bố cục poster sự kiện kèm nhãn LIVE, lịch trình và nút đăng ký RSVP."
+      "name": "Sự kiện & Video Trailer",
+      "description": "Khung Video Trailer nổi lớn trên đỉnh kèm nhãn LIVE, lịch trình & nút RSVP phía dưới."
     },
     "businessCard": {
-      "name": "Danh thiếp AR Thông minh",
-      "description": "Quét danh thiếp hiện hồ sơ năng lực, thành tích và nút kết nối Zalo."
+      "name": "Danh thiếp AR + KPI",
+      "description": "2 khối số liệu KPI nổi trên cùng, hồ sơ bên phải và thanh MXH/Zalo phía dưới."
     },
     "realEstate": {
-      "name": "Bất động sản & Kiến trúc",
-      "description": "Giới thiệu dự án căn hộ, diện tích, giá khởi điểm và đặt lịch xem nhà mẫu."
+      "name": "Bất động sản & Flycam",
+      "description": "Video Flycam 4K trên đỉnh + dải 3 ô diện tích, giá khởi điểm & nút Xem nhà mẫu."
+    }
+  },
+  "guides": {
+    "title": "Hướng dẫn sử dụng RevealAR",
+    "subtitle": "Tài liệu từng bước kèm minh họa trực quan giúp bạn tạo, xuất bản và quét WebAR chỉ trong vài phút.",
+    "tocHeading": "Nội dung",
+    "ctaCreate": "Tạo dự án ngay",
+    "ctaTemplates": "Xem 8 mẫu AR",
+    "nav": {
+      "quickstart": "1. Quy trình 4 bước",
+      "target": "2. Chọn ảnh nhận diện",
+      "studio": "3. Làm chủ Studio 2D/3D",
+      "media": "4. Nhóm lớp, Video & CTA",
+      "publish": "5. Xuất bản & Quét QR"
+    },
+    "quickstart": {
+      "heading": "Từ bức ảnh tĩnh đến WebAR 3D trong 4 bước",
+      "intro": "Không cần viết code hay cài app cho khách hàng — mọi trải nghiệm AR chạy trực tiếp trên trình duyệt điện thoại.",
+      "steps": {
+        "s1Title": "Tải ảnh mục tiêu",
+        "s1Desc": "Upload ảnh poster, tranh, menu, bao bì hoặc danh thiếp mà người dùng sẽ đưa camera vào quét.",
+        "s2Title": "Dàn bố cục 2D & 3D",
+        "s2Desc": "Chọn 1 trong 8 mẫu có sẵn hoặc kéo thả Text, Card, Video, Audio, Nút bấm vào quanh bức ảnh.",
+        "s3Title": "Xuất bản 8th Wall SLAM",
+        "s3Desc": "Bấm Publish để hệ thống tự tối ưu độ tương phản ảnh nhận diện (960px) và kích hoạt link công khai.",
+        "s4Title": "Quét mã QR bằng điện thoại",
+        "s4Desc": "Mở link hoặc quét QR ngay trong tab Preview, hướng camera vào ảnh để thấy thẻ nổi 60 FPS."
+      }
+    },
+    "target": {
+      "heading": "Bí quyết chọn ảnh nhận diện để AR bắt nhanh & dính chặt",
+      "intro": "8th Wall nhận diện bằng các điểm góc sắc nét (keypoints). Ảnh càng giàu chi tiết và tương phản rõ thì thẻ càng bám chắc, không rung.",
+      "goodTitle": "Nên dùng (Nhận diện tức thì)",
+      "good1": "Ảnh rõ nét, nhiều chi tiết không lặp lại (poster, bìa sách, tranh triển lãm, bao bì).",
+      "good2": "Độ tương phản sáng/tối tốt, độ phân giải tối thiểu 720px.",
+      "good3": "In trên chất liệu mờ (matte) hạn chế lóa đèn khi khách quét.",
+      "badTitle": "Nên tránh (Dễ trượt hoặc chậm bắt)",
+      "bad1": "Ảnh nền trơn quá nhiều khoảng trắng/đen hoặc logo tối giản ít chi tiết.",
+      "bad2": "Ảnh bị mờ nhòe, rung tay hoặc nén quá thấp.",
+      "bad3": "Họa tiết kẻ sọc/ô vuông lặp đi lặp lại giống nhau dễ gây nhầm góc."
+    },
+    "studio": {
+      "heading": "Làm chủ không gian thiết kế 2D & 3D chuẩn Figma",
+      "intro": "Studio chia thành 3 khu vực trực quan: Thanh Rail trái (Lớp/Kho UI/Mẫu), Canvas giữa + Floating Dock dưới đáy, và Right Inspector bên phải.",
+      "mode2dTitle": "Chế độ 2D (Konva Engine)",
+      "mode2dDesc": "Dùng để dàn bố cục chuẩn xác: kéo thả bắt nam châm hồng (Snaplines), quét khung chọn nhiều, vuốt 2 ngón di chuyển khung, chụm tay hoặc ⌘+Cuộn để zoom, ⇧1 căn giữa.",
+      "mode3dTitle": "Chế độ 3D (Three.js Space)",
+      "mode3dDesc": "Chỉnh độ nổi chiều sâu Z, xoay nghiêng góc Y kiểu VisionOS, kéo trục X/Y/Z trực tiếp hoặc xoay camera 360° kiểm tra chiều sâu thực tế."
+    },
+    "media": {
+      "heading": "Gom nhóm (Group), Cắt khung & Chèn Video / CTA",
+      "intro": "Mọi thẻ đều được tách thành từng lớp độc lập (Card, Text, Button, Video, Audio) để bạn tùy biến tự do như Figma.",
+      "groupTitle": "Lồng lớp & Bật Clip content",
+      "groupDesc": "Kéo thả lớp con vào trong Card hoặc chọn nhiều lớp rồi bấm ⌘G để gom Group. Khi kéo hoặc xoay cha, cả cụm con đi theo 60 FPS. Bật Clip content trong mục Layout để cắt gọn nội dung tràn khung.",
+      "videoTitle": "Chèn Video MP4 & Nút tương tác",
+      "videoDesc": "Thêm khối Video nổi trên hoặc bên cạnh bức ảnh bằng link MP4 + ảnh bìa. Với Nút bấm (Button/CTA), hỗ trợ mở Website, chỉ đường Google Maps, nhắn Zalo hoặc gọi điện trực tiếp."
+    },
+    "publish": {
+      "heading": "Kiểm thử trên điện thoại & Chia sẻ công khai",
+      "intro": "Sau khi bấm Xuất bản (Publish), mỗi chiến dịch sẽ có sẵn 2 đường dẫn công khai và mã QR tải về PNG.",
+      "scanTitle": "Link Camera WebAR cho người xem",
+      "scanDesc": "In mã QR của đường dẫn này lên poster, standee hoặc bao bì. Khách chỉ cần quét bằng camera thường để trải nghiệm ngay.",
+      "galleryTitle": "Link Gallery để test trên máy tính",
+      "galleryDesc": "Mở đường dẫn này trên màn hình laptop để hiển thị ảnh mục tiêu toàn màn hình kèm khung L-bracket, rồi dùng điện thoại đưa vào quét thử ngay tại bàn.",
+      "tipLabel": "Mẹo nhỏ",
+      "tipBody": "Hãy bật công tắc Khử rung 2 tầng (60 FPS) trong tab Dự án và nhớ bấm Cập nhật xuất bản mỗi khi bạn thay đổi ảnh nhận diện mới."
     }
   },
   "studio": {

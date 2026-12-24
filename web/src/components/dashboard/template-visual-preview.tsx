@@ -1,6 +1,7 @@
 "use client";
 
-import type { TemplateDefinition, ThemePreset } from "@/types";
+import { Play, Star, Volume2 } from "lucide-react";
+import type { TemplateDefinition } from "@/types";
 import { cn } from "@/lib/utils";
 
 interface TemplateVisualPreviewProps {
@@ -9,282 +10,498 @@ interface TemplateVisualPreviewProps {
   className?: string;
 }
 
-interface VisualSpec {
-  stageBg: string;
-  targetBg: string;
-  targetTitle: string;
-  topTitle: string;
-  topSub: string;
-  badge?: string;
-  badgePos: "top-right" | "bottom" | "top-center";
-  leftHead: string;
-  rightCta: string;
-  isLightCard?: boolean;
+function TargetBox({
+  bg,
+  label,
+  className,
+}: {
+  bg: string;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative flex items-center justify-center overflow-hidden rounded-md border border-white/25 shadow-lg",
+        className,
+      )}
+      style={{ background: bg }}
+    >
+      <span className="absolute top-1 left-1 h-1.5 w-1.5 border-t border-l border-white/80" />
+      <span className="absolute top-1 right-1 h-1.5 w-1.5 border-t border-r border-white/80" />
+      <span className="absolute bottom-1 left-1 h-1.5 w-1.5 border-b border-l border-white/80" />
+      <span className="absolute right-1 bottom-1 h-1.5 w-1.5 border-r border-b border-white/80" />
+      <span className="rounded bg-black/45 px-1.5 py-0.5 font-mono text-[6px] font-semibold tracking-widest text-white/90">
+        {label}
+      </span>
+    </div>
+  );
 }
 
-const TEMPLATE_VISUAL_SPECS: Record<ThemePreset, VisualSpec> = {
-  visionos: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(59,130,246,0.22), #0c0d10 75%)",
-    targetBg: "linear-gradient(135deg, #0f172a, #1e3a5f, #0d9488)",
-    targetTitle: "SHOWROOM",
-    topTitle: "Spatial Product",
-    topSub: "VisionOS Glass • 60 FPS",
-    badge: "NEW 2026",
-    badgePos: "bottom",
-    leftHead: "Highlights",
-    rightCta: "Explore",
-  },
-  heritage: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(198,151,73,0.26), #1a120b 78%)",
-    targetBg: "linear-gradient(135deg, #451a03, #78350f, #b45309)",
-    targetTitle: "DI SẢN",
-    topTitle: "Hồ Hoàn Kiếm",
-    topSub: "Di tích Lịch sử Quốc gia",
-    leftHead: "Lịch sử",
-    rightCta: "Bản đồ",
-    badgePos: "bottom",
-    isLightCard: true,
-  },
-  minimal: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(228,228,231,0.9), #e4e4e7 85%)",
-    targetBg: "linear-gradient(135deg, #27272a, #52525b, #18181b)",
-    targetTitle: "STUDIO",
-    topTitle: "Minimal Print",
-    topSub: "Editorial • High Contrast",
-    leftHead: "Specs",
-    rightCta: "Visit",
-    badgePos: "bottom",
-    isLightCard: true,
-  },
-  product: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(16,185,129,0.24), #041510 78%)",
-    targetBg: "linear-gradient(135deg, #064e3b, #047857, #065f46)",
-    targetTitle: "ARABICA",
-    topTitle: "Cà Phê Đặc Sản",
-    topSub: "100% Cầu Đất • 250g",
-    badge: "-20%",
-    badgePos: "top-right",
-    leftHead: "Hương vị",
-    rightCta: "Mua ngay",
-  },
-  menu: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(234,88,12,0.25), #140c08 78%)",
-    targetBg: "linear-gradient(135deg, #7c2d12, #c2410c, #431407)",
-    targetTitle: "CHEF MENU",
-    topTitle: "Wagyu A5 Grill",
-    topSub: "Chef's Signature",
-    badge: "385K",
-    badgePos: "top-right",
-    leftHead: "520 kcal",
-    rightCta: "Đặt bàn",
-  },
-  event: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(124,58,237,0.28), #0d0718 78%)",
-    targetBg: "linear-gradient(135deg, #3b0764, #6d28d9, #1e1b4b)",
-    targetTitle: "SUMMIT",
-    topTitle: "Tech Summit 26",
-    topSub: "18:00 • TP.HCM",
-    badge: "LIVE",
-    badgePos: "top-center",
-    leftHead: "Lịch trình",
-    rightCta: "RSVP",
-  },
-  businessCard: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(14,165,233,0.24), #060b14 78%)",
-    targetBg: "linear-gradient(135deg, #0c4a6e, #0284c7, #0f172a)",
-    targetTitle: "NAMECARD",
-    topTitle: "Minh Anh",
-    topSub: "Product Design Lead",
-    leftHead: "50+ AR",
-    rightCta: "Zalo",
-    badgePos: "bottom",
-  },
-  realEstate: {
-    stageBg:
-      "radial-gradient(circle at 50% 35%, rgba(217,119,6,0.24), #110f0d 78%)",
-    targetBg: "linear-gradient(135deg, #292524, #57534e, #1c1917)",
-    targetTitle: "RESIDENCE",
-    topTitle: "Horizon Tower",
-    topSub: "Ven sông • Q4/2026",
-    badge: "4.8 Tỷ",
-    badgePos: "top-right",
-    leftHead: "78–125m²",
-    rightCta: "Xem mẫu",
-  },
-};
+function VideoMiniPlayer({
+  accent,
+  label,
+  className,
+}: {
+  accent: string;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        "relative flex flex-col items-center justify-center overflow-hidden rounded-md border border-white/20 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black shadow-lg",
+        className,
+      )}
+    >
+      <span
+        className="flex size-5 items-center justify-center rounded-full text-white shadow"
+        style={{ backgroundColor: accent }}
+      >
+        <Play className="ml-0.5 size-2.5 fill-current" />
+      </span>
+      <span className="mt-1 max-w-[90%] truncate text-[6px] font-medium text-white/80">
+        {label}
+      </span>
+    </div>
+  );
+}
 
 export function TemplateVisualPreview({
   tpl,
   compact = false,
   className,
 }: TemplateVisualPreviewProps) {
-  const spec = TEMPLATE_VISUAL_SPECS[tpl.id] ?? TEMPLATE_VISUAL_SPECS.visionos;
-  const cardBg = tpl.previewBg;
-  const cardText = tpl.previewText;
-  const cardBorder = tpl.previewBorder;
+  const isLightStage = tpl.id === "minimal";
+  const stageBgMap: Record<string, string> = {
+    visionos: "radial-gradient(circle at 50% 35%, rgba(99,102,241,0.22), #0c0d10 78%)",
+    heritage: "radial-gradient(circle at 50% 35%, rgba(198,151,73,0.26), #1a120b 78%)",
+    minimal: "radial-gradient(circle at 50% 35%, #f4f4f5, #e4e4e7 85%)",
+    product: "radial-gradient(circle at 50% 35%, rgba(16,185,129,0.24), #041510 78%)",
+    menu: "radial-gradient(circle at 50% 35%, rgba(234,88,12,0.24), #140c08 78%)",
+    event: "radial-gradient(circle at 50% 35%, rgba(124,58,237,0.28), #0d0718 78%)",
+    businessCard: "radial-gradient(circle at 50% 35%, rgba(14,165,233,0.24), #060b14 78%)",
+    realEstate: "radial-gradient(circle at 50% 35%, rgba(217,119,6,0.24), #110f0d 78%)",
+  };
 
   return (
     <div
       className={cn(
-        "relative flex w-full items-center justify-center overflow-hidden select-none",
-        compact ? "aspect-[16/10]" : "aspect-[16/10]",
+        "relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden select-none",
         className,
       )}
-      style={{ background: spec.stageBg }}
+      style={{ background: stageBgMap[tpl.id] ?? stageBgMap.visionos }}
     >
-      {/* Subtle spatial perspective floor grid */}
       <div
         className="pointer-events-none absolute inset-0 opacity-20"
         style={{
-          backgroundImage: spec.isLightCard
+          backgroundImage: isLightStage
             ? "radial-gradient(circle, rgba(24,24,27,0.3) 1px, transparent 1px)"
             : "radial-gradient(circle, rgba(255,255,255,0.25) 1px, transparent 1px)",
           backgroundSize: "14px 14px",
         }}
       />
 
-      {/* Scaled Spatial Scene Container */}
       <div className="relative h-full w-full p-2.5 transition-transform duration-300 group-hover:scale-[1.03]">
-        {/* Optional Top-Center Badge (e.g. LIVE) */}
-        {spec.badge && spec.badgePos === "top-center" ? (
-          <div
-            className="absolute top-1.5 left-1/2 z-20 -translate-x-1/2 rounded-full px-2 py-0.5 text-[7px] font-bold tracking-wider text-white shadow"
-            style={{ backgroundColor: tpl.accentColor }}
-          >
-            {spec.badge}
+        {/* 1. VISIONOS: 3-Card Surround + Bottom Pill */}
+        {tpl.id === "visionos" ? (
+          <>
+            <div
+              className="mx-auto flex w-[56%] flex-col items-center rounded-md px-2 py-1"
+              style={{
+                background: tpl.previewBg,
+                border: `1px solid ${tpl.previewBorder}`,
+                color: tpl.previewText,
+              }}
+            >
+              <span className="text-[7.5px] font-bold">Spatial Showcase</span>
+              {!compact ? (
+                <span className="text-[5.5px] opacity-65">VisionOS Glass</span>
+              ) : null}
+            </div>
+            <div className="mt-1.5 flex items-center justify-center gap-1.5">
+              <div
+                className="flex h-12 w-[25%] flex-col justify-center gap-1 rounded-md p-1.5"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  transform: "perspective(220px) rotateY(14deg)",
+                }}
+              >
+                <span className="h-1 w-3/4 rounded-full bg-indigo-400" />
+                <span className="h-1 w-full rounded-full bg-white/40" />
+                <span className="h-1 w-2/3 rounded-full bg-white/25" />
+              </div>
+              <TargetBox
+                bg="linear-gradient(135deg,#0f172a,#1e3a5f,#0d9488)"
+                label="TARGET"
+                className="h-12 w-[38%]"
+              />
+              <div
+                className="flex h-12 w-[25%] flex-col justify-between rounded-md p-1.5"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  transform: "perspective(220px) rotateY(-14deg)",
+                }}
+              >
+                <span className="h-1 w-4/5 rounded-full bg-white/50" />
+                <span
+                  className="block h-3 w-full rounded text-center text-[5.5px] leading-3 font-semibold text-white"
+                  style={{ backgroundColor: tpl.accentColor }}
+                >
+                  Maps
+                </span>
+              </div>
+            </div>
+            <div
+              className="mx-auto mt-1.5 w-fit rounded-full px-2 py-0.5 text-[6px] font-bold text-white"
+              style={{ backgroundColor: tpl.accentColor }}
+            >
+              NEW • 2026
+            </div>
+          </>
+        ) : null}
+
+        {/* 2. HERITAGE: Parchment Cards + Bottom Audio Waveform Guide */}
+        {tpl.id === "heritage" ? (
+          <>
+            <div
+              className="mx-auto w-[58%] rounded px-2 py-0.5 text-center text-[7px] font-bold"
+              style={{
+                background: tpl.previewBg,
+                border: `1px solid ${tpl.previewBorder}`,
+                color: tpl.previewText,
+              }}
+            >
+              Di Sản Văn Hóa
+            </div>
+            <div className="mt-1.5 flex items-center justify-center gap-1.5">
+              <div
+                className="flex h-11 w-[24%] flex-col justify-center gap-1 rounded p-1"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  transform: "perspective(220px) rotateY(12deg)",
+                }}
+              >
+                <span className="h-1 w-3/4 rounded-full bg-[#aa221b]" />
+                <span className="h-1 w-full rounded-full bg-[#5b4129]/50" />
+              </div>
+              <TargetBox
+                bg="linear-gradient(135deg,#451a03,#92400e,#b45309)"
+                label="DI TÍCH"
+                className="h-11 w-[36%]"
+              />
+              <div
+                className="flex h-11 w-[24%] flex-col justify-between rounded p-1"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  transform: "perspective(220px) rotateY(-12deg)",
+                }}
+              >
+                <span className="h-1 w-4/5 rounded-full bg-[#5b4129]/55" />
+                <span className="block h-2.5 w-full rounded bg-[#aa221b]" />
+              </div>
+            </div>
+            {/* Bottom Audio Guide Waveform Bar */}
+            <div
+              className="mx-auto mt-1.5 flex w-[76%] items-center gap-1.5 rounded-md px-2 py-1"
+              style={{
+                background: tpl.previewBg,
+                border: `1px solid ${tpl.previewBorder}`,
+                color: tpl.previewText,
+              }}
+            >
+              <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-[#aa221b] text-white">
+                <Volume2 className="size-2" />
+              </span>
+              <div className="flex flex-1 items-end gap-0.5">
+                {[4, 8, 5, 9, 6, 8, 4, 7, 5, 6].map((h, i) => (
+                  <span
+                    key={i}
+                    className="w-0.5 rounded-full bg-[#aa221b]/80"
+                    style={{ height: h }}
+                  />
+                ))}
+              </div>
+              <span className="font-mono text-[6px] opacity-75">02:15</span>
+            </div>
+          </>
+        ) : null}
+
+        {/* 3. MINIMAL: Asymmetric Editorial Right Column */}
+        {tpl.id === "minimal" ? (
+          <div className="flex h-full items-center justify-center gap-2.5 px-2">
+            <TargetBox
+              bg="linear-gradient(135deg,#27272a,#52525b,#18181b)"
+              label="LOOKBOOK"
+              className="h-[72%] w-[44%]"
+            />
+            <div className="flex h-[78%] w-[40%] flex-col justify-between rounded-md border border-zinc-300 bg-white p-2 text-zinc-900 shadow-sm">
+              <div>
+                <p className="text-[7.5px] font-bold">Lookbook 26</p>
+                <div className="my-1 h-px w-full bg-zinc-200" />
+                <span className="block h-1 w-full rounded-full bg-zinc-300" />
+                <span className="mt-1 block h-1 w-4/5 rounded-full bg-zinc-200" />
+              </div>
+              <span className="block h-3.5 w-full rounded bg-zinc-900 text-center text-[6px] leading-3.5 font-semibold text-white">
+                Explore
+              </span>
+            </div>
           </div>
         ) : null}
 
-        {/* Top Title Banner (+ optional right price pill) */}
-        <div
-          className={cn(
-            "absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5",
-            spec.badgePos === "top-center" ? "top-5.5" : "top-2.5",
-          )}
-        >
-          <div
-            className="flex flex-col items-center justify-center rounded-md px-2.5 py-1 shadow-md backdrop-blur-sm"
-            style={{
-              background: cardBg,
-              border: `1px solid ${cardBorder}`,
-              color: cardText,
-              minWidth: compact ? 86 : 112,
-            }}
-          >
-            <span className="max-w-[104px] truncate text-[8.5px] leading-tight font-bold">
-              {spec.topTitle}
-            </span>
-            {!compact ? (
-              <span className="max-w-[104px] truncate text-[6.5px] opacity-70">
-                {spec.topSub}
-              </span>
-            ) : null}
-          </div>
-
-          {spec.badge && spec.badgePos === "top-right" ? (
-            <span
-              className="shrink-0 rounded-full px-1.5 py-0.5 text-[7.5px] font-bold text-white shadow"
-              style={{ backgroundColor: tpl.accentColor }}
-            >
-              {spec.badge}
-            </span>
-          ) : null}
-        </div>
-
-        {/* Center Row: Left Floating Card + Center AR Target + Right Floating CTA Card */}
-        <div className="absolute inset-x-2.5 top-[56%] flex -translate-y-1/2 items-center justify-center gap-1.5">
-          {/* Left Floating Info Card */}
-          <div
-            className="flex h-[54px] w-[26%] flex-col justify-between rounded-md p-1.5 shadow-lg"
-            style={{
-              background: cardBg,
-              border: `1px solid ${cardBorder}`,
-              color: cardText,
-              transform: "perspective(240px) rotateY(14deg)",
-            }}
-          >
-            <div className="flex items-center gap-1">
+        {/* 4. PRODUCT: Left Video Unbox + Right Price/5★/Buy Stack */}
+        {tpl.id === "product" ? (
+          <div className="flex h-full items-center justify-center gap-1.5 px-1">
+            <VideoMiniPlayer
+              accent={tpl.accentColor}
+              label="Unbox 360°"
+              className="h-[68%] w-[28%]"
+            />
+            <TargetBox
+              bg="linear-gradient(135deg,#064e3b,#047857,#065f46)"
+              label="PRODUCT"
+              className="h-[62%] w-[34%]"
+            />
+            <div className="flex h-[74%] w-[29%] flex-col justify-between gap-1">
+              <div
+                className="rounded p-1"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  color: tpl.previewText,
+                }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[6.5px] font-bold">299K</span>
+                  <span className="rounded bg-emerald-600 px-1 text-[5px] font-bold text-white">
+                    -20%
+                  </span>
+                </div>
+              </div>
+              <div
+                className="flex items-center justify-between rounded px-1.5 py-1"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                }}
+              >
+                <span className="flex items-center gap-0.5 text-amber-400">
+                  <Star className="size-2 fill-current" />
+                  <span className="text-[6px] font-bold text-white">4.9</span>
+                </span>
+                <span className="text-[5px] text-emerald-200/70">2.4k</span>
+              </div>
               <span
-                className="size-1.5 shrink-0 rounded-full"
+                className="block h-3.5 w-full rounded text-center text-[6px] leading-3.5 font-semibold text-white"
                 style={{ backgroundColor: tpl.accentColor }}
-              />
-              <span className="truncate text-[7px] font-semibold">
-                {spec.leftHead}
+              >
+                Mua ngay
               </span>
             </div>
-            <div className="space-y-1">
+          </div>
+        ) : null}
+
+        {/* 5. MENU: Top Rating + Price Cards & Bottom Chef Note + Order CTA */}
+        {tpl.id === "menu" ? (
+          <div className="flex h-full flex-col items-center justify-between py-0.5">
+            <div className="flex w-[86%] items-center justify-between gap-1.5">
+              <div
+                className="flex items-center gap-1 rounded px-1.5 py-1"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                }}
+              >
+                <Star className="size-2.5 fill-amber-400 text-amber-400" />
+                <span className="text-[6.5px] font-bold text-white">4.9</span>
+              </div>
+              <div
+                className="flex flex-1 items-center justify-between rounded px-2 py-1"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  color: tpl.previewText,
+                }}
+              >
+                <span className="truncate text-[6.5px] font-bold">
+                  Wagyu A5 • 385K
+                </span>
+                <span className="rounded bg-orange-600 px-1 text-[5px] font-bold text-white">
+                  BEST
+                </span>
+              </div>
+            </div>
+
+            <TargetBox
+              bg="linear-gradient(135deg,#7c2d12,#c2410c,#431407)"
+              label="DISH PHOTO"
+              className="h-11 w-[46%]"
+            />
+
+            <div className="flex w-[86%] items-center gap-1.5">
+              <div
+                className="flex-1 rounded px-2 py-1 text-[6px]"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  color: tpl.previewText,
+                }}
+              >
+                520 kcal • Sốt tiêu đen
+              </div>
               <span
-                className="block h-1 w-full rounded-full opacity-45"
-                style={{ backgroundColor: cardText }}
-              />
-              <span
-                className="block h-1 w-4/5 rounded-full opacity-30"
-                style={{ backgroundColor: cardText }}
-              />
-              <span
-                className="block h-1 w-3/5 rounded-full opacity-25"
-                style={{ backgroundColor: cardText }}
-              />
+                className="rounded px-2 py-1 text-[6px] font-bold text-white"
+                style={{ backgroundColor: tpl.accentColor }}
+              >
+                Đặt bàn
+              </span>
             </div>
           </div>
+        ) : null}
 
-          {/* Center AR Target Image Plane with Optical Scan Brackets */}
-          <div
-            className="relative flex h-[56px] w-[38%] shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/25 shadow-xl"
-            style={{ background: spec.targetBg }}
-          >
-            <span className="absolute top-1 left-1 h-2 w-2 border-t border-l border-white/80" />
-            <span className="absolute top-1 right-1 h-2 w-2 border-t border-r border-white/80" />
-            <span className="absolute bottom-1 left-1 h-2 w-2 border-b border-l border-white/80" />
-            <span className="absolute right-1 bottom-1 h-2 w-2 border-r border-b border-white/80" />
-            <span className="rounded bg-black/45 px-1.5 py-0.5 font-mono text-[6.5px] font-semibold tracking-widest text-white/90 backdrop-blur-xs">
-              {spec.targetTitle}
-            </span>
-          </div>
-
-          {/* Right Floating CTA Card */}
-          <div
-            className="flex h-[54px] w-[26%] flex-col justify-between rounded-md p-1.5 shadow-lg"
-            style={{
-              background: cardBg,
-              border: `1px solid ${cardBorder}`,
-              color: cardText,
-              transform: "perspective(240px) rotateY(-14deg)",
-            }}
-          >
-            <div className="space-y-1">
-              <span
-                className="block h-1 w-4/5 rounded-full opacity-55"
-                style={{ backgroundColor: cardText }}
+        {/* 6. EVENT: Hero Video Trailer ON TOP + Target Middle + Schedule & RSVP Bottom */}
+        {tpl.id === "event" ? (
+          <div className="flex h-full flex-col items-center justify-between py-0.5">
+            <div className="relative w-[78%]">
+              <VideoMiniPlayer
+                accent={tpl.accentColor}
+                label="Trailer • Tech Summit 26"
+                className="h-10 w-full"
               />
-              <span
-                className="block h-1 w-3/5 rounded-full opacity-30"
-                style={{ backgroundColor: cardText }}
-              />
+              <span className="absolute -top-1 -right-1 rounded-full bg-violet-600 px-1.5 py-0.5 text-[5.5px] font-bold text-white shadow">
+                LIVE
+              </span>
             </div>
+
+            <TargetBox
+              bg="linear-gradient(135deg,#3b0764,#6d28d9,#1e1b4b)"
+              label="POSTER"
+              className="h-9 w-[44%]"
+            />
+
+            <div className="flex w-[86%] items-center gap-1.5">
+              <div
+                className="flex-1 rounded px-2 py-1 text-[6px]"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  color: tpl.previewText,
+                }}
+              >
+                18:00 • Keynote & Expo
+              </div>
+              <span
+                className="rounded px-2 py-1 text-[6px] font-bold text-white"
+                style={{ backgroundColor: tpl.accentColor }}
+              >
+                RSVP
+              </span>
+            </div>
+          </div>
+        ) : null}
+
+        {/* 7. BUSINESS CARD: 2 Top KPI Stats + Right Bio + Bottom Social Pill */}
+        {tpl.id === "businessCard" ? (
+          <div className="flex h-full flex-col items-center justify-between py-0.5">
+            <div className="grid w-[78%] grid-cols-2 gap-1.5">
+              {[
+                { val: "8+ Năm", sub: "Spatial UX" },
+                { val: "50+", sub: "AR Projects" },
+              ].map((stat) => (
+                <div
+                  key={stat.val}
+                  className="rounded px-2 py-1 text-center"
+                  style={{
+                    background: tpl.previewBg,
+                    border: `1px solid ${tpl.previewBorder}`,
+                  }}
+                >
+                  <p className="text-[7px] font-bold text-sky-400">{stat.val}</p>
+                  <p className="text-[5px] text-sky-100/65">{stat.sub}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex w-[84%] items-center justify-center gap-1.5">
+              <TargetBox
+                bg="linear-gradient(135deg,#0c4a6e,#0284c7,#0f172a)"
+                label="NAMECARD"
+                className="h-10 w-[48%]"
+              />
+              <div
+                className="flex h-10 w-[40%] flex-col justify-center rounded p-1.5"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                  color: tpl.previewText,
+                }}
+              >
+                <p className="truncate text-[6.5px] font-bold">Minh Anh</p>
+                <p className="truncate text-[5px] opacity-65">Design Lead</p>
+              </div>
+            </div>
+
             <div
-              className="flex h-3.5 w-full items-center justify-center rounded text-[6.5px] font-semibold text-white"
-              style={{ backgroundColor: tpl.accentColor }}
+              className="flex w-[78%] items-center justify-between rounded-full px-2 py-0.5"
+              style={{
+                background: tpl.previewBg,
+                border: `1px solid ${tpl.previewBorder}`,
+                color: tpl.previewText,
+              }}
             >
-              {spec.rightCta}
+              <span className="text-[6px] font-medium">@minhanh.design</span>
+              <span className="rounded-full bg-sky-500 px-1.5 py-0.5 text-[5.5px] font-bold text-white">
+                Zalo
+              </span>
             </div>
           </div>
-        </div>
+        ) : null}
 
-        {/* Optional Bottom Badge */}
-        {spec.badge && spec.badgePos === "bottom" ? (
-          <div
-            className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-2 py-0.5 text-[7px] font-bold tracking-wide text-white shadow"
-            style={{ backgroundColor: tpl.accentColor }}
-          >
-            {spec.badge}
+        {/* 8. REAL ESTATE: Top Flycam Video + Target Middle + 2 KPIs & Tour CTA Bottom */}
+        {tpl.id === "realEstate" ? (
+          <div className="flex h-full flex-col items-center justify-between py-0.5">
+            <VideoMiniPlayer
+              accent={tpl.accentColor}
+              label="Flycam 4K • Horizon Tower"
+              className="h-10 w-[80%]"
+            />
+
+            <TargetBox
+              bg="linear-gradient(135deg,#292524,#57534e,#1c1917)"
+              label="BROCHURE"
+              className="h-9 w-[46%]"
+            />
+
+            <div className="grid w-[88%] grid-cols-3 gap-1">
+              <div
+                className="rounded px-1 py-0.5 text-center"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                }}
+              >
+                <p className="text-[6.5px] font-bold text-amber-400">78–125m²</p>
+              </div>
+              <div
+                className="rounded px-1 py-0.5 text-center"
+                style={{
+                  background: tpl.previewBg,
+                  border: `1px solid ${tpl.previewBorder}`,
+                }}
+              >
+                <p className="text-[6.5px] font-bold text-amber-400">4.8 Tỷ</p>
+              </div>
+              <span
+                className="flex items-center justify-center rounded text-[6px] font-bold text-white"
+                style={{ backgroundColor: tpl.accentColor }}
+              >
+                Xem mẫu
+              </span>
+            </div>
           </div>
         ) : null}
       </div>
