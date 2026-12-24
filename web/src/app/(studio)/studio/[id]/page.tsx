@@ -7,14 +7,18 @@ import { campaigns, targets } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { StudioWorkspace } from "@/features/studio/studio-workspace";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { StudioViewMode } from "@/types";
 
 async function StudioLoader({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
-  const [{ id: campaignId }, session] = await Promise.all([
+  const [{ id: campaignId }, query, session] = await Promise.all([
     params,
+    searchParams,
     auth.api.getSession({
       headers: await headers(),
     }),
@@ -41,18 +45,29 @@ async function StudioLoader({
     .where(eq(targets.campaignId, campaign.id))
     .orderBy(asc(targets.targetIndex));
 
+  const initialViewMode: StudioViewMode =
+    query.mode === "target" ||
+    query.mode === "2d" ||
+    query.mode === "3d" ||
+    query.mode === "preview"
+      ? query.mode
+      : "2d";
+
   return (
     <StudioWorkspace
       initialCampaign={campaign}
       initialTargets={campaignTargets}
+      initialViewMode={initialViewMode}
     />
   );
 }
 
 export default function StudioPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
   return (
     <Suspense
@@ -65,7 +80,7 @@ export default function StudioPage({
         </div>
       }
     >
-      <StudioLoader params={params} />
+      <StudioLoader params={params} searchParams={searchParams} />
     </Suspense>
   );
 }

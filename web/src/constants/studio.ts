@@ -17,6 +17,7 @@ export const BLOCK_TYPES_ORDER: readonly SpatialBlockType[] = [
   "text",
   "button",
   "card",
+  "shape",
   "divider",
   "image",
   "video",
@@ -35,7 +36,7 @@ export const BLOCK_CATEGORIES: readonly {
   id: "basic" | "media" | "commerce" | "presets";
   items: readonly SpatialBlockType[];
 }[] = [
-  { id: "basic", items: ["text", "button", "card", "divider"] },
+  { id: "basic", items: ["text", "button", "card", "shape", "divider"] },
   { id: "media", items: ["image", "video", "audio"] },
   { id: "commerce", items: ["price", "badge", "rating", "stats", "social"] },
   { id: "presets", items: ["title", "info", "cta"] },

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { campaigns, targets, type SpatialBlock } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import type { TargetDesign } from "@/types";
 
 const spatialBlockSchema = z.object({
   id: z.string(),
@@ -13,6 +14,7 @@ const spatialBlockSchema = z.object({
     "text",
     "button",
     "card",
+    "shape",
     "divider",
     "image",
     "video",
@@ -43,6 +45,11 @@ const spatialBlockSchema = z.object({
     borderRadii: z
       .tuple([z.number(), z.number(), z.number(), z.number()])
       .optional(),
+    shapeKind: z
+      .enum(["rect", "ellipse", "pill", "polygon", "star"])
+      .optional(),
+    shapeSides: z.number().min(3).max(24).optional(),
+    shapeInnerRatio: z.number().min(0.1).max(0.95).optional(),
     clipContent: z.boolean().optional(),
     opacity: z.number().optional(),
     fillType: z.enum(["none", "solid", "gradient"]).optional(),
@@ -89,11 +96,76 @@ const spatialBlockSchema = z.object({
   }),
 });
 
+const targetElementSchema = z.object({
+  id: z.string(),
+  type: z.enum(["group", "text", "shape", "image", "qrBadge", "divider"]),
+  label: z.string(),
+  parentId: z.string().nullable().optional(),
+  visible: z.boolean().optional(),
+  locked: z.boolean().optional(),
+  collapsed: z.boolean().optional(),
+  x: z.number(),
+  y: z.number(),
+  width: z.number().min(4).max(2400),
+  height: z.number().min(2).max(2400),
+  rotation: z.number().optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  text: z.string().optional(),
+  fontSize: z.number().optional(),
+  fontWeight: z.enum(["normal", "medium", "semibold", "bold"]).optional(),
+  fontFamily: z.enum(["sans", "heading", "serif", "mono"]).optional(),
+  lineHeight: z.number().optional(),
+  letterSpacing: z.number().optional(),
+  align: z.enum(["left", "center", "right"]).optional(),
+  color: z.string().optional(),
+  fillType: z.enum(["none", "solid", "gradient"]).optional(),
+  fill: z.string().optional(),
+  fillGradientTo: z.string().optional(),
+  fillGradientAngle: z.number().optional(),
+  stroke: z.string().optional(),
+  strokeWidth: z.number().optional(),
+  strokeStyle: z.enum(["solid", "dashed"]).optional(),
+  shadowEnabled: z.boolean().optional(),
+  shadowColor: z.string().optional(),
+  shadowBlur: z.number().optional(),
+  shadowY: z.number().optional(),
+  borderRadius: z.number().optional(),
+  borderRadii: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .optional(),
+  shapeKind: z.enum(["rect", "ellipse", "pill", "polygon", "star"]).optional(),
+  shapeSides: z.number().min(3).max(24).optional(),
+  shapeInnerRatio: z.number().min(0.1).max(0.95).optional(),
+  imageUrl: z.string().optional(),
+});
+
+const targetDesignSchema = z.object({
+  presetId: z.enum(["card-16-9", "poster-3-4", "square-1-1", "menu-a5"]),
+  width: z.number().min(200).max(2400),
+  height: z.number().min(200).max(2400),
+  backgroundType: z.enum(["solid", "gradient", "image"]),
+  bgColor: z.string(),
+  bgColorTo: z.string(),
+  bgAngle: z.number(),
+  bgImageUrl: z.string().optional(),
+  pattern: z.enum([
+    "none",
+    "geometric",
+    "editorial-grid",
+    "heritage-waves",
+    "botanical-dots",
+  ]),
+  patternColor: z.string(),
+  patternOpacity: z.number().min(0).max(1),
+  elements: z.array(targetElementSchema),
+});
+
 const updateTargetSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   imageUrl: z.string().min(1).optional(),
   aspectRatio: z.number().min(0.25).max(4).optional(),
   blocks: z.array(spatialBlockSchema).optional(),
+  targetDesign: targetDesignSchema.nullable().optional(),
 });
 
 export async function PATCH(
@@ -139,6 +211,9 @@ export async function PATCH(
         : {}),
       ...(parsed.data.blocks !== undefined
         ? { blocks: parsed.data.blocks as SpatialBlock[] }
+        : {}),
+      ...(parsed.data.targetDesign !== undefined
+        ? { targetDesign: parsed.data.targetDesign as TargetDesign | null }
         : {}),
       updatedAt: new Date(),
     })

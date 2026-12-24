@@ -21,12 +21,14 @@ import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { BlockContentForm } from "./inspector/block-content-form";
 import { CampaignInspector } from "./inspector/campaign-inspector";
+import { DynamicShapeSection } from "./inspector/dynamic-shape-section";
 import {
   AlignmentToolbar,
   FigmaPositionLayout,
 } from "./inspector/figma-position-layout";
 import { FigmaStyleForm } from "./inspector/figma-style-form";
 import { RightPanelHeader } from "./inspector/right-panel-header";
+import { TargetDesignerInspector } from "./target-designer/target-designer-inspector";
 
 export function InspectorPanel({
   campaign,
@@ -55,6 +57,24 @@ export function InspectorPanel({
   onDetachBlock,
   onDuplicateSelected,
   onDeleteSelected,
+  targetDesign,
+  selectedTargetElements,
+  applyingTarget,
+  justAppliedTarget,
+  onChangeTargetDesign,
+  onChangeTargetAspect,
+  onSelectTargetStarter,
+  onApplyTarget,
+  onDownloadTargetPrint,
+  onUpdateTargetElement,
+  onUpdateSelectedTargetElements,
+  onAlignTargetElements,
+  onDistributeTargetElements,
+  onFlipTargetElements,
+  onDuplicateSelectedTargetElements,
+  onDeleteSelectedTargetElements,
+  onUploadTargetAsset,
+  onOpenTargetDesigner,
 }: InspectorPanelProps) {
   const t = useTranslations("studio.inspector");
   const tCommon = useTranslations("common");
@@ -62,7 +82,11 @@ export function InspectorPanel({
   const [exportingPng, setExportingPng] = useState(false);
 
   const effectiveTab: RightInspectorTab =
-    selectedBlocks.length === 0 ? "project" : tab;
+    viewMode === "target"
+      ? tab
+      : selectedBlocks.length === 0
+        ? "project"
+        : tab;
 
   async function handleExportBlockPng() {
     const block = selectedBlocks[0];
@@ -99,6 +123,7 @@ export function InspectorPanel({
     singleBlock &&
       singleBlock.type !== "group" &&
       singleBlock.type !== "divider" &&
+      singleBlock.type !== "shape" &&
       !(
         singleBlock.type === "card" &&
         !singleBlock.content.title?.trim() &&
@@ -134,7 +159,44 @@ export function InspectorPanel({
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {effectiveTab === "project" || selectedBlocks.length === 0 ? (
+        {viewMode === "target" &&
+        effectiveTab === "design" &&
+        targetDesign &&
+        onChangeTargetDesign &&
+        onChangeTargetAspect &&
+        onSelectTargetStarter &&
+        onApplyTarget &&
+        onDownloadTargetPrint &&
+        onUpdateTargetElement &&
+        onUpdateSelectedTargetElements &&
+        onAlignTargetElements &&
+        onDistributeTargetElements &&
+        onFlipTargetElements &&
+        onDuplicateSelectedTargetElements &&
+        onDeleteSelectedTargetElements &&
+        onUploadTargetAsset ? (
+          <TargetDesignerInspector
+            campaignTitle={campaign.title}
+            design={targetDesign}
+            selectedElements={selectedTargetElements ?? []}
+            uploading={uploading}
+            applying={Boolean(applyingTarget)}
+            justApplied={Boolean(justAppliedTarget)}
+            onChangeDesign={onChangeTargetDesign}
+            onChangeAspect={onChangeTargetAspect}
+            onSelectStarter={onSelectTargetStarter}
+            onApplyTarget={onApplyTarget}
+            onDownloadPrint={onDownloadTargetPrint}
+            onUpdateElement={onUpdateTargetElement}
+            onUpdateSelectedElements={onUpdateSelectedTargetElements}
+            onAlignSelected={onAlignTargetElements}
+            onDistributeSelected={onDistributeTargetElements}
+            onFlipSelected={onFlipTargetElements}
+            onDuplicateSelected={onDuplicateSelectedTargetElements}
+            onDeleteSelected={onDeleteSelectedTargetElements}
+            onUploadImage={onUploadTargetAsset}
+          />
+        ) : effectiveTab === "project" || selectedBlocks.length === 0 ? (
           <>
             <CampaignInspector
               campaign={campaign}
@@ -143,6 +205,7 @@ export function InspectorPanel({
               onUpdateCampaign={onUpdateCampaign}
               onUpdateTarget={onUpdateTarget}
               onUploadTargetImage={onUploadTargetImage}
+              onOpenTargetDesigner={onOpenTargetDesigner}
             />
             <Separator className="bg-white/[0.06]" />
             <div className="space-y-2 px-3.5 py-3">
@@ -323,6 +386,25 @@ export function InspectorPanel({
               onDistribute={onDistributeSelected}
               onFlip={onFlipSelected}
             />
+
+            {/* Shared Dynamic Shape Section for Shape & Card blocks */}
+            {singleBlock.type === "shape" || singleBlock.type === "card" ? (
+              <>
+                <Separator className="bg-border" />
+                <DynamicShapeSection
+                  shapeKind={singleBlock.style.shapeKind ?? "rect"}
+                  shapeSides={singleBlock.style.shapeSides}
+                  shapeInnerRatio={singleBlock.style.shapeInnerRatio}
+                  onChange={(patch, commit) =>
+                    onUpdateBlock(
+                      singleBlock.id,
+                      { style: { ...singleBlock.style, ...patch } },
+                      commit,
+                    )
+                  }
+                />
+              </>
+            ) : null}
 
             {/* Content (for blocks with text/media/CTA) */}
             {showContentSection ? (

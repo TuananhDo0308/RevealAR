@@ -4,10 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import type Konva from "konva";
 import {
   Circle,
+  Ellipse,
   Group,
   Image as KonvaImage,
   Line,
   Rect,
+  RegularPolygon,
+  Star,
   Text,
 } from "react-konva";
 import type {
@@ -265,12 +268,14 @@ export interface KonvaBlockNodeProps {
   childrenByParent: Map<string, SpatialBlock[]>;
   selectedSet: Set<string>;
   hoveredId: string | null;
+  editingId?: string | null;
   targetWidthPx: number;
   settings: CampaignSettings;
   isPanMode: boolean;
   onRegisterNode: (id: string, node: Konva.Group | null) => void;
   onHoverChange: (id: string | null) => void;
   onSelect: (id: string, additive: boolean) => void;
+  onStartInlineEdit?: (block: SpatialBlock) => void;
   onDragStartNode: (block: SpatialBlock, node: Konva.Group) => void;
   onDragMoveNode: (block: SpatialBlock, node: Konva.Group) => void;
   onDragEndNode: (block: SpatialBlock, node: Konva.Group) => void;
@@ -282,12 +287,14 @@ export function KonvaBlockNode({
   childrenByParent,
   selectedSet,
   hoveredId,
+  editingId,
   targetWidthPx,
   settings,
   isPanMode,
   onRegisterNode,
   onHoverChange,
   onSelect,
+  onStartInlineEdit,
   onDragStartNode,
   onDragMoveNode,
   onDragEndNode,
@@ -334,26 +341,109 @@ export function KonvaBlockNode({
 
   const children = childrenByParent.get(block.id) ?? [];
 
-  const renderSurfaceRect = (overrideCornerRadius?: number | number[]) => (
-    <Rect
-      x={0}
-      y={0}
-      width={wPx}
-      height={hPx}
-      cornerRadius={overrideCornerRadius ?? cornerRadius}
-      fill={surface.gradient ? undefined : surface.fill}
-      fillLinearGradientStartPoint={surface.gradient?.start}
-      fillLinearGradientEndPoint={surface.gradient?.end}
-      fillLinearGradientColorStops={surface.gradient?.stops}
-      stroke={surface.stroke}
-      strokeWidth={surface.strokeWidth}
-      dash={surface.dash}
-      shadowColor={surface.shadowColor}
-      shadowBlur={surface.shadowBlur}
-      shadowOffsetY={surface.shadowOffsetY}
-      shadowEnabled={Boolean(surface.shadowColor)}
-    />
-  );
+  const renderSurfaceRect = (overrideCornerRadius?: number | number[]) => {
+    const kind =
+      block.type === "shape" || block.type === "card"
+        ? (block.style.shapeKind ?? "rect")
+        : "rect";
+
+    const centeredGrad = surface.gradient
+      ? {
+          start: {
+            x: surface.gradient.start.x - wPx / 2,
+            y: surface.gradient.start.y - hPx / 2,
+          },
+          end: {
+            x: surface.gradient.end.x - wPx / 2,
+            y: surface.gradient.end.y - hPx / 2,
+          },
+        }
+      : undefined;
+
+    const baseR = Math.max(4, Math.min(wPx, hPx) / 2);
+    const polyScaleX = wPx / Math.max(1, baseR * 2);
+    const polyScaleY = hPx / Math.max(1, baseR * 2);
+
+    const commonProps = {
+      fill: surface.gradient ? undefined : surface.fill,
+      fillLinearGradientColorStops: surface.gradient?.stops,
+      stroke: surface.stroke,
+      strokeWidth: surface.strokeWidth,
+      strokeScaleEnabled: false,
+      dash: surface.dash,
+      shadowColor: surface.shadowColor,
+      shadowBlur: surface.shadowBlur,
+      shadowOffsetY: surface.shadowOffsetY,
+      shadowEnabled: Boolean(surface.shadowColor),
+    };
+
+    if (kind === "ellipse") {
+      return (
+        <Ellipse
+          x={wPx / 2}
+          y={hPx / 2}
+          radiusX={Math.max(4, wPx / 2)}
+          radiusY={Math.max(4, hPx / 2)}
+          {...commonProps}
+          fillLinearGradientStartPoint={centeredGrad?.start}
+          fillLinearGradientEndPoint={centeredGrad?.end}
+        />
+      );
+    }
+
+    if (kind === "polygon") {
+      return (
+        <RegularPolygon
+          x={wPx / 2}
+          y={hPx / 2}
+          sides={Math.max(3, Math.min(12, block.style.shapeSides ?? 6))}
+          radius={baseR}
+          scaleX={polyScaleX}
+          scaleY={polyScaleY}
+          {...commonProps}
+          fillLinearGradientStartPoint={centeredGrad?.start}
+          fillLinearGradientEndPoint={centeredGrad?.end}
+        />
+      );
+    }
+
+    if (kind === "star") {
+      return (
+        <Star
+          x={wPx / 2}
+          y={hPx / 2}
+          numPoints={Math.max(3, Math.min(16, block.style.shapeSides ?? 5))}
+          outerRadius={baseR}
+          innerRadius={
+            baseR *
+            Math.max(0.2, Math.min(0.85, block.style.shapeInnerRatio ?? 0.45))
+          }
+          scaleX={polyScaleX}
+          scaleY={polyScaleY}
+          {...commonProps}
+          fillLinearGradientStartPoint={centeredGrad?.start}
+          fillLinearGradientEndPoint={centeredGrad?.end}
+        />
+      );
+    }
+
+    return (
+      <Rect
+        x={0}
+        y={0}
+        width={wPx}
+        height={hPx}
+        cornerRadius={
+          kind === "pill"
+            ? Math.min(wPx, hPx) / 2
+            : (overrideCornerRadius ?? cornerRadius)
+        }
+        {...commonProps}
+        fillLinearGradientStartPoint={surface.gradient?.start}
+        fillLinearGradientEndPoint={surface.gradient?.end}
+      />
+    );
+  };
 
   return (
     <Group
@@ -397,6 +487,16 @@ export function KonvaBlockNode({
       onTap={(e) => {
         e.cancelBubble = true;
         onSelect(block.id, false);
+      }}
+      onDblClick={(e) => {
+        if (isPanMode || block.locked || block.type !== "text") return;
+        e.cancelBubble = true;
+        onStartInlineEdit?.(block);
+      }}
+      onDblTap={(e) => {
+        if (isPanMode || block.locked || block.type !== "text") return;
+        e.cancelBubble = true;
+        onStartInlineEdit?.(block);
       }}
       onDragStart={(e) => {
         e.cancelBubble = true;
@@ -495,35 +595,40 @@ export function KonvaBlockNode({
                 : undefined
             }
           />
-          <Text
-            x={6}
-            y={2}
-            width={Math.max(12, wPx - 12)}
-            height={Math.max(12, hPx - 4)}
-            text={block.content.text || block.content.title || block.label}
-            fontFamily={resolveKonvaFont(
-              block.style.fontFamily ?? settings.fontFamily,
-            )}
-            fontSize={block.style.fontSize ?? 20}
-            fontStyle={resolveFontStyle(block.style.fontWeight ?? "bold")}
-            fill={block.style.textColor || "#ffffff"}
-            align={block.style.textAlign ?? "center"}
-            verticalAlign="middle"
-            lineHeight={block.style.lineHeight ?? 1.25}
-            letterSpacing={block.style.letterSpacing ?? 0}
-            wrap="word"
-            ellipsis
-            shadowColor={hexToRgba(block.style.shadowColor || "#000000", 0.55)}
-            shadowBlur={
-              block.style.shadowEnabled ? (block.style.shadowBlur ?? 10) : 6
-            }
-            shadowOffsetY={
-              block.style.shadowEnabled ? (block.style.shadowY ?? 3) : 2
-            }
-            listening={false}
-          />
+          {editingId !== block.id ? (
+            <Text
+              x={6}
+              y={2}
+              width={Math.max(12, wPx - 12)}
+              height={Math.max(12, hPx - 4)}
+              text={block.content.text || block.content.title || block.label}
+              fontFamily={resolveKonvaFont(
+                block.style.fontFamily ?? settings.fontFamily,
+              )}
+              fontSize={block.style.fontSize ?? 20}
+              fontStyle={resolveFontStyle(block.style.fontWeight ?? "bold")}
+              fill={block.style.textColor || "#ffffff"}
+              align={block.style.textAlign ?? "center"}
+              verticalAlign="middle"
+              lineHeight={block.style.lineHeight ?? 1.25}
+              letterSpacing={block.style.letterSpacing ?? 0}
+              wrap="word"
+              ellipsis
+              shadowColor={hexToRgba(block.style.shadowColor || "#000000", 0.55)}
+              shadowBlur={
+                block.style.shadowEnabled ? (block.style.shadowBlur ?? 10) : 6
+              }
+              shadowOffsetY={
+                block.style.shadowEnabled ? (block.style.shadowY ?? 3) : 2
+              }
+              listening={false}
+            />
+          ) : null}
         </>
       ) : null}
+
+      {/* 1b. Dynamic Shape Block */}
+      {block.type === "shape" ? renderSurfaceRect() : null}
 
       {/* 2. Divider */}
       {block.type === "divider" ? (
@@ -1041,12 +1146,14 @@ export function KonvaBlockNode({
                 childrenByParent={childrenByParent}
                 selectedSet={selectedSet}
                 hoveredId={hoveredId}
+                editingId={editingId}
                 targetWidthPx={targetWidthPx}
                 settings={settings}
                 isPanMode={isPanMode}
                 onRegisterNode={onRegisterNode}
                 onHoverChange={onHoverChange}
                 onSelect={onSelect}
+                onStartInlineEdit={onStartInlineEdit}
                 onDragStartNode={onDragStartNode}
                 onDragMoveNode={onDragMoveNode}
                 onDragEndNode={onDragEndNode}
@@ -1062,12 +1169,14 @@ export function KonvaBlockNode({
               childrenByParent={childrenByParent}
               selectedSet={selectedSet}
               hoveredId={hoveredId}
+              editingId={editingId}
               targetWidthPx={targetWidthPx}
               settings={settings}
               isPanMode={isPanMode}
               onRegisterNode={onRegisterNode}
               onHoverChange={onHoverChange}
               onSelect={onSelect}
+              onStartInlineEdit={onStartInlineEdit}
               onDragStartNode={onDragStartNode}
               onDragMoveNode={onDragMoveNode}
               onDragEndNode={onDragEndNode}

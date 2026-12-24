@@ -8,6 +8,7 @@ import {
   ChevronDown,
   LayoutGrid,
   List,
+  Loader2,
   Menu,
   Plus,
   ScanLine,
@@ -15,6 +16,10 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import {
+  getDefaultStarterForTheme,
+  type TargetDesignStarter,
+} from "@/constants/target-designer";
 import type { CampaignCardItem, SidebarUser, ThemePreset } from "@/types";
 import { STUDIO_TEMPLATES } from "@/features/studio/templates";
 import { Button } from "@/components/ui/button";
@@ -73,6 +78,9 @@ export function DashboardWorkspace({
   const [searchQuery, setSearchQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState<ThemePreset>("visionos");
+  const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(
+    null,
+  );
   const [nowMs] = useState(() => Date.now());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -120,6 +128,53 @@ export function DashboardWorkspace({
     setSelectedTheme(theme);
     setCreateOpen(true);
     setMobileNavOpen(false);
+  }
+
+  async function handleInstantCreate(options: {
+    id: string;
+    title: string;
+    theme: ThemePreset;
+    targetStarterId?: string;
+  }) {
+    if (creatingTemplateId) return;
+    setCreatingTemplateId(options.id);
+    try {
+      const res = await fetch("/api/campaigns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: options.title,
+          theme: options.theme,
+          targetStarterId: options.targetStarterId,
+        }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { campaign: { id: string } };
+      router.push(`/studio/${data.campaign.id}`);
+      router.refresh();
+    } finally {
+      setCreatingTemplateId(null);
+    }
+  }
+
+  function handleInstantCreateScenario(starter: TargetDesignStarter) {
+    const cleanTitle = tRoot(starter.nameKey).replace(/\s*\([^)]*\)\s*$/, "");
+    void handleInstantCreate({
+      id: starter.id,
+      title: cleanTitle,
+      theme: starter.pairedTheme,
+      targetStarterId: starter.id,
+    });
+  }
+
+  function handleInstantCreateTheme(theme: ThemePreset) {
+    const starter = getDefaultStarterForTheme(theme);
+    void handleInstantCreate({
+      id: theme,
+      title: tRoot(`templates.${theme}.name`),
+      theme,
+      targetStarterId: starter.id,
+    });
   }
 
   function handleFocusSearch() {
@@ -232,7 +287,7 @@ export function DashboardWorkspace({
               user={user}
               campaigns={items}
               nowMs={nowMs}
-              onCreateWithTheme={handleOpenCreate}
+              onCreateWithTheme={handleInstantCreateTheme}
               onViewAllFiles={() => handleSelectSection("myFiles")}
               onViewTemplates={() => handleSelectSection("templates")}
             />
@@ -255,21 +310,28 @@ export function DashboardWorkspace({
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5">
-                  {STUDIO_TEMPLATES.slice(0, 5).map((tpl) => (
-                    <button
-                      key={tpl.id}
-                      type="button"
-                      onClick={() => handleOpenCreate(tpl.id)}
-                      className="group flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors hover:border-foreground/25"
-                    >
-                      <TemplateVisualPreview tpl={tpl} compact />
-                      <div className="border-t border-border px-2.5 py-2">
-                        <p className="truncate text-xs font-medium text-foreground">
-                          {tRoot(tpl.nameKey)}
-                        </p>
-                      </div>
-                    </button>
-                  ))}
+                  {STUDIO_TEMPLATES.slice(0, 5).map((tpl) => {
+                    const isCreating = creatingTemplateId === tpl.id;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        disabled={creatingTemplateId !== null}
+                        onClick={() => handleInstantCreateTheme(tpl.id)}
+                        className="group relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left transition-colors hover:border-foreground/25 disabled:pointer-events-none disabled:opacity-65"
+                      >
+                        <TemplateVisualPreview tpl={tpl} compact />
+                        <div className="flex items-center justify-between gap-1.5 border-t border-border px-2.5 py-2">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            {tRoot(tpl.nameKey)}
+                          </p>
+                          {isCreating ? (
+                            <Loader2 className="size-3 shrink-0 animate-spin text-[#0d99ff]" />
+                          ) : null}
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -438,7 +500,8 @@ export function DashboardWorkspace({
             </div>
           ) : activeSection === "templates" ? (
             <TemplatesGallery
-              onSelectTemplate={(theme) => handleOpenCreate(theme)}
+              creatingId={creatingTemplateId}
+              onSelectScenario={handleInstantCreateScenario}
             />
           ) : activeSection === "settings" ? (
             <SettingsPanel user={user} />

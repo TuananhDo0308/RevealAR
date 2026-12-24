@@ -142,11 +142,22 @@
     },
     "templatesSection": {
       "useTemplate": "Dùng mẫu này",
+      "creatingInstant": "Đang mở Studio...",
+      "scopes": {
+        "all": "Tất cả (18)",
+        "targets": "Ấn phẩm mục tiêu (10)",
+        "spatial": "Thẻ AR 3D (8)"
+      },
+      "targetSectionTitle": "Ấn phẩm mục tiêu & Kịch bản trọn bộ",
+      "targetSectionSubtitle": "Chọn mẫu in sẵn (menu, danh thiếp, poster, bao bì, thiệp mời...) đã ghép sẵn bộ thẻ AR 3D tương ứng — vào Studio sửa tự do & xuất in.",
+      "spatialSectionTitle": "Bố cục Thẻ AR Không Gian 3D",
+      "spatialSectionSubtitle": "Áp dụng nhanh bố cục thẻ nổi 3D (Video, Audio, Đánh giá 5★, KPI...) quanh ảnh mục tiêu có sẵn của bạn.",
       "categories": {
-        "all": "Tất cả (8)",
-        "exhibition": "Triển lãm & Bảo tàng",
-        "commerce": "Bán lẻ & F&B",
-        "brand": "Thương hiệu & Sự kiện"
+        "all": "Tất cả",
+        "commerce": "Menu, Bán lẻ & Bao bì",
+        "brand": "Danh thiếp & Thương hiệu",
+        "event": "Sự kiện & Thiệp mời",
+        "exhibition": "Triển lãm & Bảo tàng"
       },
       "comingSoonTitle": "Tính năng đang hoàn thiện",
       "comingSoonDescription": "Khu vực này sẽ sớm có mặt trong bản cập nhật kế tiếp của RevealAR."
@@ -194,6 +205,7 @@
       "descriptionLabel": "Mô tả ngắn (tùy chọn)",
       "descriptionPlaceholder": "Ghi chú nhanh về chiến dịch...",
       "templateLabel": "Phong cách khởi tạo",
+      "targetTemplateAttached": "Đã ghép sẵn mẫu ấn phẩm mục tiêu — mở thẳng Target Designer",
       "submit": "Tạo & Mở Studio",
       "creating": "Đang khởi tạo...",
       "error": "Không thể tạo dự án lúc này. Vui lòng thử lại."
@@ -347,6 +359,7 @@
     "toggleSidebar": "Thu gọn thanh bên",
     "renameProject": "Đổi tên dự án",
     "unsavedBadge": "Có thay đổi chưa lưu",
+    "modeTarget": "Mục tiêu",
     "mode2d": "2D",
     "mode2D": "2D",
     "mode3d": "3D",
@@ -412,9 +425,121 @@
     "targets": {
       "heading": "Ảnh nhận diện ({count})",
       "addTarget": "Thêm ảnh",
+      "designTarget": "Thiết kế mục tiêu AR",
       "replaceImage": "Đổi ảnh nhận diện",
       "targetName": "Tên ảnh nhận diện",
       "deleteTarget": "Xóa ảnh này"
+    },
+    "targetDesigner": {
+      "scoreHint": "Điểm độ sắc nét & điểm góc giúp 8th Wall nhận diện nhanh, chống rung.",
+      "rating": {
+        "excellent": "Rất tốt",
+        "good": "Ổn",
+        "weak": "Cần thêm họa tiết"
+      },
+      "boostAr": "Tăng điểm AR",
+      "starterButton": "Kho mẫu in",
+      "sidebarTitle": "Mẫu mục tiêu AR",
+      "openFullGallery": "Xem lưới lớn",
+      "galleryTitle": "Kho mẫu ấn phẩm mục tiêu AR",
+      "gallerySubtitle": "Chọn 1 trong 10 mẫu bố cục đã tối ưu điểm góc nhận diện 8th Wall (90+ điểm AR), sau đó chỉnh sửa chữ, màu, logo & xuất file in.",
+      "allRatios": "Tất cả khổ",
+      "noMatchingTemplates": "Chưa có mẫu phù hợp bộ lọc này.",
+      "useTemplate": "Dùng mẫu này",
+      "creatingInstant": "Đang mở Studio...",
+      "layersHeading": "Lớp trên ấn phẩm ({count})",
+      "layersEmpty": "Chưa có thành phần nào. Bấm thanh công cụ phía trên để thêm chữ, hình hoặc mã QR.",
+      "categories": {
+        "all": "Tất cả (10)",
+        "brand": "Thương hiệu & Danh thiếp",
+        "event": "Sự kiện & Thiệp mời",
+        "commerce": "Menu, Sale & Bao bì",
+        "exhibition": "Triển lãm & Di sản",
+        "allShort": "Tất cả",
+        "brandShort": "Danh thiếp",
+        "eventShort": "Sự kiện",
+        "commerceShort": "Bán lẻ",
+        "exhibitionShort": "Triển lãm"
+      },
+      "starters": {
+        "techCard": "Thẻ công nghệ (16:9)",
+        "executiveCard": "Danh thiếp Executive (16:9)",
+        "heritagePoster": "Poster Di sản (3:4)",
+        "galleryExhibit": "Bảng Trưng bày Gallery (3:4)",
+        "eventConcert": "Poster Concert / Lễ hội (3:4)",
+        "vipGala": "Thiệp mời VIP / Gala (3:4)",
+        "cafeMenu": "Thực đơn Cafe / Nhà hàng (A5)",
+        "flashSale": "Standee Flash Sale (A5)",
+        "productBox": "Nhãn Bao bì / Unbox (1:1)",
+        "minimalSquare": "Tối giản Kiến trúc (1:1)"
+      },
+      "starterDescs": {
+        "techCard": "Nền xanh đậm công nghệ kèm họa tiết hình học sắc nét và nhãn QR góc phải.",
+        "executiveCard": "Danh thiếp chia đôi sáng/tối thanh lịch, nhấn vạch vàng kim và khối QR quét hồ sơ.",
+        "heritagePoster": "Giấy dó ấm áp, khung viền vàng đôi và họa tiết sóng cổ điển cho bảo tàng & triển lãm.",
+        "galleryExhibit": "Bảng chú thích tác phẩm nền than chì chuẩn bảo tàng đương đại, tích hợp Audio AR.",
+        "eventConcert": "Tông tím neon tương phản cao, lịch diễn rõ ràng và mã QR kích hoạt Video Trailer 3D.",
+        "vipGala": "Đen obsidian kết hợp chữ serif vàng champagne sang trọng cho sự kiện ra mắt & tiệc VIP.",
+        "cafeMenu": "Tông cà phê đậm, tiêu đề cam đất nổi bật kèm danh sách món đặc trưng và QR đặt bàn.",
+        "flashSale": "Standee bán lẻ tương phản mạnh đỏ-vàng thu hút khách quét nhận voucher & xem review 5★.",
+        "productBox": "Tem vỏ hộp màu xanh lục bảo kèm chữ Scan to Unbox hướng dẫn sử dụng & bảo hành.",
+        "minimalSquare": "Bố cục vuông kiến trúc tối giản kết hợp lưới mảnh cực dễ bắt điểm trên 8th Wall."
+      },
+      "addText": "Thêm chữ",
+      "addShape": "Thêm khối hình",
+      "addImage": "Thêm ảnh / Logo",
+      "addQrBadge": "Thêm nhãn QR Quét AR",
+      "addDivider": "Thêm đường kẻ",
+      "elementsTitle": "Thành phần ấn phẩm",
+      "elementsHint": "Bấm để thêm vào mặt in mục tiêu rồi kéo thả chỉnh vị trí.",
+      "elementDescs": {
+        "text": "Tiêu đề, mô tả, giá món hoặc thông tin liên hệ.",
+        "shape": "Khung viền, thẻ nổi hoặc mảng màu nền tạo tương phản.",
+        "image": "Chèn logo thương hiệu, ảnh sản phẩm hoặc tem nhãn.",
+        "qrBadge": "Mã QR trỏ thẳng link quét WebAR /scan của chiến dịch.",
+        "divider": "Đường kẻ nhấn phân tách bố cục gọn gàng."
+      },
+      "sizeSection": "Khổ in ấn phẩm",
+      "downloadPrint": "Tải in PNG",
+      "applyTarget": "Áp dụng làm mục tiêu",
+      "applied": "Đã áp dụng",
+      "bgSection": "Nền ấn phẩm (Artboard)",
+      "bgModes": {
+        "solid": "Màu đơn",
+        "gradient": "Chuyển sắc",
+        "image": "Ảnh nền"
+      },
+      "angle": "Góc chuyển sắc",
+      "uploadBgPhoto": "Tải ảnh nền từ máy",
+      "patternSection": "Họa tiết tăng điểm AR",
+      "patternHint": "Thêm các điểm góc tinh tế giúp camera bắt ảnh nhanh và đứng vững hơn.",
+      "patterns": {
+        "none": "Không dùng",
+        "geometric": "Hình học sắc nét",
+        "editorial-grid": "Lưới kiến trúc",
+        "heritage-waves": "Sóng cổ điển",
+        "botanical-dots": "Chấm hữu cơ"
+      },
+      "opacity": "Độ mờ đục",
+      "textContent": "Nội dung chữ",
+      "fontFamily": "Font chữ",
+      "fontSize": "Cỡ chữ",
+      "textColor": "Màu chữ",
+      "uploadLogo": "Tải ảnh / Logo từ máy",
+      "fillColor": "Màu nền",
+      "strokeColor": "Màu viền",
+      "radius": "Bo góc",
+      "shapeSection": "Hình dạng (Dynamic Shape)",
+      "shapeKinds": {
+        "rect": "Chữ nhật",
+        "ellipse": "Tròn / Elip",
+        "pill": "Viên thuốc (Pill)",
+        "polygon": "Đa giác (3–12 cạnh)",
+        "star": "Ngôi sao (3–16 cánh)"
+      },
+      "shapeSides": "Số cạnh",
+      "shapePoints": "Số cánh sao",
+      "shapeInnerRatio": "Độ sâu cánh sao"
     },
     "layers": {
       "heading": "Đối tượng ({count})",
@@ -446,6 +571,10 @@
         "card": {
           "name": "Thẻ kính",
           "description": "Khung nền trong suốt đa năng, nội dung hoàn toàn tùy chọn."
+        },
+        "shape": {
+          "name": "Khối hình 3D",
+          "description": "Hình tròn, đa giác, ngôi sao hoặc viên thuốc nổi 3D tùy chỉnh tự do."
         },
         "divider": {
           "name": "Đường kẻ",

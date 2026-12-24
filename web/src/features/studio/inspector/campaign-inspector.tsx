@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, Copy, Loader2, Lock, Upload } from "lucide-react";
+import { Check, Copy, Loader2, Lock, PenTool, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Campaign, Target } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ interface CampaignInspectorProps {
   onUpdateCampaign: (patch: Partial<Campaign>) => void;
   onUpdateTarget: (patch: Partial<Target>) => void;
   onUploadTargetImage: (file: File) => void;
+  onOpenTargetDesigner?: () => void;
 }
 
 export function CampaignInspector({
@@ -26,6 +27,7 @@ export function CampaignInspector({
   onUpdateCampaign,
   onUpdateTarget,
   onUploadTargetImage,
+  onOpenTargetDesigner,
 }: CampaignInspectorProps) {
   const t = useTranslations("studio.inspector");
   const tTargets = useTranslations("studio.targets");
@@ -131,20 +133,34 @@ export function CampaignInspector({
                 e.target.value = "";
               }}
             />
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-8 w-full text-xs"
-              disabled={uploading}
-              onClick={() => targetFileRef.current?.click()}
-            >
-              {uploading ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Upload className="size-3.5" />
-              )}
-              {tTargets("replaceImage")}
-            </Button>
+            <div className="space-y-1.5">
+              {onOpenTargetDesigner ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 w-full bg-[#0d99ff] text-xs font-medium text-white hover:bg-[#0b87e3]"
+                  onClick={onOpenTargetDesigner}
+                >
+                  <PenTool className="size-3.5" />
+                  {tTargets("designTarget")}
+                </Button>
+              ) : null}
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-full text-xs"
+                disabled={uploading}
+                onClick={() => targetFileRef.current?.click()}
+              >
+                {uploading ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Upload className="size-3.5" />
+                )}
+                {tTargets("replaceImage")}
+              </Button>
+            </div>
           </div>
         </>
       ) : null}

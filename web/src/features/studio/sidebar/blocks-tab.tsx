@@ -3,6 +3,7 @@
 import {
   AtSign,
   ExternalLink,
+  Hexagon,
   Image as ImageIcon,
   Play,
   Sparkles,
@@ -43,6 +44,14 @@ function ComponentMiniPreview({ type }: { type: SpatialBlockType }) {
             <div className="h-1.5 w-10 rounded-full bg-white/45" />
             <div className="mt-1 h-1 w-14 rounded-full bg-white/20" />
           </div>
+        </div>
+      );
+    case "shape":
+      return (
+        <div className="flex h-11 w-full items-center justify-center gap-1.5 rounded-md bg-zinc-950/75 px-2">
+          <span className="size-3.5 rounded-full bg-[#2f7cf6]" />
+          <Hexagon className="size-4 fill-indigo-500/80 text-indigo-300" />
+          <Star className="size-3.5 fill-amber-400 text-amber-300" />
         </div>
       );
     case "divider":
@@ -187,7 +196,7 @@ export function BlocksTab({ onAddBlock }: BlocksTabProps) {
                 }}
                 onClick={() => onAddBlock(type)}
                 title={t(`types.${type}.description`)}
-                className="group flex cursor-grab flex-col gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.02] p-1.5 text-left transition-all hover:border-[#2f7cf6]/60 hover:bg-white/[0.06] active:cursor-grabbing"
+                className="group flex cursor-grab flex-col gap-1.5 rounded-lg border border-border bg-card/70 p-1.5 text-left transition-all hover:border-[#2f7cf6]/60 hover:bg-accent/50 active:cursor-grabbing"
               >
                 <ComponentMiniPreview type={type} />
                 <span className="truncate px-0.5 text-[11px] font-medium text-foreground">

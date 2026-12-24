@@ -6,6 +6,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { campaigns, targets, type ThemePreset } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import {
+  adaptBlocksToTargetAspect,
+  getDefaultStarterForTheme,
+  getTargetStarterById,
+} from "@/constants/target-designer";
+import { renderTargetDesignToDataUri } from "@/lib/render-target-svg";
 import { getTemplateById } from "@/features/studio/templates";
 
 const createCampaignSchema = z.object({
@@ -23,6 +29,7 @@ const createCampaignSchema = z.object({
       "realEstate",
     ])
     .default("visionos"),
+  targetStarterId: z.string().trim().max(64).optional(),
 });
 
 function slugify(input: string): string {
@@ -101,8 +108,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const { title, description, theme } = parsed.data;
+    const { title, description, theme, targetStarterId } = parsed.data;
     const template = getTemplateById(theme as ThemePreset);
+    const targetStarter =
+      getTargetStarterById(targetStarterId) ??
+      getDefaultStarterForTheme(template.id);
+    const initialTargetDesign = targetStarter.create(title);
+    const initialImageUrl = renderTargetDesignToDataUri(initialTargetDesign);
+    const initialAspectRatio =
+      initialTargetDesign.width / Math.max(1, initialTargetDesign.height);
     const campaignId = `cmp_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const targetId = `tgt_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const slug = slugify(title);
@@ -132,9 +146,13 @@ export async function POST(request: Request) {
         campaignId,
         targetIndex: 0,
         name: "Ảnh mục tiêu #1",
-        imageUrl: "/samples/default-target.svg",
-        aspectRatio: 1.5,
-        blocks: template.createStarterBlocks(title),
+        imageUrl: initialImageUrl,
+        aspectRatio: initialAspectRatio,
+        blocks: adaptBlocksToTargetAspect(
+          template.createStarterBlocks(title),
+          initialAspectRatio,
+        ),
+        targetDesign: initialTargetDesign,
       })
       .returning();
 

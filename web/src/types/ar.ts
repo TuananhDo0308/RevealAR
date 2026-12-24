@@ -18,6 +18,7 @@ export type SpatialBlockType =
   | "text"
   | "button"
   | "card"
+  | "shape"
   | "divider"
   | "image"
   | "video"
@@ -58,6 +59,12 @@ export interface SpatialBlockStyle {
   borderRadius?: number;
   /** Optional individual 4-corner radii: [topLeft, topRight, bottomRight, bottomLeft] */
   borderRadii?: [number, number, number, number];
+  /** Dynamic geometric shape kind for shape & card blocks */
+  shapeKind?: TargetShapeKind;
+  /** Sides (polygon 3-12) or points (star 3-16) */
+  shapeSides?: number;
+  /** Inner radius ratio (0.2-0.85) for star shapes */
+  shapeInnerRatio?: number;
   /** Figma Clip content: clip child layers inside container bounds */
   clipContent?: boolean;
   opacity?: number;
@@ -148,6 +155,91 @@ export interface CampaignSettings {
   studioBg?: string;
   enableAntiJitter: boolean;
   showWatermark: boolean;
+}
+
+export type TargetAspectPresetId =
+  | "card-16-9"
+  | "poster-3-4"
+  | "square-1-1"
+  | "menu-a5";
+
+export type TargetTemplateCategory =
+  | "brand"
+  | "event"
+  | "commerce"
+  | "exhibition";
+
+export type TargetPatternStyle =
+  | "none"
+  | "geometric"
+  | "editorial-grid"
+  | "heritage-waves"
+  | "botanical-dots";
+
+export type TargetElementType =
+  | "group"
+  | "text"
+  | "shape"
+  | "image"
+  | "qrBadge"
+  | "divider";
+
+export type TargetShapeKind = "rect" | "ellipse" | "pill" | "polygon" | "star";
+
+export interface TargetElement {
+  id: string;
+  type: TargetElementType;
+  label: string;
+  parentId?: string | null;
+  visible?: boolean;
+  locked?: boolean;
+  collapsed?: boolean;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation?: number;
+  opacity?: number;
+  text?: string;
+  fontSize?: number;
+  fontWeight?: "normal" | "medium" | "semibold" | "bold";
+  fontFamily?: CampaignFontFamily;
+  lineHeight?: number;
+  letterSpacing?: number;
+  align?: "left" | "center" | "right";
+  color?: string;
+  fillType?: "none" | "solid" | "gradient";
+  fill?: string;
+  fillGradientTo?: string;
+  fillGradientAngle?: number;
+  stroke?: string;
+  strokeWidth?: number;
+  strokeStyle?: "solid" | "dashed";
+  shadowEnabled?: boolean;
+  shadowColor?: string;
+  shadowBlur?: number;
+  shadowY?: number;
+  borderRadius?: number;
+  borderRadii?: [number, number, number, number];
+  shapeKind?: TargetShapeKind;
+  shapeSides?: number;
+  shapeInnerRatio?: number;
+  imageUrl?: string;
+}
+
+export interface TargetDesign {
+  presetId: TargetAspectPresetId;
+  width: number;
+  height: number;
+  backgroundType: "solid" | "gradient" | "image";
+  bgColor: string;
+  bgColorTo: string;
+  bgAngle: number;
+  bgImageUrl?: string;
+  pattern: TargetPatternStyle;
+  patternColor: string;
+  patternOpacity: number;
+  elements: TargetElement[];
 }
 
 export interface EighthWallTargetData {

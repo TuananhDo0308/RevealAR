@@ -1,5 +1,11 @@
-import type { SpatialBlock } from "./ar";
+import type {
+  SpatialBlock,
+  TargetAspectPresetId,
+  TargetDesign,
+  TargetElement,
+} from "./ar";
 import type { Campaign, Target } from "./campaign";
+import type { TargetDesignStarter } from "@/constants/target-designer";
 
 export type AlignAxis =
   | "left"
@@ -11,7 +17,7 @@ export type AlignAxis =
 
 export type DistributeAxis = "horizontal" | "vertical";
 export type FlipAxis = "horizontal" | "vertical";
-export type StudioViewMode = "2d" | "3d" | "preview";
+export type StudioViewMode = "target" | "2d" | "3d" | "preview";
 export type LeftSidebarTab = "layers" | "blocks" | "templates";
 export type RightInspectorTab = "design" | "project";
 
@@ -38,6 +44,7 @@ export type BlockBatchUpdates = Record<string, Partial<SpatialBlock>>;
 export interface StudioWorkspaceProps {
   initialCampaign: Campaign;
   initialTargets: Target[];
+  initialViewMode?: StudioViewMode;
 }
 
 export interface InspectorPanelProps {
@@ -74,4 +81,31 @@ export interface InspectorPanelProps {
   onDetachBlock: (id: string) => void;
   onDuplicateSelected: () => void;
   onDeleteSelected: () => void;
+  targetDesign?: TargetDesign;
+  selectedTargetElements?: TargetElement[];
+  targetArScore?: { score: number; rating: "excellent" | "good" | "weak" };
+  applyingTarget?: boolean;
+  justAppliedTarget?: boolean;
+  onChangeTargetDesign?: (next: TargetDesign) => void;
+  onChangeTargetAspect?: (presetId: TargetAspectPresetId) => void;
+  onSelectTargetStarter?: (starter: TargetDesignStarter) => void;
+  onBoostTargetAr?: () => void;
+  onApplyTarget?: () => void;
+  onDownloadTargetPrint?: () => void;
+  onUpdateTargetElement?: (
+    id: string,
+    patch: Partial<TargetElement>,
+    recordHistory?: boolean,
+  ) => void;
+  onUpdateSelectedTargetElements?: (
+    patch: Partial<TargetElement>,
+    recordHistory?: boolean,
+  ) => void;
+  onAlignTargetElements?: (axis: AlignAxis) => void;
+  onDistributeTargetElements?: (axis: DistributeAxis) => void;
+  onFlipTargetElements?: (axis: FlipAxis) => void;
+  onDuplicateSelectedTargetElements?: () => void;
+  onDeleteSelectedTargetElements?: () => void;
+  onUploadTargetAsset?: (file: File) => Promise<string | null>;
+  onOpenTargetDesigner?: () => void;
 }

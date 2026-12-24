@@ -142,11 +142,22 @@
     },
     "templatesSection": {
       "useTemplate": "Use template",
+      "creatingInstant": "Opening Studio...",
+      "scopes": {
+        "all": "All (18)",
+        "targets": "Print Targets (10)",
+        "spatial": "3D AR Cards (8)"
+      },
+      "targetSectionTitle": "Print Targets & Complete AR Scenarios",
+      "targetSectionSubtitle": "Start from print-ready menus, business cards, posters, packaging & invites paired with matching 3D AR cards.",
+      "spatialSectionTitle": "3D Spatial AR Card Layouts",
+      "spatialSectionSubtitle": "Apply ready-made floating 3D layouts (Video, Audio, 5★ Ratings, KPIs) around your own artwork.",
       "categories": {
-        "all": "All (8)",
-        "exhibition": "Exhibition & Museum",
-        "commerce": "Retail & F&B",
-        "brand": "Brand & Events"
+        "all": "All",
+        "commerce": "Menu, Retail & Box",
+        "brand": "Cards & Brand",
+        "event": "Events & Invites",
+        "exhibition": "Exhibition & Museum"
       },
       "comingSoonTitle": "Coming soon",
       "comingSoonDescription": "This section will arrive in an upcoming RevealAR update."
@@ -194,6 +205,7 @@
       "descriptionLabel": "Short description (optional)",
       "descriptionPlaceholder": "Quick note about this campaign...",
       "templateLabel": "Starter style",
+      "targetTemplateAttached": "Print target template attached — opens directly in Target Designer",
       "submit": "Create & Open Studio",
       "creating": "Creating...",
       "error": "Unable to create project. Please try again."
@@ -347,6 +359,7 @@
     "toggleSidebar": "Collapse sidebar",
     "renameProject": "Rename project",
     "unsavedBadge": "Unsaved changes",
+    "modeTarget": "Target",
     "mode2d": "2D",
     "mode2D": "2D",
     "mode3d": "3D",
@@ -412,9 +425,121 @@
     "targets": {
       "heading": "Targets ({count})",
       "addTarget": "Add target",
+      "designTarget": "Design AR Target",
       "replaceImage": "Replace target image",
       "targetName": "Target name",
       "deleteTarget": "Delete target"
+    },
+    "targetDesigner": {
+      "scoreHint": "Corner contrast and texture density score for fast, rock-solid 8th Wall tracking.",
+      "rating": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "weak": "Low detail"
+      },
+      "boostAr": "Boost AR",
+      "starterButton": "Templates",
+      "sidebarTitle": "Target Templates",
+      "openFullGallery": "Full gallery",
+      "galleryTitle": "AR Target Print Templates",
+      "gallerySubtitle": "Pick from 10 print-ready templates tuned for 90+ 8th Wall tracking scores, then customize text, logo, colors & export.",
+      "allRatios": "All sizes",
+      "noMatchingTemplates": "No templates match this filter.",
+      "useTemplate": "Use template",
+      "creatingInstant": "Opening Studio...",
+      "layersHeading": "Artboard layers ({count})",
+      "layersEmpty": "No layers yet. Use the toolbar above to insert text, shapes, logos, or a QR badge.",
+      "categories": {
+        "all": "All (10)",
+        "brand": "Brand & Cards",
+        "event": "Events & Invites",
+        "commerce": "Menu, Sale & Box",
+        "exhibition": "Exhibition & Art",
+        "allShort": "All",
+        "brandShort": "Cards",
+        "eventShort": "Events",
+        "commerceShort": "Retail",
+        "exhibitionShort": "Gallery"
+      },
+      "starters": {
+        "techCard": "Tech Card (16:9)",
+        "executiveCard": "Executive Namecard (16:9)",
+        "heritagePoster": "Heritage Poster (3:4)",
+        "galleryExhibit": "Gallery Placard (3:4)",
+        "eventConcert": "Concert / Festival Poster (3:4)",
+        "vipGala": "VIP Gala Invitation (3:4)",
+        "cafeMenu": "Cafe & Bistro Menu (A5)",
+        "flashSale": "Flash Sale Standee (A5)",
+        "productBox": "Product Unbox Seal (1:1)",
+        "minimalSquare": "Minimal Architectural (1:1)"
+      },
+      "starterDescs": {
+        "techCard": "Deep navy gradient with crisp geometric keypoints and corner AR scan badge.",
+        "executiveCard": "Split ivory & obsidian business card with gold divider and instant 3D profile QR.",
+        "heritagePoster": "Warm parchment, double gold border, and heritage wave texture for cultural posters.",
+        "galleryExhibit": "Charcoal museum wall placard crafted for contemporary art and Audio AR guides.",
+        "eventConcert": "High-contrast indigo & magenta festival poster wired to launch floating 3D trailers.",
+        "vipGala": "Midnight obsidian with champagne gold trim and centered serif copy for VIP invites.",
+        "cafeMenu": "Dark espresso menu with warm terracotta header, signature items, and table booking QR.",
+        "flashSale": "Bold crimson & yellow retail promo standee designed to trigger AR vouchers & reviews.",
+        "productBox": "Deep emerald luxury packaging seal with Scan to Unbox guide and authenticity prompt.",
+        "minimalSquare": "Monochrome architectural square paired with a fine editorial grid for rapid tracking."
+      },
+      "addText": "Add text",
+      "addShape": "Add shape",
+      "addImage": "Add image / Logo",
+      "addQrBadge": "Add Scan AR QR badge",
+      "addDivider": "Add divider line",
+      "elementsTitle": "Artboard Components",
+      "elementsHint": "Click to insert onto the print target, then drag to arrange.",
+      "elementDescs": {
+        "text": "Headlines, subtitles, prices, or contact details.",
+        "shape": "Borders, pills, and contrast blocks for crisp layout.",
+        "image": "Upload a brand logo, badge, or product photo.",
+        "qrBadge": "Live QR badge linked directly to your /scan WebAR URL.",
+        "divider": "Clean accent rule to separate sections."
+      },
+      "sizeSection": "Print Aspect Ratio",
+      "downloadPrint": "Print PNG",
+      "applyTarget": "Apply as Target",
+      "applied": "Applied",
+      "bgSection": "Artboard Background",
+      "bgModes": {
+        "solid": "Solid",
+        "gradient": "Gradient",
+        "image": "Photo"
+      },
+      "angle": "Gradient angle",
+      "uploadBgPhoto": "Upload background photo",
+      "patternSection": "AR Keypoint Pattern",
+      "patternHint": "Subtle vector texture that increases visual corners for faster mobile lock.",
+      "patterns": {
+        "none": "None",
+        "geometric": "Sharp Geometric",
+        "editorial-grid": "Architectural Grid",
+        "heritage-waves": "Heritage Waves",
+        "botanical-dots": "Botanical Dots"
+      },
+      "opacity": "Opacity",
+      "textContent": "Text content",
+      "fontFamily": "Font family",
+      "fontSize": "Font size",
+      "textColor": "Text color",
+      "uploadLogo": "Upload image / Logo",
+      "fillColor": "Fill color",
+      "strokeColor": "Stroke color",
+      "radius": "Corner radius",
+      "shapeSection": "Dynamic Shape",
+      "shapeKinds": {
+        "rect": "Rectangle",
+        "ellipse": "Circle / Ellipse",
+        "pill": "Pill",
+        "polygon": "Polygon (3–12 sides)",
+        "star": "Star (3–16 points)"
+      },
+      "shapeSides": "Sides",
+      "shapePoints": "Star points",
+      "shapeInnerRatio": "Inner radius ratio"
     },
     "layers": {
       "heading": "Objects ({count})",
@@ -446,6 +571,10 @@
         "card": {
           "name": "Glass Card",
           "description": "Flexible spatial container with completely optional title and body."
+        },
+        "shape": {
+          "name": "Dynamic Shape",
+          "description": "Floating 3D circle, polygon, star, pill, or rectangle with custom fills."
         },
         "divider": {
           "name": "Divider",

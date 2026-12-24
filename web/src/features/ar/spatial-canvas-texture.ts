@@ -6,6 +6,7 @@ import type {
   CampaignFontFamily,
   CampaignSettings,
   SpatialBlock,
+  TargetShapeKind,
   ThemePreset,
 } from "@/types";
 
@@ -68,6 +69,66 @@ function drawRoundedRect(
   ctx.lineTo(x, y + tl);
   ctx.quadraticCurveTo(x, y, x + tl, y);
   ctx.closePath();
+}
+
+function traceShapePath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  radii: number | RadiiTuple,
+  shapeKind?: TargetShapeKind,
+  sides?: number,
+  innerRatio?: number,
+) {
+  const kind = shapeKind ?? "rect";
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+
+  if (kind === "ellipse") {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(1, w / 2), Math.max(1, h / 2), 0, 0, Math.PI * 2);
+    ctx.closePath();
+    return;
+  }
+
+  if (kind === "pill") {
+    drawRoundedRect(ctx, x, y, w, h, Math.min(w, h) / 2);
+    return;
+  }
+
+  if (kind === "polygon") {
+    const n = Math.max(3, Math.min(12, sides ?? 6));
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      const px = cx + Math.cos(a) * (w / 2);
+      const py = cy + Math.sin(a) * (h / 2);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    return;
+  }
+
+  if (kind === "star") {
+    const pts = Math.max(3, Math.min(16, sides ?? 5));
+    const ir = Math.max(0.2, Math.min(0.85, innerRatio ?? 0.45));
+    ctx.beginPath();
+    for (let i = 0; i < pts * 2; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / pts;
+      const factor = i % 2 === 0 ? 1 : ir;
+      const px = cx + Math.cos(a) * (w / 2) * factor;
+      const py = cy + Math.sin(a) * (h / 2) * factor;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    return;
+  }
+
+  drawRoundedRect(ctx, x, y, w, h, radii);
 }
 
 function drawWrappedText(
@@ -378,8 +439,20 @@ export async function renderBlockToCanvas(
     return canvas;
   }
 
-  // Card Background Surface (respecting Figma Fill, Stroke, Shadow overrides)
-  drawRoundedRect(ctx, inset, inset, width - inset * 2, height - inset * 2, radii);
+  // Card / Dynamic Shape Background Surface (respecting Figma Fill, Stroke, Shadow overrides)
+  traceShapePath(
+    ctx,
+    inset,
+    inset,
+    width - inset * 2,
+    height - inset * 2,
+    radii,
+    block.type === "shape" || block.type === "card"
+      ? block.style.shapeKind
+      : "rect",
+    block.style.shapeSides,
+    block.style.shapeInnerRatio,
+  );
 
   const isHeritage = theme === "heritage";
   const isMinimal = theme === "minimal";
@@ -460,6 +533,11 @@ export async function renderBlockToCanvas(
               ? accent
               : "rgba(255,255,255,0.2)";
     ctx.stroke();
+  }
+
+  // Pure Dynamic Shape block finishes right after Fill & Stroke
+  if (block.type === "shape") {
+    return canvas;
   }
 
   const textPrimary = isHeritage

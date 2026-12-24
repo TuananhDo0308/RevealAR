@@ -10,10 +10,14 @@ import {
   Group,
   Hand,
   Hash,
+  Hexagon,
   Image as ImageIcon,
+  Minus,
   MousePointer2,
   MousePointerClick,
+  PenTool,
   Play,
+  QrCode,
   Redo2,
   Scissors,
   Square,
@@ -30,6 +34,7 @@ import type {
   SpatialBlock,
   SpatialBlockType,
   StudioViewMode,
+  TargetElementType,
 } from "@/types";
 import { ColorPicker } from "@/components/ui/color-picker";
 import {
@@ -63,6 +68,8 @@ interface FloatingBottomDockProps {
   onUngroup: () => void;
   onDetachBlock: (id: string) => void;
   onDelete: () => void;
+  hasTargetSelection?: boolean;
+  onAddTargetElement?: (type: TargetElementType) => void;
 }
 
 function DockIconButton({
@@ -138,8 +145,11 @@ export function FloatingBottomDock({
   onUngroup,
   onDetachBlock,
   onDelete,
+  hasTargetSelection = false,
+  onAddTargetElement,
 }: FloatingBottomDockProps) {
   const t = useTranslations("studio");
+  const tTarget = useTranslations("studio.targetDesigner");
   const tCommon = useTranslations("common");
   const hasSelection = selectedBlocks.length > 0;
   const singleSelected =
@@ -160,6 +170,7 @@ export function FloatingBottomDock({
     label: string;
   }[] = [
     { type: "card", icon: Hash, label: t("blocks.types.card.name") },
+    { type: "shape", icon: Hexagon, label: t("blocks.types.shape.name") },
     { type: "text", icon: Type, label: t("blocks.types.text.name") },
     {
       type: "button",
@@ -170,20 +181,38 @@ export function FloatingBottomDock({
     { type: "badge", icon: Tag, label: t("blocks.types.badge.name") },
   ];
 
+  const targetCreateTools: {
+    type: TargetElementType;
+    icon: typeof Type;
+    label: string;
+  }[] = [
+    { type: "text", icon: Type, label: tTarget("addText") },
+    { type: "shape", icon: Square, label: tTarget("addShape") },
+    { type: "image", icon: ImageIcon, label: tTarget("addImage") },
+    { type: "qrBadge", icon: QrCode, label: tTarget("addQrBadge") },
+    { type: "divider", icon: Minus, label: tTarget("addDivider") },
+  ];
+
   const modes: {
     id: StudioViewMode;
     label: string;
     icon: typeof Square;
   }[] = [
+    { id: "target", label: t("modeTarget"), icon: PenTool },
     { id: "2d", label: t("mode2D"), icon: Square },
     { id: "3d", label: t("mode3D"), icon: Box },
     { id: "preview", label: t("modePreview"), icon: Play },
   ];
 
+  const showSpatialTools = viewMode === "2d" || viewMode === "3d";
+  const showSelectionPill =
+    (viewMode === "target" && hasTargetSelection) ||
+    (showSpatialTools && hasSelection);
+
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
-      {/* Contextual Selection Pill (Figma UI3 upper floating bar) */}
-      {hasSelection && viewMode !== "preview" ? (
+      {/* Contextual Selection Pill (Unified across Target, 2D & 3D) */}
+      {showSelectionPill ? (
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
           <button
             type="button"
@@ -232,7 +261,7 @@ export function FloatingBottomDock({
               <span>{t("ungroupShortcut")}</span>
             </button>
           ) : null}
-          {canDetachSingle && singleSelected ? (
+          {viewMode !== "target" && canDetachSingle && singleSelected ? (
             <button
               type="button"
               onClick={() => onDetachBlock(singleSelected.id)}
@@ -258,8 +287,8 @@ export function FloatingBottomDock({
 
       {/* Main Figma UI3 Floating Bottom Dock */}
       <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-border bg-popover/95 px-1.5 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-md dark:shadow-[0_14px_38px_rgba(0,0,0,0.55)]">
-        {/* Select & Hand Tools (2D Mode) */}
-        {viewMode === "2d" ? (
+        {/* Select & Hand Tools (2D & Target Modes) */}
+        {viewMode === "2d" || viewMode === "target" ? (
           <>
             <DockIconButton
               label={t("toolSelect")}
@@ -281,8 +310,63 @@ export function FloatingBottomDock({
           </>
         ) : null}
 
+        {/* Target Mode Quick Insert Tools + Group + Undo/Redo/Grid/Backdrop (Identical to 2D!) */}
+        {viewMode === "target" && onAddTargetElement ? (
+          <>
+            {targetCreateTools.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <DockIconButton
+                  key={tool.type}
+                  label={tool.label}
+                  onClick={() => onAddTargetElement(tool.type)}
+                >
+                  <Icon className="size-4" />
+                </DockIconButton>
+              );
+            })}
+            <DockIconButton label={t("createGroup")} onClick={onGroup}>
+              <FolderPlus className="size-4" />
+            </DockIconButton>
+
+            <span className="mx-1 h-5 w-px bg-border" />
+
+            <DockIconButton
+              label={t("undo")}
+              disabled={!canUndo}
+              onClick={onUndo}
+            >
+              <Undo2 className="size-4" />
+            </DockIconButton>
+            <DockIconButton
+              label={t("redo")}
+              disabled={!canRedo}
+              onClick={onRedo}
+            >
+              <Redo2 className="size-4" />
+            </DockIconButton>
+            <DockIconButton
+              label={t("grid")}
+              active={showGrid}
+              onClick={onToggleGrid}
+            >
+              <Grid3X3 className="size-4" />
+            </DockIconButton>
+            <ColorPicker
+              value={studioBg}
+              onChange={onChangeStudioBg}
+              swatches={STUDIO_BG_SWATCHES}
+              iconOnly
+              label={t("studioBackdrop")}
+              align="center"
+              className="size-8 rounded-lg border-transparent bg-transparent hover:bg-accent/70"
+            />
+            <span className="mx-1 h-5 w-px bg-border" />
+          </>
+        ) : null}
+
         {/* Quick Insert Tools (like Figma Frame / Shape / Text / Image) */}
-        {viewMode !== "preview" ? (
+        {showSpatialTools ? (
           <>
             {quickCreateTools.map((tool) => {
               const Icon = tool.icon;

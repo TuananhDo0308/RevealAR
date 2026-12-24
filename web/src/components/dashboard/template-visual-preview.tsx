@@ -1,510 +1,297 @@
 "use client";
 
-import { Play, Star, Volume2 } from "lucide-react";
-import type { TemplateDefinition } from "@/types";
+import { useEffect, useState } from "react";
+import {
+  adaptBlocksToTargetAspect,
+  getDefaultStarterForTheme,
+  type TargetDesignStarter,
+} from "@/constants/target-designer";
+import { renderBlockToCanvas } from "@/features/ar/spatial-canvas-texture";
+import { renderTargetDesignToDataUri } from "@/lib/render-target-svg";
+import { useTheme } from "@/components/theme-provider";
+import type { SpatialBlock, TemplateDefinition } from "@/types";
 import { cn } from "@/lib/utils";
 
 interface TemplateVisualPreviewProps {
   tpl: TemplateDefinition;
+  targetStarter?: TargetDesignStarter;
   compact?: boolean;
   className?: string;
 }
 
-function TargetBox({
-  bg,
-  label,
-  className,
-}: {
-  bg: string;
-  label: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "relative flex items-center justify-center overflow-hidden rounded-md border border-white/25 shadow-lg",
-        className,
-      )}
-      style={{ background: bg }}
-    >
-      <span className="absolute top-1 left-1 h-1.5 w-1.5 border-t border-l border-white/80" />
-      <span className="absolute top-1 right-1 h-1.5 w-1.5 border-t border-r border-white/80" />
-      <span className="absolute bottom-1 left-1 h-1.5 w-1.5 border-b border-l border-white/80" />
-      <span className="absolute right-1 bottom-1 h-1.5 w-1.5 border-r border-b border-white/80" />
-      <span className="rounded bg-black/45 px-1.5 py-0.5 font-mono text-[6px] font-semibold tracking-widest text-white/90">
-        {label}
-      </span>
-    </div>
-  );
+const PREVIEW_CACHE = new Map<string, string>();
+const IN_FLIGHT = new Map<string, Promise<string>>();
+
+function loadImg(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
-function VideoMiniPlayer({
-  accent,
-  label,
-  className,
-}: {
-  accent: string;
-  label: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "relative flex flex-col items-center justify-center overflow-hidden rounded-md border border-white/20 bg-gradient-to-br from-zinc-900 via-zinc-950 to-black shadow-lg",
-        className,
-      )}
-    >
-      <span
-        className="flex size-5 items-center justify-center rounded-full text-white shadow"
-        style={{ backgroundColor: accent }}
-      >
-        <Play className="ml-0.5 size-2.5 fill-current" />
-      </span>
-      <span className="mt-1 max-w-[90%] truncate text-[6px] font-medium text-white/80">
-        {label}
-      </span>
-    </div>
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+function sortRenderOrder(blocks: SpatialBlock[]): SpatialBlock[] {
+  const roots = blocks.filter((b) => !b.parentId && b.type !== "group");
+  const children = blocks.filter((b) => Boolean(b.parentId) && b.type !== "group");
+  return [...roots, ...children];
+}
+
+async function renderRealTemplateScene(
+  tpl: TemplateDefinition,
+  starter: TargetDesignStarter,
+  mode: "light" | "dark",
+): Promise<string> {
+  const canvasW = 720;
+  const canvasH = 450;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvasW;
+  canvas.height = canvasH;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+
+  // 1. Clean Figma-like Studio dotted canvas backdrop
+  const isDark = mode === "dark";
+  ctx.fillStyle = isDark ? "#131317" : "#f3f4f6";
+  ctx.fillRect(0, 0, canvasW, canvasH);
+
+  ctx.fillStyle = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.09)";
+  const dotStep = 18;
+  for (let y = dotStep / 2; y < canvasH; y += dotStep) {
+    for (let x = dotStep / 2; x < canvasW; x += dotStep) {
+      ctx.fillRect(x, y, 1.5, 1.5);
+    }
+  }
+
+  // 2. Build real TargetDesign + real SpatialBlocks
+  const design = starter.create("");
+  const aspectRatio = design.width / Math.max(1, design.height);
+  const targetW = 1;
+  const targetH = 1 / Math.max(0.4, Math.min(2.5, aspectRatio));
+  const rawBlocks = tpl.createStarterBlocks("");
+  const blocks = adaptBlocksToTargetAspect(rawBlocks, aspectRatio).filter(
+    (b) => b.visible && b.type !== "group",
   );
+
+  // 3. Compute exact scene bounding box (Target + all AR blocks)
+  let minX = -targetW / 2;
+  let maxX = targetW / 2;
+  let minY = -targetH / 2;
+  let maxY = targetH / 2;
+
+  for (const b of blocks) {
+    minX = Math.min(minX, b.x - b.width / 2);
+    maxX = Math.max(maxX, b.x + b.width / 2);
+    minY = Math.min(minY, b.y - b.height / 2);
+    maxY = Math.max(maxY, b.y + b.height / 2);
+  }
+
+  const sceneW = Math.max(0.5, maxX - minX);
+  const sceneH = Math.max(0.5, maxY - minY);
+  const padPx = 30;
+  const scale = Math.min(
+    (canvasW - padPx * 2) / sceneW,
+    (canvasH - padPx * 2) / sceneH,
+  );
+  const sceneCenterX = (minX + maxX) / 2;
+  const sceneCenterY = (minY + maxY) / 2;
+
+  const toPxX = (worldX: number) =>
+    canvasW / 2 + (worldX - sceneCenterX) * scale;
+  const toPxY = (worldY: number) =>
+    canvasH / 2 - (worldY - sceneCenterY) * scale;
+
+  // 4. Render Target Artwork & all SpatialBlocks in parallel via the REAL Studio renderer
+  const targetDataUri = renderTargetDesignToDataUri(design);
+  const orderedBlocks = sortRenderOrder(blocks);
+
+  const [targetImg, blockCanvases] = await Promise.all([
+    loadImg(targetDataUri),
+    Promise.all(
+      orderedBlocks.map((b) =>
+        renderBlockToCanvas(b, tpl.id, tpl.accentColor),
+      ),
+    ),
+  ]);
+
+  // 5. Draw real Target Artwork at exact (0, 0)
+  const tx = toPxX(-targetW / 2);
+  const ty = toPxY(targetH / 2);
+  const tw = targetW * scale;
+  const th = targetH * scale;
+  const targetRadius = Math.max(6, Math.min(14, tw * 0.04));
+
+  ctx.save();
+  ctx.shadowColor = isDark ? "rgba(0,0,0,0.55)" : "rgba(15,23,42,0.18)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  drawRoundedRect(ctx, tx, ty, tw, th, targetRadius);
+  ctx.fillStyle = design.bgColor || "#0f172a";
+  ctx.fill();
+  ctx.restore();
+
+  if (targetImg) {
+    ctx.save();
+    drawRoundedRect(ctx, tx, ty, tw, th, targetRadius);
+    ctx.clip();
+    ctx.drawImage(targetImg, tx, ty, tw, th);
+    ctx.restore();
+  }
+
+  // Crisp frame outline & optical L-brackets on target
+  ctx.save();
+  drawRoundedRect(ctx, tx, ty, tw, th, targetRadius);
+  ctx.strokeStyle = isDark ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.14)";
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  const bLen = Math.max(7, Math.min(14, Math.min(tw, th) * 0.08));
+  const bPad = 7;
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  // TL
+  ctx.moveTo(tx + bPad, ty + bPad + bLen);
+  ctx.lineTo(tx + bPad, ty + bPad);
+  ctx.lineTo(tx + bPad + bLen, ty + bPad);
+  // TR
+  ctx.moveTo(tx + tw - bPad - bLen, ty + bPad);
+  ctx.lineTo(tx + tw - bPad, ty + bPad);
+  ctx.lineTo(tx + tw - bPad, ty + bPad + bLen);
+  // BL
+  ctx.moveTo(tx + bPad, ty + th - bPad - bLen);
+  ctx.lineTo(tx + bPad, ty + th - bPad);
+  ctx.lineTo(tx + bPad + bLen, ty + th - bPad);
+  // BR
+  ctx.moveTo(tx + tw - bPad - bLen, ty + th - bPad);
+  ctx.lineTo(tx + tw - bPad, ty + th - bPad);
+  ctx.lineTo(tx + tw - bPad, ty + th - bPad - bLen);
+  ctx.stroke();
+  ctx.restore();
+
+  // 6. Draw EVERY real SpatialBlock at exact Studio coordinates
+  orderedBlocks.forEach((b, idx) => {
+    const blkCanvas = blockCanvases[idx];
+    if (!blkCanvas) return;
+    const bx = toPxX(b.x - b.width / 2);
+    const by = toPxY(b.y + b.height / 2);
+    const bw = b.width * scale;
+    const bh = b.height * scale;
+
+    ctx.save();
+    ctx.globalAlpha = b.style.opacity ?? 1;
+    // Soft elevation shadow only on root floating cards (not child text layers)
+    if (!b.parentId && b.type !== "text" && b.type !== "divider") {
+      ctx.shadowColor = isDark ? "rgba(0,0,0,0.5)" : "rgba(15,23,42,0.16)";
+      ctx.shadowBlur = 16;
+      ctx.shadowOffsetY = 6;
+    }
+    ctx.drawImage(blkCanvas, bx, by, bw, bh);
+    ctx.restore();
+  });
+
+  return canvas.toDataURL("image/png");
+}
+
+function getOrRenderScene(
+  cacheKey: string,
+  tpl: TemplateDefinition,
+  starter: TargetDesignStarter,
+  mode: "light" | "dark",
+): Promise<string> {
+  const hit = PREVIEW_CACHE.get(cacheKey);
+  if (hit) return Promise.resolve(hit);
+  const pending = IN_FLIGHT.get(cacheKey);
+  if (pending) return pending;
+
+  const job = renderRealTemplateScene(tpl, starter, mode)
+    .then((url) => {
+      if (url) PREVIEW_CACHE.set(cacheKey, url);
+      IN_FLIGHT.delete(cacheKey);
+      return url;
+    })
+    .catch(() => {
+      IN_FLIGHT.delete(cacheKey);
+      return "";
+    });
+
+  IN_FLIGHT.set(cacheKey, job);
+  return job;
 }
 
 export function TemplateVisualPreview({
   tpl,
-  compact = false,
+  targetStarter,
   className,
 }: TemplateVisualPreviewProps) {
-  const isLightStage = tpl.id === "minimal";
-  const stageBgMap: Record<string, string> = {
-    visionos: "radial-gradient(circle at 50% 35%, rgba(99,102,241,0.22), #0c0d10 78%)",
-    heritage: "radial-gradient(circle at 50% 35%, rgba(198,151,73,0.26), #1a120b 78%)",
-    minimal: "radial-gradient(circle at 50% 35%, #f4f4f5, #e4e4e7 85%)",
-    product: "radial-gradient(circle at 50% 35%, rgba(16,185,129,0.24), #041510 78%)",
-    menu: "radial-gradient(circle at 50% 35%, rgba(234,88,12,0.24), #140c08 78%)",
-    event: "radial-gradient(circle at 50% 35%, rgba(124,58,237,0.28), #0d0718 78%)",
-    businessCard: "radial-gradient(circle at 50% 35%, rgba(14,165,233,0.24), #060b14 78%)",
-    realEstate: "radial-gradient(circle at 50% 35%, rgba(217,119,6,0.24), #110f0d 78%)",
-  };
+  const { resolvedTheme } = useTheme();
+  const resolvedStarter = targetStarter ?? getDefaultStarterForTheme(tpl.id);
+  const cacheKey = `${resolvedStarter.id}:${tpl.id}:${resolvedTheme}`;
+
+  const [rendered, setRendered] = useState<{ key: string; url: string } | null>(
+    null,
+  );
+
+  useEffect(() => {
+    let active = true;
+    getOrRenderScene(cacheKey, tpl, resolvedStarter, resolvedTheme).then(
+      (url) => {
+        if (active && url) {
+          setRendered({ key: cacheKey, url });
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [cacheKey, resolvedStarter, resolvedTheme, tpl]);
+
+  const previewUrl =
+    PREVIEW_CACHE.get(cacheKey) ??
+    (rendered?.key === cacheKey ? rendered.url : null);
 
   return (
     <div
       className={cn(
-        "relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden select-none",
+        "relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden bg-muted/50 select-none",
         className,
       )}
-      style={{ background: stageBgMap[tpl.id] ?? stageBgMap.visionos }}
     >
-      <div
-        className="pointer-events-none absolute inset-0 opacity-20"
-        style={{
-          backgroundImage: isLightStage
-            ? "radial-gradient(circle, rgba(24,24,27,0.3) 1px, transparent 1px)"
-            : "radial-gradient(circle, rgba(255,255,255,0.25) 1px, transparent 1px)",
-          backgroundSize: "14px 14px",
-        }}
-      />
-
-      <div className="relative h-full w-full p-2.5 transition-transform duration-300 group-hover:scale-[1.03]">
-        {/* 1. VISIONOS: 3-Card Surround + Bottom Pill */}
-        {tpl.id === "visionos" ? (
-          <>
-            <div
-              className="mx-auto flex w-[56%] flex-col items-center rounded-md px-2 py-1"
-              style={{
-                background: tpl.previewBg,
-                border: `1px solid ${tpl.previewBorder}`,
-                color: tpl.previewText,
-              }}
-            >
-              <span className="text-[7.5px] font-bold">Spatial Showcase</span>
-              {!compact ? (
-                <span className="text-[5.5px] opacity-65">VisionOS Glass</span>
-              ) : null}
-            </div>
-            <div className="mt-1.5 flex items-center justify-center gap-1.5">
-              <div
-                className="flex h-12 w-[25%] flex-col justify-center gap-1 rounded-md p-1.5"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  transform: "perspective(220px) rotateY(14deg)",
-                }}
-              >
-                <span className="h-1 w-3/4 rounded-full bg-indigo-400" />
-                <span className="h-1 w-full rounded-full bg-white/40" />
-                <span className="h-1 w-2/3 rounded-full bg-white/25" />
-              </div>
-              <TargetBox
-                bg="linear-gradient(135deg,#0f172a,#1e3a5f,#0d9488)"
-                label="TARGET"
-                className="h-12 w-[38%]"
-              />
-              <div
-                className="flex h-12 w-[25%] flex-col justify-between rounded-md p-1.5"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  transform: "perspective(220px) rotateY(-14deg)",
-                }}
-              >
-                <span className="h-1 w-4/5 rounded-full bg-white/50" />
-                <span
-                  className="block h-3 w-full rounded text-center text-[5.5px] leading-3 font-semibold text-white"
-                  style={{ backgroundColor: tpl.accentColor }}
-                >
-                  Maps
-                </span>
-              </div>
-            </div>
-            <div
-              className="mx-auto mt-1.5 w-fit rounded-full px-2 py-0.5 text-[6px] font-bold text-white"
-              style={{ backgroundColor: tpl.accentColor }}
-            >
-              NEW • 2026
-            </div>
-          </>
-        ) : null}
-
-        {/* 2. HERITAGE: Parchment Cards + Bottom Audio Waveform Guide */}
-        {tpl.id === "heritage" ? (
-          <>
-            <div
-              className="mx-auto w-[58%] rounded px-2 py-0.5 text-center text-[7px] font-bold"
-              style={{
-                background: tpl.previewBg,
-                border: `1px solid ${tpl.previewBorder}`,
-                color: tpl.previewText,
-              }}
-            >
-              Di Sản Văn Hóa
-            </div>
-            <div className="mt-1.5 flex items-center justify-center gap-1.5">
-              <div
-                className="flex h-11 w-[24%] flex-col justify-center gap-1 rounded p-1"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  transform: "perspective(220px) rotateY(12deg)",
-                }}
-              >
-                <span className="h-1 w-3/4 rounded-full bg-[#aa221b]" />
-                <span className="h-1 w-full rounded-full bg-[#5b4129]/50" />
-              </div>
-              <TargetBox
-                bg="linear-gradient(135deg,#451a03,#92400e,#b45309)"
-                label="DI TÍCH"
-                className="h-11 w-[36%]"
-              />
-              <div
-                className="flex h-11 w-[24%] flex-col justify-between rounded p-1"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  transform: "perspective(220px) rotateY(-12deg)",
-                }}
-              >
-                <span className="h-1 w-4/5 rounded-full bg-[#5b4129]/55" />
-                <span className="block h-2.5 w-full rounded bg-[#aa221b]" />
-              </div>
-            </div>
-            {/* Bottom Audio Guide Waveform Bar */}
-            <div
-              className="mx-auto mt-1.5 flex w-[76%] items-center gap-1.5 rounded-md px-2 py-1"
-              style={{
-                background: tpl.previewBg,
-                border: `1px solid ${tpl.previewBorder}`,
-                color: tpl.previewText,
-              }}
-            >
-              <span className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-[#aa221b] text-white">
-                <Volume2 className="size-2" />
-              </span>
-              <div className="flex flex-1 items-end gap-0.5">
-                {[4, 8, 5, 9, 6, 8, 4, 7, 5, 6].map((h, i) => (
-                  <span
-                    key={i}
-                    className="w-0.5 rounded-full bg-[#aa221b]/80"
-                    style={{ height: h }}
-                  />
-                ))}
-              </div>
-              <span className="font-mono text-[6px] opacity-75">02:15</span>
-            </div>
-          </>
-        ) : null}
-
-        {/* 3. MINIMAL: Asymmetric Editorial Right Column */}
-        {tpl.id === "minimal" ? (
-          <div className="flex h-full items-center justify-center gap-2.5 px-2">
-            <TargetBox
-              bg="linear-gradient(135deg,#27272a,#52525b,#18181b)"
-              label="LOOKBOOK"
-              className="h-[72%] w-[44%]"
-            />
-            <div className="flex h-[78%] w-[40%] flex-col justify-between rounded-md border border-zinc-300 bg-white p-2 text-zinc-900 shadow-sm">
-              <div>
-                <p className="text-[7.5px] font-bold">Lookbook 26</p>
-                <div className="my-1 h-px w-full bg-zinc-200" />
-                <span className="block h-1 w-full rounded-full bg-zinc-300" />
-                <span className="mt-1 block h-1 w-4/5 rounded-full bg-zinc-200" />
-              </div>
-              <span className="block h-3.5 w-full rounded bg-zinc-900 text-center text-[6px] leading-3.5 font-semibold text-white">
-                Explore
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {/* 4. PRODUCT: Left Video Unbox + Right Price/5★/Buy Stack */}
-        {tpl.id === "product" ? (
-          <div className="flex h-full items-center justify-center gap-1.5 px-1">
-            <VideoMiniPlayer
-              accent={tpl.accentColor}
-              label="Unbox 360°"
-              className="h-[68%] w-[28%]"
-            />
-            <TargetBox
-              bg="linear-gradient(135deg,#064e3b,#047857,#065f46)"
-              label="PRODUCT"
-              className="h-[62%] w-[34%]"
-            />
-            <div className="flex h-[74%] w-[29%] flex-col justify-between gap-1">
-              <div
-                className="rounded p-1"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  color: tpl.previewText,
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[6.5px] font-bold">299K</span>
-                  <span className="rounded bg-emerald-600 px-1 text-[5px] font-bold text-white">
-                    -20%
-                  </span>
-                </div>
-              </div>
-              <div
-                className="flex items-center justify-between rounded px-1.5 py-1"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                }}
-              >
-                <span className="flex items-center gap-0.5 text-amber-400">
-                  <Star className="size-2 fill-current" />
-                  <span className="text-[6px] font-bold text-white">4.9</span>
-                </span>
-                <span className="text-[5px] text-emerald-200/70">2.4k</span>
-              </div>
-              <span
-                className="block h-3.5 w-full rounded text-center text-[6px] leading-3.5 font-semibold text-white"
-                style={{ backgroundColor: tpl.accentColor }}
-              >
-                Mua ngay
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {/* 5. MENU: Top Rating + Price Cards & Bottom Chef Note + Order CTA */}
-        {tpl.id === "menu" ? (
-          <div className="flex h-full flex-col items-center justify-between py-0.5">
-            <div className="flex w-[86%] items-center justify-between gap-1.5">
-              <div
-                className="flex items-center gap-1 rounded px-1.5 py-1"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                }}
-              >
-                <Star className="size-2.5 fill-amber-400 text-amber-400" />
-                <span className="text-[6.5px] font-bold text-white">4.9</span>
-              </div>
-              <div
-                className="flex flex-1 items-center justify-between rounded px-2 py-1"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  color: tpl.previewText,
-                }}
-              >
-                <span className="truncate text-[6.5px] font-bold">
-                  Wagyu A5 • 385K
-                </span>
-                <span className="rounded bg-orange-600 px-1 text-[5px] font-bold text-white">
-                  BEST
-                </span>
-              </div>
-            </div>
-
-            <TargetBox
-              bg="linear-gradient(135deg,#7c2d12,#c2410c,#431407)"
-              label="DISH PHOTO"
-              className="h-11 w-[46%]"
-            />
-
-            <div className="flex w-[86%] items-center gap-1.5">
-              <div
-                className="flex-1 rounded px-2 py-1 text-[6px]"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  color: tpl.previewText,
-                }}
-              >
-                520 kcal • Sốt tiêu đen
-              </div>
-              <span
-                className="rounded px-2 py-1 text-[6px] font-bold text-white"
-                style={{ backgroundColor: tpl.accentColor }}
-              >
-                Đặt bàn
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {/* 6. EVENT: Hero Video Trailer ON TOP + Target Middle + Schedule & RSVP Bottom */}
-        {tpl.id === "event" ? (
-          <div className="flex h-full flex-col items-center justify-between py-0.5">
-            <div className="relative w-[78%]">
-              <VideoMiniPlayer
-                accent={tpl.accentColor}
-                label="Trailer • Tech Summit 26"
-                className="h-10 w-full"
-              />
-              <span className="absolute -top-1 -right-1 rounded-full bg-violet-600 px-1.5 py-0.5 text-[5.5px] font-bold text-white shadow">
-                LIVE
-              </span>
-            </div>
-
-            <TargetBox
-              bg="linear-gradient(135deg,#3b0764,#6d28d9,#1e1b4b)"
-              label="POSTER"
-              className="h-9 w-[44%]"
-            />
-
-            <div className="flex w-[86%] items-center gap-1.5">
-              <div
-                className="flex-1 rounded px-2 py-1 text-[6px]"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  color: tpl.previewText,
-                }}
-              >
-                18:00 • Keynote & Expo
-              </div>
-              <span
-                className="rounded px-2 py-1 text-[6px] font-bold text-white"
-                style={{ backgroundColor: tpl.accentColor }}
-              >
-                RSVP
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {/* 7. BUSINESS CARD: 2 Top KPI Stats + Right Bio + Bottom Social Pill */}
-        {tpl.id === "businessCard" ? (
-          <div className="flex h-full flex-col items-center justify-between py-0.5">
-            <div className="grid w-[78%] grid-cols-2 gap-1.5">
-              {[
-                { val: "8+ Năm", sub: "Spatial UX" },
-                { val: "50+", sub: "AR Projects" },
-              ].map((stat) => (
-                <div
-                  key={stat.val}
-                  className="rounded px-2 py-1 text-center"
-                  style={{
-                    background: tpl.previewBg,
-                    border: `1px solid ${tpl.previewBorder}`,
-                  }}
-                >
-                  <p className="text-[7px] font-bold text-sky-400">{stat.val}</p>
-                  <p className="text-[5px] text-sky-100/65">{stat.sub}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="flex w-[84%] items-center justify-center gap-1.5">
-              <TargetBox
-                bg="linear-gradient(135deg,#0c4a6e,#0284c7,#0f172a)"
-                label="NAMECARD"
-                className="h-10 w-[48%]"
-              />
-              <div
-                className="flex h-10 w-[40%] flex-col justify-center rounded p-1.5"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                  color: tpl.previewText,
-                }}
-              >
-                <p className="truncate text-[6.5px] font-bold">Minh Anh</p>
-                <p className="truncate text-[5px] opacity-65">Design Lead</p>
-              </div>
-            </div>
-
-            <div
-              className="flex w-[78%] items-center justify-between rounded-full px-2 py-0.5"
-              style={{
-                background: tpl.previewBg,
-                border: `1px solid ${tpl.previewBorder}`,
-                color: tpl.previewText,
-              }}
-            >
-              <span className="text-[6px] font-medium">@minhanh.design</span>
-              <span className="rounded-full bg-sky-500 px-1.5 py-0.5 text-[5.5px] font-bold text-white">
-                Zalo
-              </span>
-            </div>
-          </div>
-        ) : null}
-
-        {/* 8. REAL ESTATE: Top Flycam Video + Target Middle + 2 KPIs & Tour CTA Bottom */}
-        {tpl.id === "realEstate" ? (
-          <div className="flex h-full flex-col items-center justify-between py-0.5">
-            <VideoMiniPlayer
-              accent={tpl.accentColor}
-              label="Flycam 4K • Horizon Tower"
-              className="h-10 w-[80%]"
-            />
-
-            <TargetBox
-              bg="linear-gradient(135deg,#292524,#57534e,#1c1917)"
-              label="BROCHURE"
-              className="h-9 w-[46%]"
-            />
-
-            <div className="grid w-[88%] grid-cols-3 gap-1">
-              <div
-                className="rounded px-1 py-0.5 text-center"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                }}
-              >
-                <p className="text-[6.5px] font-bold text-amber-400">78–125m²</p>
-              </div>
-              <div
-                className="rounded px-1 py-0.5 text-center"
-                style={{
-                  background: tpl.previewBg,
-                  border: `1px solid ${tpl.previewBorder}`,
-                }}
-              >
-                <p className="text-[6.5px] font-bold text-amber-400">4.8 Tỷ</p>
-              </div>
-              <span
-                className="flex items-center justify-center rounded text-[6px] font-bold text-white"
-                style={{ backgroundColor: tpl.accentColor }}
-              >
-                Xem mẫu
-              </span>
-            </div>
-          </div>
-        ) : null}
-      </div>
+      {previewUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={previewUrl}
+          alt={resolvedStarter.id}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div
+          className="h-full w-full animate-pulse opacity-35"
+          style={{ background: resolvedStarter.previewBg }}
+        />
+      )}
     </div>
   );
 }

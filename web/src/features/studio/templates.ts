@@ -114,6 +114,41 @@ export function createBlockByType(
         },
         content: {},
       });
+    case "shape":
+      return withPos({
+        id,
+        type: "shape",
+        label: "Khối hình (Shape)",
+        visible: true,
+        x: 0.68,
+        y: 0.24,
+        z: 0.07,
+        width: 0.34,
+        height: 0.34,
+        rotationY: 0,
+        style: {
+          accentColor,
+          borderRadius: 16,
+          shapeKind: "polygon",
+          shapeSides: 6,
+          shapeInnerRatio: 0.45,
+          opacity: 0.96,
+          fillType: "gradient",
+          fillColor: accentColor,
+          fillGradientTo: "#6366f1",
+          fillGradientAngle: 135,
+          fillOpacity: 0.92,
+          strokeEnabled: true,
+          strokeColor: "#ffffff",
+          strokeWidth: 1.5,
+          strokeStyle: "solid",
+          shadowEnabled: true,
+          shadowColor: "#000000",
+          shadowBlur: 24,
+          shadowY: 10,
+        },
+        content: {},
+      });
     case "video":
       return withPos({
         id,

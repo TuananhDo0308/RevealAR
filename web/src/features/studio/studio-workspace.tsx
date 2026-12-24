@@ -2,15 +2,17 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
+import { getDefaultTargetDesign } from "@/constants/target-designer";
 import type {
   CanvasTool2D,
   LeftSidebarTab,
   StudioViewMode,
   StudioWorkspaceProps,
+  TargetDesign,
 } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useTheme } from "@/components/theme-provider";
@@ -23,7 +25,31 @@ import { LayersTab } from "./sidebar/layers-tab";
 import { LeftIconRail } from "./sidebar/left-icon-rail";
 import { LeftProjectHeader } from "./sidebar/left-project-header";
 import { TemplatesTab } from "./sidebar/templates-tab";
+import type { ARTrackabilityScore } from "./target-designer/ar-score";
+import type { TargetCanvasExporter } from "./target-designer/target-designer-canvas";
+import { TargetLayersTree } from "./target-designer/target-layers-tree";
+import {
+  TargetElementsSidebar,
+  TargetTemplatesSidebar,
+} from "./target-designer/target-templates-sidebar";
+import { useTargetDesignerState } from "./target-designer/use-target-designer-state";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
+
+const TargetDesignerCanvas = dynamic(
+  () =>
+    import("./target-designer/target-designer-canvas").then((mod) => ({
+      default: mod.TargetDesignerCanvas,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center bg-background text-xs text-muted-foreground">
+        <Loader2 className="mr-2 size-4 animate-spin" />
+        Loading Target Designer...
+      </div>
+    ),
+  },
+);
 
 const KonvaCanvas2D = dynamic(
   () =>
@@ -69,6 +95,7 @@ const NEUTRAL_STUDIO_BGS = new Set([
 export function StudioWorkspace({
   initialCampaign,
   initialTargets,
+  initialViewMode = "2d",
 }: StudioWorkspaceProps) {
   const router = useRouter();
   const t = useTranslations("studio");
@@ -76,15 +103,27 @@ export function StudioWorkspace({
   const [showGrid, setShowGrid] = useState(true);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [leftTab, setLeftTab] = useState<LeftSidebarTab>("layers");
-  const [viewMode, setViewMode] = useState<StudioViewMode>("2d");
+  const [viewMode, setViewMode] = useState<StudioViewMode>(initialViewMode);
   const [canvasTool, setCanvasTool] = useState<CanvasTool2D>("select");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
-
-  const state = useStudioState(initialCampaign, initialTargets, {
-    saveError: t("saveError"),
-    uploadError: t("uploadError"),
+  const [applyingTarget, setApplyingTarget] = useState(false);
+  const [justAppliedTarget, setJustAppliedTarget] = useState(false);
+  const [targetArScore, setTargetArScore] = useState<ARTrackabilityScore>({
+    score: 92,
+    rating: "excellent",
   });
+  const targetExporterRef = useRef<TargetCanvasExporter | null>(null);
+
+  const state = useStudioState(
+    initialCampaign,
+    initialTargets,
+    {
+      saveError: t("saveError"),
+      uploadError: t("uploadError"),
+    },
+    viewMode !== "target",
+  );
   const { resolvedTheme } = useTheme();
 
   const [customBackdrop, setCustomBackdrop] = useState<{
@@ -102,6 +141,71 @@ export function StudioWorkspace({
       : resolvedTheme === "light"
         ? "#f3f4f6"
         : "#111114";
+
+  const activeTargetDesign = useMemo<TargetDesign>(() => {
+    if (state.activeTarget?.targetDesign) {
+      return state.activeTarget.targetDesign;
+    }
+    return getDefaultTargetDesign(state.campaign.title);
+  }, [state.activeTarget?.targetDesign, state.campaign.title]);
+
+  const commitTargetDesign = useCallback(
+    (next: TargetDesign) => {
+      state.updateTarget({ targetDesign: next });
+    },
+    [state],
+  );
+
+  const targetState = useTargetDesignerState({
+    enabled: viewMode === "target",
+    campaignTitle: state.campaign.title,
+    design: activeTargetDesign,
+    onCommitDesign: commitTargetDesign,
+  });
+
+  const handleChangeViewMode = useCallback(
+    (nextMode: StudioViewMode) => {
+      setViewMode(nextMode);
+      if (nextMode === "target") {
+        state.selectBlock(null);
+        setLeftTab("layers");
+        setShowLeftPanel(true);
+      } else {
+        targetState.selectElement(null);
+      }
+    },
+    [state, targetState],
+  );
+
+  const handleApplyTarget = useCallback(async () => {
+    const exporter = targetExporterRef.current;
+    if (!exporter) return;
+    setApplyingTarget(true);
+    try {
+      const blob = await exporter.renderJpegBlob();
+      if (!blob) return;
+      await state.applyTargetDesign(
+        blob,
+        activeTargetDesign.width / Math.max(1, activeTargetDesign.height),
+        activeTargetDesign,
+      );
+      setJustAppliedTarget(true);
+      window.setTimeout(() => setJustAppliedTarget(false), 2000);
+    } finally {
+      setApplyingTarget(false);
+    }
+  }, [activeTargetDesign, state]);
+
+  const handleDownloadTargetPrint = useCallback(() => {
+    void targetExporterRef.current?.downloadPrintPng();
+  }, []);
+
+  const handleSaveAll = useCallback(async (): Promise<boolean> => {
+    if (viewMode === "target" && targetExporterRef.current) {
+      await handleApplyTarget();
+    }
+    return state.saveAll();
+  }, [handleApplyTarget, state, viewMode]);
 
   // Browser-level guard for refresh / tab close / browser back when dirty
   useEffect(() => {
@@ -128,7 +232,7 @@ export function StudioWorkspace({
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        state.saveAll();
+        void handleSaveAll();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -139,7 +243,7 @@ export function StudioWorkspace({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [state]);
+  }, [handleSaveAll]);
 
   const handleRequestExit = useCallback(() => {
     if (state.dirty) {
@@ -161,9 +265,11 @@ export function StudioWorkspace({
     [leftTab, showLeftPanel],
   );
 
+  const isTargetMode = viewMode === "target";
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
-      {/* Far-Left Figma UI3 Slim Icon Rail (App Logo + Vertical Tabs) */}
+      {/* Far-Left Figma UI3 Slim Icon Rail */}
       <LeftIconRail
         activeTab={leftTab}
         showPanel={showLeftPanel}
@@ -171,7 +277,7 @@ export function StudioWorkspace({
         onRequestExit={handleRequestExit}
       />
 
-      {/* Collapsible Left Drawer (Project Header + Layers / Blocks / Templates) */}
+      {/* Collapsible Left Drawer (Layers Tree / Assets / Templates — identical in Target, 2D & 3D) */}
       {showLeftPanel ? (
         <aside className="flex h-full min-h-0 w-60 shrink-0 flex-col overflow-hidden border-r border-border bg-sidebar">
           <LeftProjectHeader
@@ -179,14 +285,64 @@ export function StudioWorkspace({
             dirty={state.dirty}
             saving={state.saving}
             onChangeTitle={(title) => state.updateCampaign({ title })}
-            onSave={state.saveAll}
+            onSave={handleSaveAll}
             onExportJson={state.exportJson}
             onCollapsePanel={() => setShowLeftPanel(false)}
             onRequestExit={handleRequestExit}
           />
 
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {leftTab === "layers" ? (
+            {isTargetMode ? (
+              leftTab === "layers" ? (
+                <TargetLayersTree
+                  targets={state.targets}
+                  activeTarget={state.activeTarget}
+                  elements={activeTargetDesign.elements}
+                  selectedElementIds={targetState.selectedElementIds}
+                  uploading={state.uploading}
+                  onSelectTarget={state.selectTarget}
+                  onAddTarget={state.addTarget}
+                  onDeleteTarget={state.deleteTarget}
+                  onAddElement={targetState.addElement}
+                  onCreateGroup={targetState.groupSelected}
+                  onReorderElement={targetState.reorderElement}
+                  onReparentElement={targetState.reparentElement}
+                  onSelectElement={targetState.selectElement}
+                  onRenameElement={(id, label) =>
+                    targetState.updateElement(id, { label }, true)
+                  }
+                  onToggleVisibility={(el) =>
+                    targetState.updateElement(
+                      el.id,
+                      { visible: el.visible === false ? true : false },
+                      true,
+                    )
+                  }
+                  onToggleLock={(el) =>
+                    targetState.updateElement(
+                      el.id,
+                      { locked: !el.locked },
+                      true,
+                    )
+                  }
+                  onToggleCollapse={(el) =>
+                    targetState.updateElement(
+                      el.id,
+                      { collapsed: !el.collapsed },
+                      false,
+                    )
+                  }
+                  onDeleteElement={(id) => targetState.deleteElements([id])}
+                />
+              ) : leftTab === "blocks" ? (
+                <TargetElementsSidebar onAddElement={targetState.addElement} />
+              ) : (
+                <TargetTemplatesSidebar
+                  campaignTitle={state.campaign.title}
+                  onSelectStarter={targetState.selectStarter}
+                />
+              )
+            ) : leftTab === "layers" ? (
               <LayersTab
                 targets={state.targets}
                 activeTarget={state.activeTarget}
@@ -248,7 +404,26 @@ export function StudioWorkspace({
         ) : null}
 
         {state.activeTarget ? (
-          viewMode === "2d" ? (
+          isTargetMode ? (
+            <TargetDesignerCanvas
+              campaignSlug={state.campaign.slug}
+              targetName={state.activeTarget.name}
+              design={activeTargetDesign}
+              selectedElementIds={targetState.selectedElementIds}
+              studioBg={studioBg}
+              showGrid={showGrid}
+              tool={canvasTool}
+              zoom={zoom}
+              exporterRef={targetExporterRef}
+              onZoomChange={setZoom}
+              onScoreChange={setTargetArScore}
+              onSelectElement={targetState.selectElement}
+              onSelectMany={targetState.setSelectedElementIds}
+              onMoveElementsByDelta={targetState.moveElementsByDelta}
+              onBatchUpdateElements={targetState.batchUpdateElements}
+              onDropElement={targetState.addElement}
+            />
+          ) : viewMode === "2d" ? (
             <KonvaCanvas2D
               imageUrl={state.activeTarget.imageUrl}
               aspectRatio={state.activeTarget.aspectRatio}
@@ -295,14 +470,16 @@ export function StudioWorkspace({
           canvasTool={canvasTool}
           showGrid={showGrid}
           studioBg={studioBg}
-          canUndo={state.canUndo}
-          canRedo={state.canRedo}
-          canPaste={state.canPaste}
-          canUngroup={state.canUngroup}
+          canUndo={isTargetMode ? targetState.canUndo : state.canUndo}
+          canRedo={isTargetMode ? targetState.canRedo : state.canRedo}
+          canPaste={isTargetMode ? targetState.canPaste : state.canPaste}
+          canUngroup={isTargetMode ? targetState.canUngroup : state.canUngroup}
           selectedBlocks={state.selectedBlocks}
-          onChangeViewMode={setViewMode}
+          hasTargetSelection={targetState.selectedElementIds.length > 0}
+          onChangeViewMode={handleChangeViewMode}
           onChangeCanvasTool={setCanvasTool}
           onAddBlock={state.addBlock}
+          onAddTargetElement={targetState.addElement}
           onToggleGrid={() => setShowGrid((g) => !g)}
           onChangeStudioBg={(nextBg) => {
             setCustomBackdrop({ theme: resolvedTheme, color: nextBg });
@@ -310,15 +487,33 @@ export function StudioWorkspace({
               settings: { ...state.campaign.settings, studioBg: nextBg },
             });
           }}
-          onUndo={state.undo}
-          onRedo={state.redo}
-          onCopy={state.copySelectedBlocks}
-          onPaste={state.pasteBlocks}
-          onDuplicate={state.duplicateSelectedBlocks}
-          onGroup={state.groupSelectedBlocks}
-          onUngroup={state.ungroupSelectedBlocks}
+          onUndo={isTargetMode ? targetState.undo : state.undo}
+          onRedo={isTargetMode ? targetState.redo : state.redo}
+          onCopy={
+            isTargetMode ? targetState.copySelected : state.copySelectedBlocks
+          }
+          onPaste={
+            isTargetMode ? targetState.pasteElements : state.pasteBlocks
+          }
+          onDuplicate={
+            isTargetMode
+              ? targetState.duplicateSelected
+              : state.duplicateSelectedBlocks
+          }
+          onGroup={
+            isTargetMode ? targetState.groupSelected : state.groupSelectedBlocks
+          }
+          onUngroup={
+            isTargetMode
+              ? targetState.ungroupSelected
+              : state.ungroupSelectedBlocks
+          }
           onDetachBlock={state.detachBlock}
-          onDelete={state.deleteSelectedBlocks}
+          onDelete={
+            isTargetMode
+              ? targetState.deleteSelected
+              : state.deleteSelectedBlocks
+          }
         />
       </div>
 
@@ -333,9 +528,9 @@ export function StudioWorkspace({
         uploading={state.uploading}
         viewMode={viewMode}
         zoom={zoom}
-        onChangeViewMode={setViewMode}
+        onChangeViewMode={handleChangeViewMode}
         onChangeZoom={setZoom}
-        onSave={state.saveAll}
+        onSave={handleSaveAll}
         onPublished={state.setCampaign}
         onExportJson={state.exportJson}
         onUpdateCampaign={state.updateCampaign}
@@ -350,15 +545,35 @@ export function StudioWorkspace({
         onDetachBlock={state.detachBlock}
         onDuplicateSelected={state.duplicateSelectedBlocks}
         onDeleteSelected={state.deleteSelectedBlocks}
+        targetDesign={activeTargetDesign}
+        selectedTargetElements={targetState.selectedElements}
+        targetArScore={targetArScore}
+        applyingTarget={applyingTarget || state.uploading}
+        justAppliedTarget={justAppliedTarget}
+        onChangeTargetDesign={(next) => targetState.applyDesign(next, true)}
+        onChangeTargetAspect={targetState.changeAspect}
+        onSelectTargetStarter={targetState.selectStarter}
+        onBoostTargetAr={targetState.boostAr}
+        onApplyTarget={handleApplyTarget}
+        onDownloadTargetPrint={handleDownloadTargetPrint}
+        onUpdateTargetElement={targetState.updateElement}
+        onUpdateSelectedTargetElements={targetState.updateSelectedElements}
+        onAlignTargetElements={targetState.alignSelected}
+        onDistributeTargetElements={targetState.distributeSelected}
+        onFlipTargetElements={targetState.flipSelected}
+        onDuplicateSelectedTargetElements={targetState.duplicateSelected}
+        onDeleteSelectedTargetElements={targetState.deleteSelected}
+        onUploadTargetAsset={state.uploadCardAsset}
+        onOpenTargetDesigner={() => handleChangeViewMode("target")}
       />
 
       {/* Unsaved Changes Confirmation Dialog */}
       <UnsavedChangesDialog
         open={unsavedDialogOpen}
-        saving={state.saving}
+        saving={state.saving || applyingTarget}
         onOpenChange={setUnsavedDialogOpen}
         onSaveAndExit={async () => {
-          const ok = await state.saveAll();
+          const ok = await handleSaveAll();
           if (ok) {
             setUnsavedDialogOpen(false);
             router.push("/dashboard");
