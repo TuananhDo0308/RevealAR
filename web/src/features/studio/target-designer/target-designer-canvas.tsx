@@ -4,12 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type Konva from "konva";
 import {
   Circle,
+  Ellipse,
   Group,
   Image as KonvaImage,
   Layer,
   Line,
   Rect,
+  RegularPolygon,
   Stage,
+  Star,
   Text,
   Transformer,
 } from "react-konva";
@@ -237,6 +240,34 @@ function TargetElementNode({
   const isGradient = el.fillType === "gradient";
   const isNoFill = el.fillType === "none" || el.fill === "transparent";
   const strokeDash = el.strokeStyle === "dashed" ? [8, 5] : undefined;
+  const shapeKind = el.shapeKind ?? "rect";
+  const shapeGradCentered = useMemo(() => {
+    const rad = (((el.fillGradientAngle ?? 135) - 90) * Math.PI) / 180;
+    const rx = el.width / 2;
+    const ry = el.height / 2;
+    return {
+      start: { x: -Math.cos(rad) * rx, y: -Math.sin(rad) * ry },
+      end: { x: Math.cos(rad) * rx, y: Math.sin(rad) * ry },
+    };
+  }, [el.fillGradientAngle, el.height, el.width]);
+  const baseR = Math.max(4, Math.min(el.width, el.height) / 2);
+  const polyScaleX = el.width / Math.max(1, baseR * 2);
+  const polyScaleY = el.height / Math.max(1, baseR * 2);
+  const commonShapeProps = {
+    fill: isNoFill || isGradient ? undefined : (el.fill || "#0d99ff"),
+    fillLinearGradientColorStops: isGradient
+      ? [0, el.fill || "#0d99ff", 1, el.fillGradientTo || "#6366f1"]
+      : undefined,
+    stroke: (el.strokeWidth ?? 0) > 0 ? el.stroke : undefined,
+    strokeWidth: el.strokeWidth ?? 0,
+    strokeScaleEnabled: false,
+    dash: strokeDash,
+    shadowColor: el.shadowEnabled
+      ? (el.shadowColor || "rgba(0,0,0,0.4)")
+      : undefined,
+    shadowBlur: el.shadowEnabled ? (el.shadowBlur ?? 18) : 0,
+    shadowOffsetY: el.shadowEnabled ? (el.shadowY ?? 6) : 0,
+  };
 
   return (
     <Group
@@ -279,27 +310,71 @@ function TargetElementNode({
       ) : null}
 
       {el.type === "shape" ? (
-        <Rect
-          width={el.width}
-          height={el.height}
-          cornerRadius={cornerRadius}
-          fill={isNoFill || isGradient ? undefined : (el.fill || "#0d99ff")}
-          fillLinearGradientStartPoint={isGradient ? gradPts.start : undefined}
-          fillLinearGradientEndPoint={isGradient ? gradPts.end : undefined}
-          fillLinearGradientColorStops={
-            isGradient
-              ? [0, el.fill || "#0d99ff", 1, el.fillGradientTo || "#6366f1"]
-              : undefined
-          }
-          stroke={el.stroke}
-          strokeWidth={el.strokeWidth ?? 0}
-          dash={strokeDash}
-          shadowColor={
-            el.shadowEnabled ? (el.shadowColor || "rgba(0,0,0,0.4)") : undefined
-          }
-          shadowBlur={el.shadowEnabled ? (el.shadowBlur ?? 18) : 0}
-          shadowOffsetY={el.shadowEnabled ? (el.shadowY ?? 6) : 0}
-        />
+        shapeKind === "ellipse" ? (
+          <Ellipse
+            x={el.width / 2}
+            y={el.height / 2}
+            radiusX={Math.max(4, el.width / 2)}
+            radiusY={Math.max(4, el.height / 2)}
+            {...commonShapeProps}
+            fillLinearGradientStartPoint={
+              isGradient ? shapeGradCentered.start : undefined
+            }
+            fillLinearGradientEndPoint={
+              isGradient ? shapeGradCentered.end : undefined
+            }
+          />
+        ) : shapeKind === "polygon" ? (
+          <RegularPolygon
+            x={el.width / 2}
+            y={el.height / 2}
+            sides={Math.max(3, Math.min(12, el.shapeSides ?? 6))}
+            radius={baseR}
+            scaleX={polyScaleX}
+            scaleY={polyScaleY}
+            {...commonShapeProps}
+            fillLinearGradientStartPoint={
+              isGradient ? shapeGradCentered.start : undefined
+            }
+            fillLinearGradientEndPoint={
+              isGradient ? shapeGradCentered.end : undefined
+            }
+          />
+        ) : shapeKind === "star" ? (
+          <Star
+            x={el.width / 2}
+            y={el.height / 2}
+            numPoints={Math.max(3, Math.min(16, el.shapeSides ?? 5))}
+            outerRadius={baseR}
+            innerRadius={
+              baseR * Math.max(0.2, Math.min(0.85, el.shapeInnerRatio ?? 0.45))
+            }
+            scaleX={polyScaleX}
+            scaleY={polyScaleY}
+            {...commonShapeProps}
+            fillLinearGradientStartPoint={
+              isGradient ? shapeGradCentered.start : undefined
+            }
+            fillLinearGradientEndPoint={
+              isGradient ? shapeGradCentered.end : undefined
+            }
+          />
+        ) : (
+          <Rect
+            width={el.width}
+            height={el.height}
+            cornerRadius={
+              shapeKind === "pill"
+                ? Math.min(el.width, el.height) / 2
+                : cornerRadius
+            }
+            {...commonShapeProps}
+            fillLinearGradientStartPoint={
+              isGradient ? gradPts.start : undefined
+            }
+            fillLinearGradientEndPoint={isGradient ? gradPts.end : undefined}
+          />
+        )
       ) : null}
 
       {el.type === "divider" ? (
@@ -1113,6 +1188,8 @@ export function TargetDesignerCanvas({
 
             <Transformer
               ref={transformerRef}
+              keepRatio={false}
+              ignoreStroke
               borderStroke="#0d99ff"
               borderStrokeWidth={1.5}
               anchorStroke="#0d99ff"

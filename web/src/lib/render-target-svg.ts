@@ -78,9 +78,50 @@ function renderElement(el: TargetElement): string {
 
   if (el.type === "shape") {
     const fill =
-      !el.fill || el.fill === "transparent" ? "none" : escapeXml(el.fill);
-    const stroke = el.stroke ? escapeXml(el.stroke) : "none";
+      !el.fill || el.fill === "transparent" || el.fillType === "none"
+        ? "none"
+        : escapeXml(el.fill);
+    const stroke = el.stroke && (el.strokeWidth ?? 0) > 0 ? escapeXml(el.stroke) : "none";
     const sw = el.strokeWidth ?? 0;
+    const kind = el.shapeKind ?? "rect";
+    const cx = el.x + el.width / 2;
+    const cy = el.y + el.height / 2;
+
+    if (kind === "ellipse") {
+      return `<ellipse cx="${cx}" cy="${cy}" rx="${el.width / 2}" ry="${el.height / 2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}"/>`;
+    }
+
+    if (kind === "pill") {
+      const pr = Math.min(el.width, el.height) / 2;
+      return `<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${pr}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}"/>`;
+    }
+
+    if (kind === "polygon") {
+      const sides = Math.max(3, Math.min(12, el.shapeSides ?? 6));
+      const pts: string[] = [];
+      for (let i = 0; i < sides; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / sides;
+        pts.push(
+          `${(cx + Math.cos(a) * (el.width / 2)).toFixed(1)},${(cy + Math.sin(a) * (el.height / 2)).toFixed(1)}`,
+        );
+      }
+      return `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}"/>`;
+    }
+
+    if (kind === "star") {
+      const pointsCount = Math.max(3, Math.min(16, el.shapeSides ?? 5));
+      const innerRatio = Math.max(0.2, Math.min(0.85, el.shapeInnerRatio ?? 0.45));
+      const pts: string[] = [];
+      for (let i = 0; i < pointsCount * 2; i++) {
+        const a = -Math.PI / 2 + (i * Math.PI) / pointsCount;
+        const factor = i % 2 === 0 ? 1 : innerRatio;
+        pts.push(
+          `${(cx + Math.cos(a) * (el.width / 2) * factor).toFixed(1)},${(cy + Math.sin(a) * (el.height / 2) * factor).toFixed(1)}`,
+        );
+      }
+      return `<polygon points="${pts.join(" ")}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}"/>`;
+    }
+
     return `<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="${rx}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}"/>`;
   }
 

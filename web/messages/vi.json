@@ -528,7 +528,18 @@
       "uploadLogo": "Tải ảnh / Logo từ máy",
       "fillColor": "Màu nền",
       "strokeColor": "Màu viền",
-      "radius": "Bo góc"
+      "radius": "Bo góc",
+      "shapeSection": "Hình dạng (Dynamic Shape)",
+      "shapeKinds": {
+        "rect": "Chữ nhật",
+        "ellipse": "Tròn / Elip",
+        "pill": "Viên thuốc (Pill)",
+        "polygon": "Đa giác (3–12 cạnh)",
+        "star": "Ngôi sao (3–16 cánh)"
+      },
+      "shapeSides": "Số cạnh",
+      "shapePoints": "Số cánh sao",
+      "shapeInnerRatio": "Độ sâu cánh sao"
     },
     "layers": {
       "heading": "Đối tượng ({count})",

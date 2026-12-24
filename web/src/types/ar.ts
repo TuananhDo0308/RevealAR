@@ -177,6 +177,8 @@ export type TargetElementType =
   | "qrBadge"
   | "divider";
 
+export type TargetShapeKind = "rect" | "ellipse" | "pill" | "polygon" | "star";
+
 export interface TargetElement {
   id: string;
   type: TargetElementType;
@@ -212,6 +214,9 @@ export interface TargetElement {
   shadowY?: number;
   borderRadius?: number;
   borderRadii?: [number, number, number, number];
+  shapeKind?: TargetShapeKind;
+  shapeSides?: number;
+  shapeInnerRatio?: number;
   imageUrl?: string;
 }
 

@@ -528,7 +528,18 @@
       "uploadLogo": "Upload image / Logo",
       "fillColor": "Fill color",
       "strokeColor": "Stroke color",
-      "radius": "Corner radius"
+      "radius": "Corner radius",
+      "shapeSection": "Dynamic Shape",
+      "shapeKinds": {
+        "rect": "Rectangle",
+        "ellipse": "Circle / Ellipse",
+        "pill": "Pill",
+        "polygon": "Polygon (3–12 sides)",
+        "star": "Star (3–16 points)"
+      },
+      "shapeSides": "Sides",
+      "shapePoints": "Star points",
+      "shapeInnerRatio": "Inner radius ratio"
     },
     "layers": {
       "heading": "Objects ({count})",

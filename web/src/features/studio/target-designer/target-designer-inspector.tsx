@@ -7,19 +7,24 @@ import {
   AlignRight,
   Blend,
   Check,
+  Circle,
   CopyPlus,
   Download,
   Eye,
   EyeOff,
   FlipHorizontal2,
   FlipVertical2,
+  Hexagon,
   LayoutTemplate,
   Link2,
   Loader2,
+  RectangleHorizontal,
   RotateCcw,
   Scan,
   ShieldCheck,
   Sparkles,
+  Square,
+  Star,
   Trash2,
   Unlink2,
   Upload,
@@ -40,6 +45,7 @@ import type {
   TargetDesign,
   TargetElement,
   TargetPatternStyle,
+  TargetShapeKind,
 } from "@/types";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -584,6 +590,146 @@ export function TargetDesignerInspector({
               <Trash2 className="size-3.5 text-destructive" />
             </Button>
           </div>
+
+          {/* DYNAMIC SHAPE CONTROLS (Rect / Ellipse / Pill / Polygon / Star + Sides & Inner Ratio) */}
+          {singleEl.type === "shape" ? (
+            <>
+              <div className="space-y-2.5 px-3.5 py-3">
+                <span className="block text-[11px] font-semibold text-foreground">
+                  {t("shapeSection")}
+                </span>
+                <div className="grid grid-cols-5 gap-1">
+                  {(
+                    [
+                      { id: "rect", icon: Square, label: t("shapeKinds.rect") },
+                      {
+                        id: "ellipse",
+                        icon: Circle,
+                        label: t("shapeKinds.ellipse"),
+                      },
+                      {
+                        id: "pill",
+                        icon: RectangleHorizontal,
+                        label: t("shapeKinds.pill"),
+                      },
+                      {
+                        id: "polygon",
+                        icon: Hexagon,
+                        label: t("shapeKinds.polygon"),
+                      },
+                      { id: "star", icon: Star, label: t("shapeKinds.star") },
+                    ] as {
+                      id: TargetShapeKind;
+                      icon: typeof Square;
+                      label: string;
+                    }[]
+                  ).map((item) => {
+                    const Icon = item.icon;
+                    const active = (singleEl.shapeKind ?? "rect") === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        title={item.label}
+                        onClick={() =>
+                          onUpdateElement(
+                            singleEl.id,
+                            {
+                              shapeKind: item.id,
+                              ...(item.id === "polygon" && !singleEl.shapeSides
+                                ? { shapeSides: 6 }
+                                : {}),
+                              ...(item.id === "star"
+                                ? {
+                                    shapeSides: singleEl.shapeSides ?? 5,
+                                    shapeInnerRatio:
+                                      singleEl.shapeInnerRatio ?? 0.45,
+                                  }
+                                : {}),
+                            },
+                            true,
+                          )
+                        }
+                        className={cn(
+                          "flex h-7 items-center justify-center rounded-md border transition-colors",
+                          active
+                            ? "border-[#0d99ff] bg-[#0d99ff]/15 text-[#0d99ff]"
+                            : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
+                        )}
+                      >
+                        <Icon className="size-3.5" />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(singleEl.shapeKind === "polygon" ||
+                  singleEl.shapeKind === "star") ? (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="space-y-1">
+                      <div className="flex justify-between text-[11px]">
+                        <Label className="text-[11px] text-muted-foreground">
+                          {singleEl.shapeKind === "star"
+                            ? t("shapePoints")
+                            : t("shapeSides")}
+                        </Label>
+                        <span className="font-mono text-muted-foreground">
+                          {singleEl.shapeSides ??
+                            (singleEl.shapeKind === "star" ? 5 : 6)}
+                        </span>
+                      </div>
+                      <Slider
+                        min={3}
+                        max={singleEl.shapeKind === "star" ? 16 : 12}
+                        step={1}
+                        value={[
+                          singleEl.shapeSides ??
+                            (singleEl.shapeKind === "star" ? 5 : 6),
+                        ]}
+                        onValueChange={(v) =>
+                          onUpdateElement(
+                            singleEl.id,
+                            { shapeSides: Math.round(sliderVal(v)) },
+                            true,
+                          )
+                        }
+                      />
+                    </div>
+
+                    {singleEl.shapeKind === "star" ? (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px]">
+                          <Label className="text-[11px] text-muted-foreground">
+                            {t("shapeInnerRatio")}
+                          </Label>
+                          <span className="font-mono text-muted-foreground">
+                            {Math.round(
+                              (singleEl.shapeInnerRatio ?? 0.45) * 100,
+                            )}
+                            %
+                          </span>
+                        </div>
+                        <Slider
+                          min={0.2}
+                          max={0.85}
+                          step={0.02}
+                          value={[singleEl.shapeInnerRatio ?? 0.45]}
+                          onValueChange={(v) =>
+                            onUpdateElement(
+                              singleEl.id,
+                              { shapeInnerRatio: sliderVal(v) },
+                              true,
+                            )
+                          }
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+              <Separator className="bg-border" />
+            </>
+          ) : null}
 
           {/* POSITION (Align 6 + X / Y + Rotation + Flip — NO Z!) */}
           <div className="space-y-2.5 px-3.5 py-3">

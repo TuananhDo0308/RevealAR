@@ -127,6 +127,9 @@ const targetElementSchema = z.object({
   borderRadii: z
     .tuple([z.number(), z.number(), z.number(), z.number()])
     .optional(),
+  shapeKind: z.enum(["rect", "ellipse", "pill", "polygon", "star"]).optional(),
+  shapeSides: z.number().min(3).max(24).optional(),
+  shapeInnerRatio: z.number().min(0.1).max(0.95).optional(),
   imageUrl: z.string().optional(),
 });
 
