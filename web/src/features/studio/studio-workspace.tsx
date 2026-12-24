@@ -13,6 +13,7 @@ import type {
   StudioWorkspaceProps,
 } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useTheme } from "@/components/theme-provider";
 import { FloatingBottomDock } from "./floating-bottom-dock";
 import { useStudioState } from "./hooks/use-studio-state";
 import { InspectorPanel } from "./inspector-panel";
@@ -75,8 +76,11 @@ export function StudioWorkspace({
     saveError: t("saveError"),
     uploadError: t("uploadError"),
   });
+  const { resolvedTheme } = useTheme();
 
-  const studioBg = state.campaign.settings.studioBg || "#0c0c0e";
+  const studioBg =
+    state.campaign.settings.studioBg ||
+    (resolvedTheme === "light" ? "#f3f4f6" : "#0c0c0e");
 
   // Browser-level guard for refresh / tab close / browser back when dirty
   useEffect(() => {

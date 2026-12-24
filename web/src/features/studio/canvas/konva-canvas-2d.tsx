@@ -896,8 +896,8 @@ export function KonvaCanvas2D({
         </div>
       ) : null}
 
-      {/* Floating Figma-style Zoom & Fit-to-Center HUD */}
-      <div className="absolute right-4 bottom-4 z-30 flex items-center gap-0.5 rounded-lg border border-white/[0.08] bg-[#18181b]/90 p-1 text-zinc-300 shadow-lg backdrop-blur-md">
+      {/* Floating Figma-style Zoom & Fit-to-Center HUD (Light/Dark adaptive) */}
+      <div className="absolute right-4 bottom-4 z-30 flex items-center gap-0.5 rounded-lg border border-border bg-popover/95 p-1 text-muted-foreground shadow-sm backdrop-blur-md">
         <button
           type="button"
           onClick={() =>
@@ -909,7 +909,7 @@ export function KonvaCanvas2D({
               ),
             )
           }
-          className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] hover:text-white"
+          className="flex size-7 items-center justify-center rounded-md hover:bg-accent hover:text-foreground"
           title="Zoom out"
         >
           <Minus className="size-3.5" />
@@ -917,7 +917,7 @@ export function KonvaCanvas2D({
         <button
           type="button"
           onClick={() => centerView(1)}
-          className="h-7 min-w-[46px] rounded-md px-1.5 font-mono text-[11px] hover:bg-white/[0.08] hover:text-white"
+          className="h-7 min-w-[46px] rounded-md px-1.5 font-mono text-[11px] text-foreground hover:bg-accent"
           title="Reset 100%"
         >
           {Math.round(stageView.scale * 100)}%
@@ -933,25 +933,20 @@ export function KonvaCanvas2D({
               ),
             )
           }
-          className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] hover:text-white"
+          className="flex size-7 items-center justify-center rounded-md hover:bg-accent hover:text-foreground"
           title="Zoom in"
         >
           <Plus className="size-3.5" />
         </button>
-        <span className="mx-0.5 h-4 w-px bg-white/[0.08]" />
+        <span className="mx-0.5 h-4 w-px bg-border" />
         <button
           type="button"
           onClick={() => centerView(1)}
-          className="flex size-7 items-center justify-center rounded-md hover:bg-white/[0.08] hover:text-white"
+          className="flex size-7 items-center justify-center rounded-md hover:bg-accent hover:text-foreground"
           title="Center view (⇧1)"
         >
           <LocateFixed className="size-3.5" />
         </button>
-      </div>
-
-      {/* Bottom-left subtle canvas hint (clear of floating center dock) */}
-      <div className="pointer-events-none absolute bottom-4 left-4 hidden rounded-full border border-white/[0.06] bg-[#18181b]/75 px-2.5 py-1 text-[10px] whitespace-nowrap text-zinc-500 backdrop-blur-md xl:block">
-        {t("dragHint")}
       </div>
     </div>
   );

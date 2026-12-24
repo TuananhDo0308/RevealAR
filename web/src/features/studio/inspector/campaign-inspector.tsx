@@ -68,17 +68,17 @@ export function CampaignInspector({
           </Label>
           <Lock className="size-3 text-muted-foreground/70" />
         </div>
-        <div className="flex items-center gap-1.5 rounded-md border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5">
+        <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-1.5">
           <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-muted-foreground select-all">
             {publicPath}
           </span>
           <button
             type="button"
             onClick={handleCopyPath}
-            className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-white/[0.08] hover:text-foreground"
+            className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {copied ? (
-              <Check className="size-3 text-emerald-400" />
+              <Check className="size-3 text-emerald-500" />
             ) : (
               <Copy className="size-3" />
             )}
@@ -86,7 +86,7 @@ export function CampaignInspector({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.07] bg-white/[0.02] p-3">
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
         <div className="space-y-0.5">
           <Label className="text-xs font-medium">{t("antiJitter")}</Label>
           <p className="text-[11px] text-muted-foreground">
@@ -108,7 +108,7 @@ export function CampaignInspector({
 
       {activeTarget ? (
         <>
-          <Separator className="bg-white/[0.06]" />
+          <Separator className="bg-border" />
           <div className="space-y-3">
             <Label htmlFor="tgt-name" className="text-xs">
               {tTargets("targetName")}

@@ -590,7 +590,7 @@ export function SpatialViewport3D({
         </div>
       ) : null}
 
-      <div className="absolute right-4 bottom-[126px] flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#18181b]/90 p-1 backdrop-blur-md">
+      <div className="absolute right-4 bottom-[126px] flex items-center gap-1 rounded-lg border border-border bg-popover/95 p-1 shadow-sm backdrop-blur-md">
         {!previewOnly ? (
           <>
             <button
@@ -600,8 +600,8 @@ export function SpatialViewport3D({
               className={cn(
                 "flex size-7 items-center justify-center rounded-md transition-colors",
                 transformMode === "translate"
-                  ? "bg-[#2f7cf6] text-white shadow-xs"
-                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
+                  ? "bg-accent text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
               )}
             >
               <Move className="size-3.5" />
@@ -613,8 +613,8 @@ export function SpatialViewport3D({
               className={cn(
                 "flex size-7 items-center justify-center rounded-md transition-colors",
                 transformMode === "rotate"
-                  ? "bg-[#2f7cf6] text-white shadow-xs"
-                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
+                  ? "bg-accent text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
               )}
             >
               <RotateCw className="size-3.5" />
@@ -626,8 +626,8 @@ export function SpatialViewport3D({
               className={cn(
                 "flex size-7 items-center justify-center rounded-md transition-colors",
                 transformMode === "scale"
-                  ? "bg-[#2f7cf6] text-white shadow-xs"
-                  : "text-zinc-400 hover:bg-white/[0.08] hover:text-white",
+                  ? "bg-accent text-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-accent/70 hover:text-foreground",
               )}
             >
               <Maximize2 className="size-3.5" />
@@ -638,14 +638,10 @@ export function SpatialViewport3D({
           type="button"
           onClick={() => setCameraResetKey((k) => k + 1)}
           title={t("resetCamera")}
-          className="flex size-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white"
+          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <RotateCcw className="size-3.5" />
         </button>
-      </div>
-
-      <div className="pointer-events-none absolute bottom-4 left-4 hidden rounded-full border border-white/[0.06] bg-[#18181b]/75 px-2.5 py-1 text-[10px] whitespace-nowrap text-zinc-500 backdrop-blur-md xl:block">
-        {t("orbitHint")}
       </div>
     </div>
   );

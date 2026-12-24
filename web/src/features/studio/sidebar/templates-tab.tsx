@@ -43,12 +43,12 @@ export function TemplatesTab({
   return (
     <div className="space-y-4 p-3">
       {/* Templates Modal Trigger Card */}
-      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3">
+      <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+          <span className="text-[11px] font-semibold text-foreground">
             {t("templatesTitle")}
           </span>
-          <span className="truncate rounded-md bg-[#2f7cf6]/15 px-1.5 py-0.5 text-[10px] font-medium text-blue-300">
+          <span className="truncate rounded-md border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             {tRoot(`templates.${settings.theme}.name`)}
           </span>
         </div>
@@ -61,11 +61,11 @@ export function TemplatesTab({
         />
       </div>
 
-      <Separator className="bg-white/[0.06]" />
+      <Separator className="bg-border" />
 
       {/* Global Theme Customizer */}
       <div className="space-y-3.5">
-        <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+        <span className="text-[11px] font-semibold text-foreground">
           {t("themeStyleTitle")}
         </span>
 
@@ -106,7 +106,7 @@ export function TemplatesTab({
           <Label className="text-xs text-muted-foreground">
             {t("headingWeight")}
           </Label>
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/[0.06] bg-white/[0.03] p-0.5">
+          <div className="grid grid-cols-3 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
             {(["semibold", "bold", "extrabold"] as const).map((w) => (
               <button
                 key={w}
@@ -115,7 +115,7 @@ export function TemplatesTab({
                 className={cn(
                   "h-7 rounded-md text-[11px] transition-colors",
                   headingWeight === w
-                    ? "bg-[#2f7cf6] font-medium text-white"
+                    ? "bg-background font-medium text-foreground shadow-2xs dark:bg-white/[0.12]"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -129,7 +129,7 @@ export function TemplatesTab({
           <Label className="text-xs text-muted-foreground">
             {t("surfaceStyle")}
           </Label>
-          <div className="grid grid-cols-3 gap-1 rounded-lg border border-white/[0.06] bg-white/[0.03] p-0.5">
+          <div className="grid grid-cols-3 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
             {(["glass", "solid", "outline"] as const).map((s) => (
               <button
                 key={s}
@@ -138,7 +138,7 @@ export function TemplatesTab({
                 className={cn(
                   "h-7 rounded-md text-[11px] transition-colors",
                   surfaceStyle === s
-                    ? "bg-[#2f7cf6] font-medium text-white"
+                    ? "bg-background font-medium text-foreground shadow-2xs dark:bg-white/[0.12]"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

@@ -74,7 +74,7 @@ export function LeftIconRail({
                 type="button"
                 onClick={onRequestExit}
                 aria-label={t("backToDashboard")}
-                className="group relative flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-[#2f7cf6] to-[#6366f1] text-white shadow-sm ring-1 ring-white/15 transition-transform hover:scale-105 active:scale-95"
+                className="flex size-8 items-center justify-center rounded-lg border border-border bg-background text-foreground shadow-2xs transition-colors hover:bg-accent"
               />
             }
           >
@@ -130,8 +130,8 @@ export function LeftIconRail({
                       className={cn(
                         "flex size-8 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#2f7cf6]",
                         active
-                          ? "bg-[#2f7cf6]/15 text-[#2f7cf6] ring-1 ring-[#2f7cf6]/35 dark:text-[#60a5fa]"
-                          : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                          ? "bg-accent text-foreground shadow-2xs ring-1 ring-border"
+                          : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                       )}
                     />
                   }

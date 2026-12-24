@@ -68,6 +68,7 @@ interface FloatingBottomDockProps {
 function DockIconButton({
   label,
   active,
+  accentActive,
   disabled,
   destructive,
   onClick,
@@ -75,6 +76,7 @@ function DockIconButton({
 }: {
   label: string;
   active?: boolean;
+  accentActive?: boolean;
   disabled?: boolean;
   destructive?: boolean;
   onClick: () => void;
@@ -90,12 +92,14 @@ function DockIconButton({
             onClick={onClick}
             aria-label={label}
             className={cn(
-              "flex size-8 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#2f7cf6]",
+              "flex size-8 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
               active
-                ? "bg-[#2f7cf6] text-white shadow-sm"
+                ? accentActive
+                  ? "bg-[#0d99ff] text-white shadow-2xs"
+                  : "bg-accent text-foreground shadow-2xs"
                 : destructive
                   ? "text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
-                  : "text-foreground/80 hover:bg-accent hover:text-foreground",
+                  : "text-foreground/75 hover:bg-accent/70 hover:text-foreground",
               "disabled:pointer-events-none disabled:opacity-30",
             )}
           />
@@ -253,13 +257,14 @@ export function FloatingBottomDock({
       ) : null}
 
       {/* Main Figma UI3 Floating Bottom Dock */}
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border bg-popover/95 px-2 py-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.22)] backdrop-blur-md dark:shadow-[0_14px_38px_rgba(0,0,0,0.55)]">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-border bg-popover/95 px-1.5 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-md dark:shadow-[0_14px_38px_rgba(0,0,0,0.55)]">
         {/* Select & Hand Tools (2D Mode) */}
         {viewMode === "2d" ? (
           <>
             <DockIconButton
               label={t("toolSelect")}
               active={canvasTool === "select"}
+              accentActive
               onClick={() => onChangeCanvasTool("select")}
             >
               <MousePointer2 className="size-4" />
@@ -267,11 +272,12 @@ export function FloatingBottomDock({
             <DockIconButton
               label={t("toolHand")}
               active={canvasTool === "hand"}
+              accentActive
               onClick={() => onChangeCanvasTool("hand")}
             >
               <Hand className="size-4" />
             </DockIconButton>
-            <span className="mx-1 h-5 w-px bg-white/[0.09]" />
+            <span className="mx-1 h-5 w-px bg-border" />
           </>
         ) : null}
 
@@ -333,7 +339,7 @@ export function FloatingBottomDock({
         ) : null}
 
         {/* View Mode Switcher (2D / 3D / Preview — right section of dock like Figma Dev Mode) */}
-        <div className="flex items-center gap-0.5 rounded-xl bg-muted/80 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-lg bg-muted/70 p-0.5">
           {modes.map((m) => {
             const Icon = m.icon;
             const active = viewMode === m.id;
@@ -343,10 +349,10 @@ export function FloatingBottomDock({
                 type="button"
                 onClick={() => onChangeViewMode(m.id)}
                 className={cn(
-                  "flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium transition-colors",
+                  "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[11px] font-medium transition-colors",
                   active
-                    ? "bg-[#2f7cf6] text-white shadow-xs"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
+                    ? "bg-background text-foreground shadow-2xs dark:bg-white/[0.14]"
+                    : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <Icon className="size-3.5" />

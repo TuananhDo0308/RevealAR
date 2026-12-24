@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Loader2, Save } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   AlertDialog,
@@ -9,7 +9,6 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -33,28 +32,29 @@ export function UnsavedChangesDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="sm:max-w-md">
-        <AlertDialogHeader>
-          <AlertDialogMedia className="bg-amber-500/15 text-amber-400">
-            <AlertTriangle className="size-5" />
-          </AlertDialogMedia>
-          <AlertDialogTitle>{t("title")}</AlertDialogTitle>
-          <AlertDialogDescription>{t("description")}</AlertDialogDescription>
+      <AlertDialogContent className="max-w-[420px] gap-4 p-5 sm:!max-w-[420px]">
+        <AlertDialogHeader className="place-items-start gap-1.5 text-left">
+          <AlertDialogTitle className="text-[15px] font-semibold tracking-tight">
+            {t("title")}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-[13px] leading-relaxed text-muted-foreground">
+            {t("description")}
+          </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="gap-2 sm:justify-between">
+        <AlertDialogFooter className="-mx-5 -mb-5 flex-row items-center justify-between gap-2 border-t border-border bg-muted/40 px-5 py-3">
           <Button
             type="button"
             variant="ghost"
             size="sm"
             disabled={saving}
             onClick={onDiscardAndExit}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="h-8 px-2.5 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
             {t("discard")}
           </Button>
           <div className="flex items-center gap-2">
-            <AlertDialogCancel size="sm" disabled={saving}>
+            <AlertDialogCancel size="sm" disabled={saving} className="h-8 text-xs">
               {t("stay")}
             </AlertDialogCancel>
             <Button
@@ -62,13 +62,9 @@ export function UnsavedChangesDialog({
               size="sm"
               disabled={saving}
               onClick={onSaveAndExit}
-              className="bg-[#2f7cf6] text-white hover:bg-[#2563eb]"
+              className="h-8 bg-[#0d99ff] px-3 text-xs font-medium text-white hover:bg-[#0b87e3]"
             >
-              {saving ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Save className="size-3.5" />
-              )}
+              {saving ? <Loader2 className="size-3.5 animate-spin" /> : null}
               {t("saveAndExit")}
             </Button>
           </div>
