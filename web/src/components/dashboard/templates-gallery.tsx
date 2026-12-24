@@ -87,17 +87,6 @@ export function TemplatesGallery({
               <div className="relative w-full">
                 <TemplateVisualPreview tpl={pairedTpl} targetStarter={st} />
 
-                {/* Corner ratio + AR score pills */}
-                <div className="pointer-events-none absolute top-2 left-2 flex items-center gap-1">
-                  <span className="rounded bg-black/65 px-1.5 py-0.5 font-mono text-[9px] font-medium text-white backdrop-blur-xs">
-                    {st.ratioLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-0.5 rounded bg-black/65 px-1.5 py-0.5 font-mono text-[9px] font-medium text-emerald-300 backdrop-blur-xs">
-                    <ShieldCheck className="size-2.5" />
-                    AR {st.arScoreEstimate}
-                  </span>
-                </div>
-
                 {/* Hover / Creating Action Pill */}
                 <span
                   className={cn(
@@ -121,19 +110,30 @@ export function TemplatesGallery({
                 </span>
               </div>
 
-              <div className="flex items-start gap-2.5 border-t border-border px-3 py-2.5">
-                <span
-                  className="mt-1 size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: st.accentColor }}
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium text-foreground">
-                    {tRoot(st.nameKey)}
-                  </p>
-                  <p className="mt-0.5 line-clamp-1 text-[11px] text-muted-foreground">
-                    {tRoot(st.descriptionKey)}
-                  </p>
+              <div className="flex flex-col gap-1 border-t border-border px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: st.accentColor }}
+                    />
+                    <p className="truncate text-[13px] font-medium text-foreground">
+                      {tRoot(st.nameKey)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span className="rounded bg-muted px-1 py-0.5 font-mono text-[9px] font-medium text-muted-foreground">
+                      {st.ratioLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1 py-0.5 font-mono text-[9px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <ShieldCheck className="size-2.5" />
+                      {st.arScoreEstimate}
+                    </span>
+                  </div>
                 </div>
+                <p className="line-clamp-1 text-[11px] text-muted-foreground">
+                  {tRoot(st.descriptionKey)}
+                </p>
               </div>
             </button>
           );
