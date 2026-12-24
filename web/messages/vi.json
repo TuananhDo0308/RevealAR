@@ -347,6 +347,7 @@
     "toggleSidebar": "Thu gọn thanh bên",
     "renameProject": "Đổi tên dự án",
     "unsavedBadge": "Có thay đổi chưa lưu",
+    "modeTarget": "Mục tiêu",
     "mode2d": "2D",
     "mode2D": "2D",
     "mode3d": "3D",
@@ -412,9 +413,60 @@
     "targets": {
       "heading": "Ảnh nhận diện ({count})",
       "addTarget": "Thêm ảnh",
+      "designTarget": "Thiết kế mục tiêu AR",
       "replaceImage": "Đổi ảnh nhận diện",
       "targetName": "Tên ảnh nhận diện",
       "deleteTarget": "Xóa ảnh này"
+    },
+    "targetDesigner": {
+      "scoreHint": "Điểm độ sắc nét & điểm góc giúp 8th Wall nhận diện nhanh, chống rung.",
+      "rating": {
+        "excellent": "Rất tốt",
+        "good": "Ổn",
+        "weak": "Cần thêm họa tiết"
+      },
+      "boostAr": "Tăng điểm AR",
+      "starterButton": "Mẫu in",
+      "starters": {
+        "techCard": "Thẻ công nghệ (16:9)",
+        "heritagePoster": "Poster Di sản (3:4)",
+        "cafeMenu": "Thực đơn Cafe (A5)",
+        "minimalSquare": "Tối giản vuông (1:1)"
+      },
+      "addText": "Thêm chữ",
+      "addShape": "Thêm khối hình",
+      "addImage": "Thêm ảnh / Logo",
+      "addQrBadge": "Thêm nhãn QR Quét AR",
+      "addDivider": "Thêm đường kẻ",
+      "downloadPrint": "Tải in PNG",
+      "applyTarget": "Áp dụng làm mục tiêu",
+      "applied": "Đã áp dụng",
+      "bgSection": "Nền ấn phẩm (Artboard)",
+      "bgModes": {
+        "solid": "Màu đơn",
+        "gradient": "Chuyển sắc",
+        "image": "Ảnh nền"
+      },
+      "angle": "Góc chuyển sắc",
+      "uploadBgPhoto": "Tải ảnh nền từ máy",
+      "patternSection": "Họa tiết tăng điểm AR",
+      "patternHint": "Thêm các điểm góc tinh tế giúp camera bắt ảnh nhanh và đứng vững hơn.",
+      "patterns": {
+        "none": "Không dùng",
+        "geometric": "Hình học sắc nét",
+        "editorial-grid": "Lưới kiến trúc",
+        "heritage-waves": "Sóng cổ điển",
+        "botanical-dots": "Chấm hữu cơ"
+      },
+      "opacity": "Độ mờ đục",
+      "textContent": "Nội dung chữ",
+      "fontFamily": "Font chữ",
+      "fontSize": "Cỡ chữ",
+      "textColor": "Màu chữ",
+      "uploadLogo": "Tải ảnh / Logo từ máy",
+      "fillColor": "Màu nền",
+      "strokeColor": "Màu viền",
+      "radius": "Bo góc"
     },
     "layers": {
       "heading": "Đối tượng ({count})",

@@ -2,15 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
+import {
+  generateTargetElementId,
+  getDefaultTargetDesign,
+} from "@/constants/target-designer";
 import type {
   CanvasTool2D,
   LeftSidebarTab,
   StudioViewMode,
   StudioWorkspaceProps,
+  TargetDesign,
+  TargetElement,
 } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useTheme } from "@/components/theme-provider";
@@ -24,6 +30,22 @@ import { LeftIconRail } from "./sidebar/left-icon-rail";
 import { LeftProjectHeader } from "./sidebar/left-project-header";
 import { TemplatesTab } from "./sidebar/templates-tab";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
+
+const TargetDesignerCanvas = dynamic(
+  () =>
+    import("./target-designer/target-designer-canvas").then((mod) => ({
+      default: mod.TargetDesignerCanvas,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-1 items-center justify-center bg-background text-xs text-muted-foreground">
+        <Loader2 className="mr-2 size-4 animate-spin" />
+        Loading Target Designer...
+      </div>
+    ),
+  },
+);
 
 const KonvaCanvas2D = dynamic(
   () =>
@@ -80,6 +102,10 @@ export function StudioWorkspace({
   const [canvasTool, setCanvasTool] = useState<CanvasTool2D>("select");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
+  const [selectedTargetElementId, setSelectedTargetElementId] = useState<
+    string | null
+  >(null);
+  const [applyingTarget, setApplyingTarget] = useState(false);
 
   const state = useStudioState(initialCampaign, initialTargets, {
     saveError: t("saveError"),
@@ -102,6 +128,138 @@ export function StudioWorkspace({
       : resolvedTheme === "light"
         ? "#f3f4f6"
         : "#111114";
+
+  const activeTargetDesign = useMemo<TargetDesign>(() => {
+    if (state.activeTarget?.targetDesign) {
+      return state.activeTarget.targetDesign;
+    }
+    return getDefaultTargetDesign(state.campaign.title);
+  }, [state.activeTarget?.targetDesign, state.campaign.title]);
+
+  const selectedTargetElement = useMemo<TargetElement | null>(() => {
+    if (!selectedTargetElementId) return null;
+    return (
+      activeTargetDesign.elements.find((e) => e.id === selectedTargetElementId) ??
+      null
+    );
+  }, [activeTargetDesign.elements, selectedTargetElementId]);
+
+  const handleChangeViewMode = useCallback(
+    (nextMode: StudioViewMode) => {
+      setViewMode(nextMode);
+      if (nextMode === "target") {
+        state.selectBlock(null);
+      } else {
+        setSelectedTargetElementId(null);
+      }
+    },
+    [state],
+  );
+
+  const handleChangeTargetDesign = useCallback(
+    (next: TargetDesign) => {
+      state.updateTarget({ targetDesign: next });
+    },
+    [state],
+  );
+
+  const handleUpdateTargetElement = useCallback(
+    (id: string, patch: Partial<TargetElement>) => {
+      const next: TargetDesign = {
+        ...activeTargetDesign,
+        elements: activeTargetDesign.elements.map((el) =>
+          el.id === id ? { ...el, ...patch } : el,
+        ),
+      };
+      state.updateTarget({ targetDesign: next });
+    },
+    [activeTargetDesign, state],
+  );
+
+  const handleDuplicateTargetElement = useCallback(
+    (id: string) => {
+      const src = activeTargetDesign.elements.find((el) => el.id === id);
+      if (!src) return;
+      const copy: TargetElement = {
+        ...src,
+        id: generateTargetElementId(src.type),
+        label: `${src.label} (Copy)`,
+        x: Math.min(activeTargetDesign.width - 40, src.x + 18),
+        y: Math.min(activeTargetDesign.height - 24, src.y + 18),
+      };
+      state.updateTarget({
+        targetDesign: {
+          ...activeTargetDesign,
+          elements: [...activeTargetDesign.elements, copy],
+        },
+      });
+      setSelectedTargetElementId(copy.id);
+    },
+    [activeTargetDesign, state],
+  );
+
+  const handleDeleteTargetElement = useCallback(
+    (id: string) => {
+      state.updateTarget({
+        targetDesign: {
+          ...activeTargetDesign,
+          elements: activeTargetDesign.elements.filter((el) => el.id !== id),
+        },
+      });
+      setSelectedTargetElementId((prev) => (prev === id ? null : prev));
+    },
+    [activeTargetDesign, state],
+  );
+
+  const handleApplyRenderedTarget = useCallback(
+    async (blob: Blob, aspectRatio: number, design: TargetDesign) => {
+      setApplyingTarget(true);
+      try {
+        await state.applyTargetDesign(blob, aspectRatio, design);
+      } finally {
+        setApplyingTarget(false);
+      }
+    },
+    [state],
+  );
+
+  // Keyboard shortcuts while editing Target Designer elements
+  useEffect(() => {
+    if (viewMode !== "target" || !selectedTargetElementId) return;
+    function onTargetKeyDown(e: KeyboardEvent) {
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === "INPUT" ||
+          el.tagName === "TEXTAREA" ||
+          el.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === "Delete" || e.key === "Backspace") {
+        e.preventDefault();
+        if (selectedTargetElementId) {
+          handleDeleteTargetElement(selectedTargetElementId);
+        }
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "d" &&
+        selectedTargetElementId
+      ) {
+        e.preventDefault();
+        handleDuplicateTargetElement(selectedTargetElementId);
+      } else if (e.key === "Escape") {
+        setSelectedTargetElementId(null);
+      }
+    }
+    window.addEventListener("keydown", onTargetKeyDown);
+    return () => window.removeEventListener("keydown", onTargetKeyDown);
+  }, [
+    handleDeleteTargetElement,
+    handleDuplicateTargetElement,
+    selectedTargetElementId,
+    viewMode,
+  ]);
 
   // Browser-level guard for refresh / tab close / browser back when dirty
   useEffect(() => {
@@ -248,7 +406,20 @@ export function StudioWorkspace({
         ) : null}
 
         {state.activeTarget ? (
-          viewMode === "2d" ? (
+          viewMode === "target" ? (
+            <TargetDesignerCanvas
+              campaignTitle={state.campaign.title}
+              campaignSlug={state.campaign.slug}
+              design={activeTargetDesign}
+              selectedElementId={selectedTargetElementId}
+              studioBg={studioBg}
+              applying={applyingTarget || state.uploading}
+              onSelectElement={setSelectedTargetElementId}
+              onChangeDesign={handleChangeTargetDesign}
+              onUpdateElement={handleUpdateTargetElement}
+              onApplyRenderedTarget={handleApplyRenderedTarget}
+            />
+          ) : viewMode === "2d" ? (
             <KonvaCanvas2D
               imageUrl={state.activeTarget.imageUrl}
               aspectRatio={state.activeTarget.aspectRatio}
@@ -300,7 +471,7 @@ export function StudioWorkspace({
           canPaste={state.canPaste}
           canUngroup={state.canUngroup}
           selectedBlocks={state.selectedBlocks}
-          onChangeViewMode={setViewMode}
+          onChangeViewMode={handleChangeViewMode}
           onChangeCanvasTool={setCanvasTool}
           onAddBlock={state.addBlock}
           onToggleGrid={() => setShowGrid((g) => !g)}
@@ -333,7 +504,7 @@ export function StudioWorkspace({
         uploading={state.uploading}
         viewMode={viewMode}
         zoom={zoom}
-        onChangeViewMode={setViewMode}
+        onChangeViewMode={handleChangeViewMode}
         onChangeZoom={setZoom}
         onSave={state.saveAll}
         onPublished={state.setCampaign}
@@ -350,6 +521,14 @@ export function StudioWorkspace({
         onDetachBlock={state.detachBlock}
         onDuplicateSelected={state.duplicateSelectedBlocks}
         onDeleteSelected={state.deleteSelectedBlocks}
+        targetDesign={activeTargetDesign}
+        selectedTargetElement={selectedTargetElement}
+        onChangeTargetDesign={handleChangeTargetDesign}
+        onUpdateTargetElement={handleUpdateTargetElement}
+        onDuplicateTargetElement={handleDuplicateTargetElement}
+        onDeleteTargetElement={handleDeleteTargetElement}
+        onUploadTargetAsset={state.uploadCardAsset}
+        onOpenTargetDesigner={() => handleChangeViewMode("target")}
       />
 
       {/* Unsaved Changes Confirmation Dialog */}

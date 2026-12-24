@@ -347,6 +347,7 @@
     "toggleSidebar": "Collapse sidebar",
     "renameProject": "Rename project",
     "unsavedBadge": "Unsaved changes",
+    "modeTarget": "Target",
     "mode2d": "2D",
     "mode2D": "2D",
     "mode3d": "3D",
@@ -412,9 +413,60 @@
     "targets": {
       "heading": "Targets ({count})",
       "addTarget": "Add target",
+      "designTarget": "Design AR Target",
       "replaceImage": "Replace target image",
       "targetName": "Target name",
       "deleteTarget": "Delete target"
+    },
+    "targetDesigner": {
+      "scoreHint": "Corner contrast and texture density score for fast, rock-solid 8th Wall tracking.",
+      "rating": {
+        "excellent": "Excellent",
+        "good": "Good",
+        "weak": "Low detail"
+      },
+      "boostAr": "Boost AR",
+      "starterButton": "Starters",
+      "starters": {
+        "techCard": "Tech Card (16:9)",
+        "heritagePoster": "Heritage Poster (3:4)",
+        "cafeMenu": "Cafe Menu (A5)",
+        "minimalSquare": "Minimal Square (1:1)"
+      },
+      "addText": "Add text",
+      "addShape": "Add shape",
+      "addImage": "Add image / Logo",
+      "addQrBadge": "Add Scan AR QR badge",
+      "addDivider": "Add divider line",
+      "downloadPrint": "Print PNG",
+      "applyTarget": "Apply as Target",
+      "applied": "Applied",
+      "bgSection": "Artboard Background",
+      "bgModes": {
+        "solid": "Solid",
+        "gradient": "Gradient",
+        "image": "Photo"
+      },
+      "angle": "Gradient angle",
+      "uploadBgPhoto": "Upload background photo",
+      "patternSection": "AR Keypoint Pattern",
+      "patternHint": "Subtle vector texture that increases visual corners for faster mobile lock.",
+      "patterns": {
+        "none": "None",
+        "geometric": "Sharp Geometric",
+        "editorial-grid": "Architectural Grid",
+        "heritage-waves": "Heritage Waves",
+        "botanical-dots": "Botanical Dots"
+      },
+      "opacity": "Opacity",
+      "textContent": "Text content",
+      "fontFamily": "Font family",
+      "fontSize": "Font size",
+      "textColor": "Text color",
+      "uploadLogo": "Upload image / Logo",
+      "fillColor": "Fill color",
+      "strokeColor": "Stroke color",
+      "radius": "Corner radius"
     },
     "layers": {
       "heading": "Objects ({count})",

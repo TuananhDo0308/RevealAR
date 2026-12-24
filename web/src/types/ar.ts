@@ -150,6 +150,64 @@ export interface CampaignSettings {
   showWatermark: boolean;
 }
 
+export type TargetAspectPresetId =
+  | "card-16-9"
+  | "poster-3-4"
+  | "square-1-1"
+  | "menu-a5";
+
+export type TargetPatternStyle =
+  | "none"
+  | "geometric"
+  | "editorial-grid"
+  | "heritage-waves"
+  | "botanical-dots";
+
+export type TargetElementType =
+  | "text"
+  | "shape"
+  | "image"
+  | "qrBadge"
+  | "divider";
+
+export interface TargetElement {
+  id: string;
+  type: TargetElementType;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation?: number;
+  opacity?: number;
+  text?: string;
+  fontSize?: number;
+  fontWeight?: "normal" | "medium" | "semibold" | "bold";
+  fontFamily?: CampaignFontFamily;
+  align?: "left" | "center" | "right";
+  color?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  borderRadius?: number;
+  imageUrl?: string;
+}
+
+export interface TargetDesign {
+  presetId: TargetAspectPresetId;
+  width: number;
+  height: number;
+  backgroundType: "solid" | "gradient" | "image";
+  bgColor: string;
+  bgColorTo: string;
+  bgAngle: number;
+  bgImageUrl?: string;
+  pattern: TargetPatternStyle;
+  patternColor: string;
+  patternOpacity: number;
+  elements: TargetElement[];
+}
+
 export interface EighthWallTargetData {
   type: "PLANAR";
   properties: {

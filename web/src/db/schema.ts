@@ -12,6 +12,7 @@ import type {
   CampaignSettings,
   CampaignStatus,
   SpatialBlock,
+  TargetDesign,
 } from "@/types/ar";
 
 // ============================================================================
@@ -135,6 +136,7 @@ export const targets = pgTable(
     imageUrl: text("image_url").notNull(),
     aspectRatio: doublePrecision("aspect_ratio").notNull().default(1.5),
     blocks: jsonb("blocks").$type<SpatialBlock[]>().notNull().default([]),
+    targetDesign: jsonb("target_design").$type<TargetDesign | null>(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

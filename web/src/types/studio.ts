@@ -1,4 +1,4 @@
-import type { SpatialBlock } from "./ar";
+import type { SpatialBlock, TargetDesign, TargetElement } from "./ar";
 import type { Campaign, Target } from "./campaign";
 
 export type AlignAxis =
@@ -11,7 +11,7 @@ export type AlignAxis =
 
 export type DistributeAxis = "horizontal" | "vertical";
 export type FlipAxis = "horizontal" | "vertical";
-export type StudioViewMode = "2d" | "3d" | "preview";
+export type StudioViewMode = "target" | "2d" | "3d" | "preview";
 export type LeftSidebarTab = "layers" | "blocks" | "templates";
 export type RightInspectorTab = "design" | "project";
 
@@ -74,4 +74,12 @@ export interface InspectorPanelProps {
   onDetachBlock: (id: string) => void;
   onDuplicateSelected: () => void;
   onDeleteSelected: () => void;
+  targetDesign?: TargetDesign;
+  selectedTargetElement?: TargetElement | null;
+  onChangeTargetDesign?: (next: TargetDesign) => void;
+  onUpdateTargetElement?: (id: string, patch: Partial<TargetElement>) => void;
+  onDuplicateTargetElement?: (id: string) => void;
+  onDeleteTargetElement?: (id: string) => void;
+  onUploadTargetAsset?: (file: File) => Promise<string | null>;
+  onOpenTargetDesigner?: () => void;
 }

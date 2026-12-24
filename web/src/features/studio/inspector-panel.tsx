@@ -27,6 +27,7 @@ import {
 } from "./inspector/figma-position-layout";
 import { FigmaStyleForm } from "./inspector/figma-style-form";
 import { RightPanelHeader } from "./inspector/right-panel-header";
+import { TargetDesignerInspector } from "./target-designer/target-designer-inspector";
 
 export function InspectorPanel({
   campaign,
@@ -55,6 +56,14 @@ export function InspectorPanel({
   onDetachBlock,
   onDuplicateSelected,
   onDeleteSelected,
+  targetDesign,
+  selectedTargetElement,
+  onChangeTargetDesign,
+  onUpdateTargetElement,
+  onDuplicateTargetElement,
+  onDeleteTargetElement,
+  onUploadTargetAsset,
+  onOpenTargetDesigner,
 }: InspectorPanelProps) {
   const t = useTranslations("studio.inspector");
   const tCommon = useTranslations("common");
@@ -62,7 +71,11 @@ export function InspectorPanel({
   const [exportingPng, setExportingPng] = useState(false);
 
   const effectiveTab: RightInspectorTab =
-    selectedBlocks.length === 0 ? "project" : tab;
+    viewMode === "target"
+      ? tab
+      : selectedBlocks.length === 0
+        ? "project"
+        : tab;
 
   async function handleExportBlockPng() {
     const block = selectedBlocks[0];
@@ -134,7 +147,25 @@ export function InspectorPanel({
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {effectiveTab === "project" || selectedBlocks.length === 0 ? (
+        {viewMode === "target" &&
+        effectiveTab === "design" &&
+        targetDesign &&
+        onChangeTargetDesign &&
+        onUpdateTargetElement &&
+        onDuplicateTargetElement &&
+        onDeleteTargetElement &&
+        onUploadTargetAsset ? (
+          <TargetDesignerInspector
+            design={targetDesign}
+            selectedElement={selectedTargetElement ?? null}
+            uploading={uploading}
+            onChangeDesign={onChangeTargetDesign}
+            onUpdateElement={onUpdateTargetElement}
+            onDuplicateElement={onDuplicateTargetElement}
+            onDeleteElement={onDeleteTargetElement}
+            onUploadImage={onUploadTargetAsset}
+          />
+        ) : effectiveTab === "project" || selectedBlocks.length === 0 ? (
           <>
             <CampaignInspector
               campaign={campaign}
@@ -143,6 +174,7 @@ export function InspectorPanel({
               onUpdateCampaign={onUpdateCampaign}
               onUpdateTarget={onUpdateTarget}
               onUploadTargetImage={onUploadTargetImage}
+              onOpenTargetDesigner={onOpenTargetDesigner}
             />
             <Separator className="bg-white/[0.06]" />
             <div className="space-y-2 px-3.5 py-3">

@@ -11,6 +11,7 @@ import type {
   SpatialBlock,
   SpatialBlockType,
   Target,
+  TargetDesign,
   ThemePreset,
 } from "@/types";
 import {
@@ -952,6 +953,53 @@ export function useStudioState(
     }
   };
 
+  const uploadCardAsset = async (file: File) => {
+    return uploadFile(file, "card-asset");
+  };
+
+  const applyTargetDesign = async (
+    blob: Blob,
+    aspectRatio: number,
+    design: TargetDesign,
+  ) => {
+    if (!activeTarget) return;
+    const file = new File([blob], "target-design.jpg", { type: "image/jpeg" });
+    const url = await uploadFile(file, "target-image");
+    if (!url) return;
+
+    setTargets((prev) =>
+      prev.map((tgt) =>
+        tgt.id === activeTarget.id
+          ? { ...tgt, imageUrl: url, aspectRatio, targetDesign: design }
+          : tgt,
+      ),
+    );
+
+    try {
+      const tgtRes = await fetch(
+        `/api/campaigns/${campaign.id}/targets/${activeTarget.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: activeTarget.name,
+            imageUrl: url,
+            aspectRatio,
+            blocks: activeTarget.blocks,
+            targetDesign: design,
+          }),
+        },
+      );
+      if (!tgtRes.ok) {
+        setErrorBanner(messages.saveError);
+        setDirty(true);
+      }
+    } catch {
+      setErrorBanner(messages.saveError);
+      setDirty(true);
+    }
+  };
+
   const replaceTargetImage = async (file: File) => {
     if (!activeTarget) return;
     const [url, ratio] = await Promise.all([
@@ -1051,6 +1099,7 @@ export function useStudioState(
               imageUrl: activeTarget.imageUrl,
               aspectRatio: activeTarget.aspectRatio,
               blocks: activeTarget.blocks,
+              targetDesign: activeTarget.targetDesign ?? null,
             }),
           },
         );
@@ -1137,6 +1186,8 @@ export function useStudioState(
     updateTarget,
     switchTheme,
     replaceTargetImage,
+    uploadCardAsset,
+    applyTargetDesign,
     addTarget,
     deleteTarget,
     uploadBlockImage,

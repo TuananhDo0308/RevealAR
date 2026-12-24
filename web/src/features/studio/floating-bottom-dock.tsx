@@ -13,6 +13,7 @@ import {
   Image as ImageIcon,
   MousePointer2,
   MousePointerClick,
+  PenTool,
   Play,
   Redo2,
   Scissors,
@@ -175,15 +176,18 @@ export function FloatingBottomDock({
     label: string;
     icon: typeof Square;
   }[] = [
+    { id: "target", label: t("modeTarget"), icon: PenTool },
     { id: "2d", label: t("mode2D"), icon: Square },
     { id: "3d", label: t("mode3D"), icon: Box },
     { id: "preview", label: t("modePreview"), icon: Play },
   ];
 
+  const showSpatialTools = viewMode === "2d" || viewMode === "3d";
+
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
       {/* Contextual Selection Pill (Figma UI3 upper floating bar) */}
-      {hasSelection && viewMode !== "preview" ? (
+      {hasSelection && showSpatialTools ? (
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
           <button
             type="button"
@@ -282,7 +286,7 @@ export function FloatingBottomDock({
         ) : null}
 
         {/* Quick Insert Tools (like Figma Frame / Shape / Text / Image) */}
-        {viewMode !== "preview" ? (
+        {showSpatialTools ? (
           <>
             {quickCreateTools.map((tool) => {
               const Icon = tool.icon;
