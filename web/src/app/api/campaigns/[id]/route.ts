@@ -19,7 +19,16 @@ const updateCampaignSchema = z.object({
   status: z.enum(["draft", "published", "archived"]).optional(),
   settings: z
     .object({
-      theme: z.enum(["visionos", "heritage", "minimal", "product"]),
+      theme: z.enum([
+        "visionos",
+        "heritage",
+        "minimal",
+        "product",
+        "menu",
+        "event",
+        "businessCard",
+        "realEstate",
+      ]),
       accentColor: z.string().min(4).max(32),
       fontFamily: z.enum(["sans", "heading", "serif", "mono"]).optional(),
       headingWeight: z.enum(["semibold", "bold", "extrabold"]).optional(),

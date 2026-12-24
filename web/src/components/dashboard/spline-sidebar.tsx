@@ -16,7 +16,6 @@ import {
   Search,
   Settings,
   Sparkles,
-  Users,
   Zap,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -41,7 +40,6 @@ export type DashboardSection =
   | "home"
   | "myFiles"
   | "templates"
-  | "community"
   | "academy"
   | "analytics"
   | "settings";
@@ -81,7 +79,6 @@ export function SplineSidebar({
     { id: "home", label: tSidebar("nav.home"), icon: Home },
     { id: "myFiles", label: tSidebar("nav.myFiles"), icon: FilePenLine },
     { id: "templates", label: tSidebar("nav.templates"), icon: LayoutGrid },
-    { id: "community", label: tSidebar("nav.community"), icon: Users },
     { id: "academy", label: tSidebar("nav.academy"), icon: BookOpen },
     { id: "analytics", label: tSidebar("nav.analytics"), icon: BarChart3 },
     { id: "settings", label: tSidebar("nav.settings"), icon: Settings },
@@ -111,7 +108,7 @@ export function SplineSidebar({
               />
             }
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white/10 text-xs font-medium text-foreground">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium text-foreground">
               {getInitial(user.name)}
             </span>
             <span className="truncate text-[13px] font-medium text-foreground">

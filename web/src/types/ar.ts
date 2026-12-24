@@ -1,4 +1,12 @@
-export type ThemePreset = "visionos" | "heritage" | "minimal" | "product";
+export type ThemePreset =
+  | "visionos"
+  | "heritage"
+  | "minimal"
+  | "product"
+  | "menu"
+  | "event"
+  | "businessCard"
+  | "realEstate";
 
 export type CampaignFontFamily = "sans" | "heading" | "serif" | "mono";
 export type CardSurfaceStyle = "glass" | "solid" | "outline";
@@ -50,6 +58,8 @@ export interface SpatialBlockStyle {
   borderRadius?: number;
   /** Optional individual 4-corner radii: [topLeft, topRight, bottomRight, bottomLeft] */
   borderRadii?: [number, number, number, number];
+  /** Figma Clip content: clip child layers inside container bounds */
+  clipContent?: boolean;
   opacity?: number;
 
   // Figma Fill

@@ -43,6 +43,7 @@ const spatialBlockSchema = z.object({
     borderRadii: z
       .tuple([z.number(), z.number(), z.number(), z.number()])
       .optional(),
+    clipContent: z.boolean().optional(),
     opacity: z.number().optional(),
     fillType: z.enum(["none", "solid", "gradient"]).optional(),
     fillColor: z.string().optional(),

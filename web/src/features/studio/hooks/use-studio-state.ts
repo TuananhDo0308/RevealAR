@@ -6,6 +6,8 @@ import type {
   AlignAxis,
   BlockBatchUpdates,
   Campaign,
+  DistributeAxis,
+  FlipAxis,
   SpatialBlock,
   SpatialBlockType,
   Target,
@@ -420,38 +422,208 @@ export function useStudioState(
 
   const alignSelectedBlocks = useCallback(
     (axis: AlignAxis) => {
-      if (selectedBlocks.length < 2) return;
-      const targetSet = new Set(selectedBlockIds);
-      const minX = Math.min(...selectedBlocks.map((b) => b.x - b.width / 2));
-      const maxX = Math.max(...selectedBlocks.map((b) => b.x + b.width / 2));
-      const minY = Math.min(...selectedBlocks.map((b) => b.y - b.height / 2));
-      const maxY = Math.max(...selectedBlocks.map((b) => b.y + b.height / 2));
+      if (selectedBlocks.length === 0) return;
+
+      // Single object -> align inside its Parent Card/Group or AR Target bounds
+      if (selectedBlocks.length === 1) {
+        const blk = selectedBlocks[0];
+        const parent = blk.parentId
+          ? blocks.find((b) => b.id === blk.parentId) ?? null
+          : null;
+        const targetH = 1 / Math.max(0.4, Math.min(2.5, activeTarget?.aspectRatio ?? 1.5));
+
+        const pad = parent ? 0.04 : 0;
+        const refMinX = parent ? parent.x - parent.width / 2 + pad : -0.5;
+        const refMaxX = parent ? parent.x + parent.width / 2 - pad : 0.5;
+        const refMinY = parent ? parent.y - parent.height / 2 + pad : -targetH / 2;
+        const refMaxY = parent ? parent.y + parent.height / 2 - pad : targetH / 2;
+        const refCenterX = (refMinX + refMaxX) / 2;
+        const refCenterY = (refMinY + refMaxY) / 2;
+
+        let targetX = blk.x;
+        let targetY = blk.y;
+        switch (axis) {
+          case "left":
+            targetX = round2(refMinX + blk.width / 2);
+            break;
+          case "centerX":
+            targetX = round2(refCenterX);
+            break;
+          case "right":
+            targetX = round2(refMaxX - blk.width / 2);
+            break;
+          case "top":
+            targetY = round2(refMaxY - blk.height / 2);
+            break;
+          case "centerY":
+            targetY = round2(refCenterY);
+            break;
+          case "bottom":
+            targetY = round2(refMinY + blk.height / 2);
+            break;
+        }
+        const dx = round2(targetX - blk.x);
+        const dy = round2(targetY - blk.y);
+        if (dx !== 0 || dy !== 0) {
+          moveBlocksByDelta([blk.id], dx, dy, 0, true);
+        }
+        return;
+      }
+
+      // Multi-select -> align top-selected items to selection bounds (moving descendants together)
+      const selectedSet = new Set(selectedBlockIds);
+      const topSelected = selectedBlocks.filter(
+        (b) => !b.parentId || !selectedSet.has(b.parentId),
+      );
+      if (topSelected.length < 2) return;
+
+      const minX = Math.min(...topSelected.map((b) => b.x - b.width / 2));
+      const maxX = Math.max(...topSelected.map((b) => b.x + b.width / 2));
+      const minY = Math.min(...topSelected.map((b) => b.y - b.height / 2));
+      const maxY = Math.max(...topSelected.map((b) => b.y + b.height / 2));
       const centerX = (minX + maxX) / 2;
       const centerY = (minY + maxY) / 2;
 
-      setActiveBlocks(
-        (prev) =>
-          prev.map((b) => {
-            if (!targetSet.has(b.id)) return b;
-            switch (axis) {
-              case "left":
-                return { ...b, x: round2(minX + b.width / 2) };
-              case "centerX":
-                return { ...b, x: round2(centerX) };
-              case "right":
-                return { ...b, x: round2(maxX - b.width / 2) };
-              case "top":
-                return { ...b, y: round2(maxY - b.height / 2) };
-              case "centerY":
-                return { ...b, y: round2(centerY) };
-              case "bottom":
-                return { ...b, y: round2(minY + b.height / 2) };
-              default:
-                return b;
-            }
-          }),
-        true,
+      setActiveBlocks((prev) => {
+        const deltaById = new Map<string, { dx: number; dy: number }>();
+        for (const root of topSelected) {
+          let nextX = root.x;
+          let nextY = root.y;
+          switch (axis) {
+            case "left":
+              nextX = round2(minX + root.width / 2);
+              break;
+            case "centerX":
+              nextX = round2(centerX);
+              break;
+            case "right":
+              nextX = round2(maxX - root.width / 2);
+              break;
+            case "top":
+              nextY = round2(maxY - root.height / 2);
+              break;
+            case "centerY":
+              nextY = round2(centerY);
+              break;
+            case "bottom":
+              nextY = round2(minY + root.height / 2);
+              break;
+          }
+          const dx = round2(nextX - root.x);
+          const dy = round2(nextY - root.y);
+          if (dx === 0 && dy === 0) continue;
+          const desc = collectDescendantIds(prev, [root.id]);
+          for (const did of desc) deltaById.set(did, { dx, dy });
+        }
+        return prev.map((b) => {
+          const d = deltaById.get(b.id);
+          return d ? { ...b, x: round2(b.x + d.dx), y: round2(b.y + d.dy) } : b;
+        });
+      }, true);
+    },
+    [
+      activeTarget?.aspectRatio,
+      blocks,
+      moveBlocksByDelta,
+      selectedBlockIds,
+      selectedBlocks,
+      setActiveBlocks,
+    ],
+  );
+
+  const distributeSelectedBlocks = useCallback(
+    (axis: DistributeAxis) => {
+      const selectedSet = new Set(selectedBlockIds);
+      const topSelected = selectedBlocks.filter(
+        (b) => !b.parentId || !selectedSet.has(b.parentId),
       );
+      if (topSelected.length < 3) return;
+
+      const sorted = [...topSelected].sort((a, b) =>
+        axis === "horizontal" ? a.x - b.x : b.y - a.y,
+      );
+
+      setActiveBlocks((prev) => {
+        const deltaById = new Map<string, { dx: number; dy: number }>();
+
+        if (axis === "horizontal") {
+          const first = sorted[0];
+          const last = sorted[sorted.length - 1];
+          const totalSpan = last.x - first.x;
+          const step = totalSpan / (sorted.length - 1);
+          sorted.forEach((item, idx) => {
+            const targetX = round2(first.x + step * idx);
+            const dx = round2(targetX - item.x);
+            if (dx === 0) return;
+            for (const did of collectDescendantIds(prev, [item.id])) {
+              deltaById.set(did, { dx, dy: 0 });
+            }
+          });
+        } else {
+          const first = sorted[0];
+          const last = sorted[sorted.length - 1];
+          const totalSpan = last.y - first.y;
+          const step = totalSpan / (sorted.length - 1);
+          sorted.forEach((item, idx) => {
+            const targetY = round2(first.y + step * idx);
+            const dy = round2(targetY - item.y);
+            if (dy === 0) return;
+            for (const did of collectDescendantIds(prev, [item.id])) {
+              deltaById.set(did, { dx: 0, dy });
+            }
+          });
+        }
+
+        return prev.map((b) => {
+          const d = deltaById.get(b.id);
+          return d ? { ...b, x: round2(b.x + d.dx), y: round2(b.y + d.dy) } : b;
+        });
+      }, true);
+    },
+    [selectedBlockIds, selectedBlocks, setActiveBlocks],
+  );
+
+  const flipSelectedBlocks = useCallback(
+    (axis: FlipAxis) => {
+      if (selectedBlocks.length === 0) return;
+
+      setActiveBlocks((prev) => {
+        const targetSet = collectDescendantIds(prev, selectedBlockIds);
+        const affected = prev.filter((b) => targetSet.has(b.id));
+        if (affected.length === 0) return prev;
+
+        // Flip around selection center (if multi) or parent/target center (if single)
+        let pivotX = 0;
+        let pivotY = 0;
+        if (selectedBlocks.length > 1) {
+          const xs = affected.map((b) => b.x);
+          const ys = affected.map((b) => b.y);
+          pivotX = (Math.min(...xs) + Math.max(...xs)) / 2;
+          pivotY = (Math.min(...ys) + Math.max(...ys)) / 2;
+        } else {
+          const single = selectedBlocks[0];
+          const parent = single.parentId
+            ? prev.find((b) => b.id === single.parentId) ?? null
+            : null;
+          pivotX = parent ? parent.x : 0;
+          pivotY = parent ? parent.y : 0;
+        }
+
+        return prev.map((b) => {
+          if (!targetSet.has(b.id)) return b;
+          if (axis === "horizontal") {
+            return {
+              ...b,
+              x: round2(pivotX - (b.x - pivotX)),
+              rotationY: -b.rotationY,
+            };
+          }
+          return {
+            ...b,
+            y: round2(pivotY - (b.y - pivotY)),
+          };
+        });
+      }, true);
     },
     [selectedBlockIds, selectedBlocks, setActiveBlocks],
   );
@@ -952,6 +1124,8 @@ export function useStudioState(
     batchUpdateBlocks,
     rotateBlocksAroundPivot,
     alignSelectedBlocks,
+    distributeSelectedBlocks,
+    flipSelectedBlocks,
     selectTarget,
     updateBlock,
     updateSelectedBlocks,

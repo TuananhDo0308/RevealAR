@@ -1,45 +1,48 @@
 "use client";
 
+import { useState } from "react";
 import {
-  AlignCenterHorizontal,
-  AlignCenterVertical,
-  AlignEndHorizontal,
-  AlignEndVertical,
-  AlignStartHorizontal,
-  AlignStartVertical,
   CopyPlus,
-  Eye,
-  EyeOff,
+  Download,
+  FlipHorizontal2,
+  FlipVertical2,
+  ImageDown,
   Scissors,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { AlignAxis, InspectorPanelProps } from "@/types";
+import type { InspectorPanelProps, RightInspectorTab } from "@/types";
+import { renderBlockToDataUrl } from "@/features/ar/spatial-canvas-texture";
 import { Button } from "@/components/ui/button";
+import { ColorPicker } from "@/components/ui/color-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { BlockContentForm } from "./inspector/block-content-form";
-import { BlockSpatialForm } from "./inspector/block-spatial-form";
 import { CampaignInspector } from "./inspector/campaign-inspector";
+import {
+  AlignmentToolbar,
+  FigmaPositionLayout,
+} from "./inspector/figma-position-layout";
 import { FigmaStyleForm } from "./inspector/figma-style-form";
-
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between px-3.5 pt-3.5 pb-1.5">
-      <span className="text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-        {children}
-      </span>
-    </div>
-  );
-}
+import { RightPanelHeader } from "./inspector/right-panel-header";
 
 export function InspectorPanel({
   campaign,
+  targets,
   activeTarget,
   selectedBlocks,
+  dirty,
+  saving,
   uploading,
+  viewMode,
+  zoom,
+  onChangeViewMode,
+  onChangeZoom,
+  onSave,
+  onPublished,
+  onExportJson,
   onUpdateCampaign,
   onUpdateTarget,
   onUploadTargetImage,
@@ -47,260 +50,370 @@ export function InspectorPanel({
   onUpdateBlock,
   onUpdateSelectedBlocks,
   onAlignSelected,
+  onDistributeSelected,
+  onFlipSelected,
   onDetachBlock,
   onDuplicateSelected,
   onDeleteSelected,
 }: InspectorPanelProps) {
   const t = useTranslations("studio.inspector");
   const tCommon = useTranslations("common");
+  const [tab, setTab] = useState<RightInspectorTab>("design");
+  const [exportingPng, setExportingPng] = useState(false);
 
-  // 0 selected -> Project/Target properties
-  if (selectedBlocks.length === 0) {
-    return (
-      <CampaignInspector
-        campaign={campaign}
-        activeTarget={activeTarget}
-        uploading={uploading}
-        onUpdateCampaign={onUpdateCampaign}
-        onUpdateTarget={onUpdateTarget}
-        onUploadTargetImage={onUploadTargetImage}
-      />
-    );
+  const effectiveTab: RightInspectorTab =
+    selectedBlocks.length === 0 ? "project" : tab;
+
+  async function handleExportBlockPng() {
+    const block = selectedBlocks[0];
+    if (!block || block.type === "group") return;
+    setExportingPng(true);
+    try {
+      const dataUrl = await renderBlockToDataUrl(
+        block,
+        campaign.settings.theme,
+        campaign.settings.accentColor,
+        campaign.settings,
+      );
+      if (!dataUrl) return;
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `${block.label || block.type}.png`;
+      a.click();
+    } finally {
+      setExportingPng(false);
+    }
   }
 
-  // Multi-select -> Photoshop/Figma Alignment & Batch Actions
-  if (selectedBlocks.length > 1) {
-    const alignButtons: {
-      axis: AlignAxis;
-      icon: typeof AlignStartVertical;
-      label: string;
-    }[] = [
-      { axis: "left", icon: AlignStartVertical, label: t("alignLeft") },
-      { axis: "centerX", icon: AlignCenterVertical, label: t("alignCenterX") },
-      { axis: "right", icon: AlignEndVertical, label: t("alignRight") },
-      { axis: "top", icon: AlignStartHorizontal, label: t("alignTop") },
-      {
-        axis: "centerY",
-        icon: AlignCenterHorizontal,
-        label: t("alignCenterY"),
-      },
-      { axis: "bottom", icon: AlignEndHorizontal, label: t("alignBottom") },
-    ];
+  const singleBlock = selectedBlocks.length === 1 ? selectedBlocks[0] : null;
+  const hasDetachableContent = Boolean(
+    singleBlock &&
+      (singleBlock.type === "title" ||
+        singleBlock.type === "info" ||
+        singleBlock.type === "cta" ||
+        (singleBlock.type === "card" &&
+          (singleBlock.content.title?.trim() ||
+            singleBlock.content.body?.trim()))),
+  );
+  const showContentSection = Boolean(
+    singleBlock &&
+      singleBlock.type !== "group" &&
+      singleBlock.type !== "divider" &&
+      !(
+        singleBlock.type === "card" &&
+        !singleBlock.content.title?.trim() &&
+        !singleBlock.content.body?.trim()
+      ),
+  );
+  const showAccentSwatch = Boolean(
+    singleBlock &&
+      (singleBlock.type === "button" ||
+        singleBlock.type === "badge" ||
+        singleBlock.type === "divider" ||
+        singleBlock.type === "stats" ||
+        singleBlock.type === "audio" ||
+        singleBlock.type === "social" ||
+        singleBlock.type === "cta"),
+  );
 
-    const avgOpacity =
-      selectedBlocks.reduce((acc, b) => acc + (b.style.opacity ?? 0.94), 0) /
-      selectedBlocks.length;
+  return (
+    <aside className="flex h-full min-h-0 w-[272px] shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
+      <RightPanelHeader
+        campaign={campaign}
+        targets={targets}
+        dirty={dirty}
+        saving={saving}
+        viewMode={viewMode}
+        zoom={zoom}
+        activeTab={effectiveTab}
+        onChangeTab={setTab}
+        onChangeViewMode={onChangeViewMode}
+        onChangeZoom={onChangeZoom}
+        onSave={onSave}
+        onPublished={onPublished}
+      />
 
-    return (
-      <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
-        <div className="flex shrink-0 items-center justify-between border-b border-border px-3.5 py-2.5">
-          <h2 className="truncate text-xs font-semibold">
-            {t("multiSelectTitle", { count: selectedBlocks.length })}
-          </h2>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              title={tCommon("duplicate")}
-              onClick={onDuplicateSelected}
-            >
-              <CopyPlus className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              title={tCommon("delete")}
-              onClick={onDeleteSelected}
-            >
-              <Trash2 className="size-3.5 text-destructive" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <SectionTitle>{t("alignSection")}</SectionTitle>
-          <div className="grid grid-cols-6 gap-1 px-3.5 pb-3.5">
-            {alignButtons.map((btn) => {
-              const Icon = btn.icon;
-              return (
-                <button
-                  key={btn.axis}
-                  type="button"
-                  title={btn.label}
-                  onClick={() => onAlignSelected(btn.axis)}
-                  className="flex h-8 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.03] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {effectiveTab === "project" || selectedBlocks.length === 0 ? (
+          <>
+            <CampaignInspector
+              campaign={campaign}
+              activeTarget={activeTarget}
+              uploading={uploading}
+              onUpdateCampaign={onUpdateCampaign}
+              onUpdateTarget={onUpdateTarget}
+              onUploadTargetImage={onUploadTargetImage}
+            />
+            <Separator className="bg-white/[0.06]" />
+            <div className="space-y-2 px-3.5 py-3">
+              <span className="text-[11px] font-semibold text-foreground">
+                {t("sectionExport")}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 w-full text-xs"
+                onClick={onExportJson}
+              >
+                <Download className="size-3.5" />
+                {t("exportCampaignJson")}
+              </Button>
+            </div>
+          </>
+        ) : selectedBlocks.length > 1 ? (
+          /* Multi-Select Figma UI3 Inspector */
+          <div>
+            <div className="flex items-center justify-between border-b border-white/[0.06] px-3.5 py-2.5">
+              <span className="truncate text-xs font-semibold text-foreground">
+                {t("multiSelectTitle", { count: selectedBlocks.length })}
+              </span>
+              <div className="flex items-center gap-0.5">
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  title={tCommon("duplicate")}
+                  onClick={onDuplicateSelected}
                 >
-                  <Icon className="size-3.5" />
-                </button>
-              );
-            })}
-          </div>
-
-          <Separator className="bg-white/[0.06]" />
-
-          <SectionTitle>{t("sectionAppearance")}</SectionTitle>
-          <div className="space-y-3 px-3.5 pb-4">
-            <div className="space-y-1.5">
-              <div className="flex justify-between text-xs">
-                <Label className="text-xs">{t("opacity")}</Label>
-                <span className="font-mono text-muted-foreground">
-                  {Math.round(avgOpacity * 100)}%
-                </span>
+                  <CopyPlus className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  title={tCommon("delete")}
+                  onClick={onDeleteSelected}
+                >
+                  <Trash2 className="size-3.5 text-destructive" />
+                </Button>
               </div>
-              <Slider
-                min={0.2}
-                max={1}
-                step={0.02}
-                value={[avgOpacity]}
-                onValueChange={(v) => {
-                  const val = typeof v === "number" ? v : (v[0] ?? 1);
-                  onUpdateSelectedBlocks({ style: { opacity: val } });
-                }}
-              />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="space-y-2.5 px-3.5 py-3">
+              <span className="text-[11px] font-semibold text-foreground">
+                {t("sectionPosition")}
+              </span>
+              <AlignmentToolbar
+                canDistribute={selectedBlocks.length >= 3}
+                onAlign={onAlignSelected}
+                onDistribute={onDistributeSelected}
+              />
+              <div className="grid grid-cols-2 gap-1 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => onFlipSelected("horizontal")}
+                  className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-white/[0.06] bg-white/[0.03] text-[11px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                >
+                  <FlipHorizontal2 className="size-3.5" />
+                  <span>{t("flipH")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onFlipSelected("vertical")}
+                  className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-white/[0.06] bg-white/[0.03] text-[11px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+                >
+                  <FlipVertical2 className="size-3.5" />
+                  <span>{t("flipV")}</span>
+                </button>
+              </div>
+            </div>
+
+            <Separator className="bg-white/[0.06]" />
+
+            <div className="space-y-3 px-3.5 py-3">
+              <span className="text-[11px] font-semibold text-foreground">
+                {t("sectionAppearance")}
+              </span>
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs">
+                  <Label className="text-xs text-muted-foreground">
+                    {t("opacity")}
+                  </Label>
+                  <span className="font-mono text-muted-foreground">
+                    {Math.round(
+                      (selectedBlocks.reduce(
+                        (acc, b) => acc + (b.style.opacity ?? 0.94),
+                        0,
+                      ) /
+                        selectedBlocks.length) *
+                        100,
+                    )}
+                    %
+                  </span>
+                </div>
+                <Slider
+                  min={0.1}
+                  max={1}
+                  step={0.02}
+                  value={[
+                    selectedBlocks.reduce(
+                      (acc, b) => acc + (b.style.opacity ?? 0.94),
+                      0,
+                    ) / selectedBlocks.length,
+                  ]}
+                  onValueChange={(v) => {
+                    const val = typeof v === "number" ? v : (v[0] ?? 1);
+                    onUpdateSelectedBlocks({ style: { opacity: val } });
+                  }}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">
+                  {t("accentColor")}
+                </Label>
+                <ColorPicker
+                  value={campaign.settings.accentColor}
+                  onChange={(hex) =>
+                    onUpdateSelectedBlocks({ style: { accentColor: hex } }, true)
+                  }
+                />
+              </div>
+            </div>
+          </div>
+        ) : singleBlock ? (
+          /* Single Block Figma UI3 Inspector */
+          <div className="pb-6">
+            {/* Object Header (like Figma "Frame" / "Text" row) */}
+            <div className="flex items-center gap-1.5 border-b border-white/[0.06] px-3 py-2">
+              <Input
+                value={singleBlock.label}
+                onChange={(e) =>
+                  onUpdateBlock(singleBlock.id, { label: e.target.value })
+                }
+                onBlur={() => onUpdateBlock(singleBlock.id, {}, true)}
+                className="h-7 min-w-0 flex-1 border-transparent bg-transparent px-1.5 text-xs font-semibold hover:bg-white/[0.04] focus-visible:border-[#2f7cf6] focus-visible:bg-white/[0.05]"
+              />
               <Button
-                variant="secondary"
-                size="sm"
-                className="h-8 text-xs"
+                variant="ghost"
+                size="icon-xs"
+                title={tCommon("duplicate")}
                 onClick={onDuplicateSelected}
               >
                 <CopyPlus className="size-3.5" />
-                {tCommon("duplicate")}
               </Button>
               <Button
-                variant="destructive"
-                size="sm"
-                className="h-8 text-xs"
+                variant="ghost"
+                size="icon-xs"
+                title={tCommon("delete")}
                 onClick={onDeleteSelected}
               >
-                <Trash2 className="size-3.5" />
-                {tCommon("delete")}
+                <Trash2 className="size-3.5 text-destructive" />
               </Button>
             </div>
-          </div>
-        </div>
-      </aside>
-    );
-  }
 
-  // Single block -> Unified Figma Single-Scroll Inspector
-  const block = selectedBlocks[0];
-  const canDetach =
-    block.type === "title" ||
-    block.type === "info" ||
-    block.type === "cta" ||
-    (block.type === "card" &&
-      Boolean(block.content.title?.trim() || block.content.body?.trim()));
-  const hasContentSection = block.type !== "card" && block.type !== "group" && block.type !== "divider";
-  const showFigmaSurfaceStyles = block.type !== "group" && block.type !== "divider";
+            {hasDetachableContent ? (
+              <div className="border-b border-white/[0.06] px-3.5 py-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => onDetachBlock(singleBlock.id)}
+                  className="h-7 w-full gap-1.5 border-[#2f7cf6]/35 bg-[#2f7cf6]/10 text-[11px] text-blue-300 hover:bg-[#2f7cf6]/20 hover:text-white"
+                >
+                  <Scissors className="size-3" />
+                  {t("detachLayers")}
+                </Button>
+              </div>
+            ) : null}
 
-  return (
-    <aside className="flex h-full min-h-0 w-72 shrink-0 flex-col overflow-hidden border-l border-border bg-sidebar">
-      {/* Compact Layer Header */}
-      <div className="flex shrink-0 items-center gap-1.5 border-b border-border px-3 py-2">
-        <Input
-          value={block.label}
-          onChange={(e) => onUpdateBlock(block.id, { label: e.target.value })}
-          className="h-7 flex-1 border-transparent bg-transparent px-1.5 text-xs font-semibold hover:border-white/[0.1] focus-visible:border-ring"
-        />
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          title={t("visible")}
-          onClick={() =>
-            onUpdateBlock(block.id, { visible: !block.visible }, true)
-          }
-        >
-          {block.visible ? (
-            <Eye className="size-3.5 text-muted-foreground" />
-          ) : (
-            <EyeOff className="size-3.5 text-muted-foreground/50" />
-          )}
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          title={tCommon("duplicate")}
-          onClick={onDuplicateSelected}
-        >
-          <CopyPlus className="size-3.5 text-muted-foreground" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          title={tCommon("delete")}
-          onClick={onDeleteSelected}
-        >
-          <Trash2 className="size-3.5 text-destructive" />
-        </Button>
-      </div>
-
-      {/* Unified Scrollable Sections: Transform -> Detach (if legacy) -> Content/Typography -> Fill/Stroke/Effects -> Opacity */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {canDetach ? (
-          <div className="border-b border-white/[0.06] bg-[#2f7cf6]/8 p-3">
-            <Button
-              size="sm"
-              className="h-7 w-full gap-1.5 bg-[#2f7cf6] text-[11px] font-medium text-white hover:bg-[#256be0]"
-              onClick={() => onDetachBlock(block.id)}
-            >
-              <Scissors className="size-3.5" />
-              {t("detachToLayers")}
-            </Button>
-            <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
-              {t("detachHint")}
-            </p>
-          </div>
-        ) : null}
-
-        <SectionTitle>{t("sectionTransform")}</SectionTitle>
-        <BlockSpatialForm
-          block={block}
-          campaignAccent={campaign.settings.accentColor}
-          section="transform"
-          onUpdateBlock={onUpdateBlock}
-        />
-
-        {hasContentSection ? (
-          <>
-            <Separator className="bg-white/[0.06]" />
-            <SectionTitle>
-              {block.type === "text"
-                ? t("sectionTypography")
-                : t("sectionContent")}
-            </SectionTitle>
-            <BlockContentForm
-              block={block}
-              uploading={uploading}
-              hideHeaderFields
+            {/* Position + Layout + Appearance */}
+            <FigmaPositionLayout
+              block={singleBlock}
               onUpdateBlock={onUpdateBlock}
-              onUploadBlockImage={onUploadBlockImage}
+              onAlign={onAlignSelected}
+              onDistribute={onDistributeSelected}
+              onFlip={onFlipSelected}
             />
-          </>
-        ) : null}
 
-        {showFigmaSurfaceStyles ? (
-          <>
+            {/* Content (for blocks with text/media/CTA) */}
+            {showContentSection ? (
+              <>
+                <Separator className="bg-white/[0.06]" />
+                <div className="px-3.5 py-3">
+                  <span className="mb-2 block text-[11px] font-semibold text-foreground">
+                    {t("sectionContent")}
+                  </span>
+                  <BlockContentForm
+                    block={singleBlock}
+                    uploading={uploading}
+                    onUpdateBlock={onUpdateBlock}
+                    onUploadBlockImage={onUploadBlockImage}
+                  />
+                </div>
+              </>
+            ) : null}
+
+            {/* Accent Color for button/badge/divider/etc. */}
+            {showAccentSwatch ? (
+              <>
+                <Separator className="bg-white/[0.06]" />
+                <div className="space-y-1.5 px-3.5 py-3">
+                  <span className="block text-[11px] font-semibold text-foreground">
+                    {t("accentColor")}
+                  </span>
+                  <ColorPicker
+                    value={
+                      singleBlock.style.accentColor ||
+                      campaign.settings.accentColor
+                    }
+                    onChange={(hex) =>
+                      onUpdateBlock(
+                        singleBlock.id,
+                        { style: { ...singleBlock.style, accentColor: hex } },
+                        true,
+                      )
+                    }
+                  />
+                </div>
+              </>
+            ) : null}
+
+            {/* Fill, Stroke, Effects & Typography */}
+            {singleBlock.type !== "group" && singleBlock.type !== "divider" ? (
+              <>
+                <Separator className="bg-white/[0.06]" />
+                <FigmaStyleForm
+                  block={singleBlock}
+                  onUpdateBlock={onUpdateBlock}
+                />
+              </>
+            ) : null}
+
+            {/* Export Section (Figma UI3 bottom Export) */}
             <Separator className="bg-white/[0.06]" />
-            <FigmaStyleForm
-              block={block}
-              campaignAccent={campaign.settings.accentColor}
-              onUpdateBlock={onUpdateBlock}
-            />
-          </>
+            <div className="space-y-2 px-3.5 py-3">
+              <span className="block text-[11px] font-semibold text-foreground">
+                {t("sectionExport")}
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {singleBlock.type !== "group" ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={exportingPng}
+                    onClick={handleExportBlockPng}
+                    className="h-7 text-[11px]"
+                  >
+                    <ImageDown className="size-3" />
+                    PNG
+                  </Button>
+                ) : null}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onExportJson}
+                  className={
+                    singleBlock.type === "group"
+                      ? "col-span-2 h-7 text-[11px]"
+                      : "h-7 text-[11px]"
+                  }
+                >
+                  <Download className="size-3" />
+                  JSON
+                </Button>
+              </div>
+            </div>
+          </div>
         ) : null}
-
-        <Separator className="bg-white/[0.06]" />
-
-        <SectionTitle>{t("sectionAppearance")}</SectionTitle>
-        <BlockSpatialForm
-          block={block}
-          campaignAccent={campaign.settings.accentColor}
-          section="appearance"
-          onUpdateBlock={onUpdateBlock}
-        />
       </div>
     </aside>
   );

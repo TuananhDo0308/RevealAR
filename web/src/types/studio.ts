@@ -9,6 +9,12 @@ export type AlignAxis =
   | "centerY"
   | "bottom";
 
+export type DistributeAxis = "horizontal" | "vertical";
+export type FlipAxis = "horizontal" | "vertical";
+export type StudioViewMode = "2d" | "3d" | "preview";
+export type LeftSidebarTab = "layers" | "blocks" | "templates";
+export type RightInspectorTab = "design" | "project";
+
 export type CanvasTool2D = "select" | "hand";
 
 export interface SnapGuideLine {
@@ -36,9 +42,19 @@ export interface StudioWorkspaceProps {
 
 export interface InspectorPanelProps {
   campaign: Campaign;
+  targets: Target[];
   activeTarget: Target | null;
   selectedBlocks: SpatialBlock[];
+  dirty: boolean;
+  saving: boolean;
   uploading: boolean;
+  viewMode: StudioViewMode;
+  zoom: number;
+  onChangeViewMode: (mode: StudioViewMode) => void;
+  onChangeZoom: (zoom: number) => void;
+  onSave: () => Promise<boolean>;
+  onPublished: (campaign: Campaign) => void;
+  onExportJson: () => void;
   onUpdateCampaign: (patch: Partial<Campaign>) => void;
   onUpdateTarget: (patch: Partial<Target>) => void;
   onUploadTargetImage: (file: File) => void;
@@ -53,6 +69,8 @@ export interface InspectorPanelProps {
     commitHistory?: boolean,
   ) => void;
   onAlignSelected: (axis: AlignAxis) => void;
+  onDistributeSelected: (axis: DistributeAxis) => void;
+  onFlipSelected: (axis: FlipAxis) => void;
   onDetachBlock: (id: string) => void;
   onDuplicateSelected: () => void;
   onDeleteSelected: () => void;

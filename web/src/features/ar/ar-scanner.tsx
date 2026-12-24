@@ -123,17 +123,11 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
           window.XR8?.XrController?.configure({ imageTargetData });
         };
 
-        if (window.XR8?.XrController) {
-          configureTargets();
-        } else {
-          xrLoadedListener = configureTargets;
-          window.addEventListener("xrloaded", xrLoadedListener, { once: true });
-        }
-
         const scene = buildEighthWallSceneElement({
           targets,
           imageTargetData,
           textureMap,
+          enableAntiJitter: campaign.settings.enableAntiJitter,
           onTargetFound: (idx, targetId) => {
             if (cancelled) return;
             setStatus("ready");
@@ -145,6 +139,7 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
             setActiveTargetIndex((prev) => (prev === idx ? null : prev));
           },
           onReady: () => {
+            configureTargets();
             if (!cancelled) setStatus("ready");
           },
           onError: () => {
@@ -158,6 +153,13 @@ export function ARScanner({ campaign, targets }: ARScannerProps) {
 
         container.innerHTML = "";
         container.appendChild(scene);
+
+        if (window.XR8?.XrController) {
+          configureTargets();
+        } else {
+          xrLoadedListener = configureTargets;
+          window.addEventListener("xrloaded", xrLoadedListener, { once: true });
+        }
       } catch (err) {
         console.error("[8thWall ARScanner] Init error:", err);
         if (!cancelled) {

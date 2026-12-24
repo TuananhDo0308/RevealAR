@@ -132,8 +132,22 @@
       "daysAgo": "Edited {count}d ago",
       "onDate": "Edited {date}"
     },
+    "recommendedTemplates": "Recommended templates",
+    "seeMoreTemplates": "See more templates",
+    "home": {
+      "welcomeBack": "Welcome back, {name}",
+      "recents": "Recents",
+      "viewAll": "View all",
+      "startFromTemplate": "Start from a template"
+    },
     "templatesSection": {
       "useTemplate": "Use template",
+      "categories": {
+        "all": "All (8)",
+        "exhibition": "Exhibition & Museum",
+        "commerce": "Retail & F&B",
+        "brand": "Brand & Events"
+      },
       "comingSoonTitle": "Coming soon",
       "comingSoonDescription": "This section will arrive in an upcoming RevealAR update."
     },
@@ -187,7 +201,17 @@
   },
   "settings": {
     "title": "Workspace Settings",
-    "description": "Manage interface language, account details, and RevealAR Studio keyboard shortcuts.",
+    "description": "Customize light/dark mode, interface language, account details, and RevealAR Studio keyboard shortcuts.",
+    "theme": {
+      "title": "Appearance",
+      "description": "Choose how RevealAR looks across Dashboard and Studio.",
+      "light": "Light",
+      "lightHint": "Crisp bright workspace",
+      "dark": "Dark",
+      "darkHint": "Low-glare studio graphite",
+      "system": "System",
+      "systemHint": "Match OS appearance"
+    },
     "language": {
       "title": "Interface language",
       "description": "Choose the display language for Dashboard and Spatial Studio.",
@@ -219,35 +243,129 @@
   "templates": {
     "visionos": {
       "name": "VisionOS Glass",
-      "description": "Sleek dark translucent glass ideal for showrooms and tech exhibitions."
+      "description": "3 floating dark glass cards with bottom badge — built for tech showrooms and expos."
     },
     "heritage": {
-      "name": "Heritage & Museum",
-      "description": "Warm parchment and classic gold trim tailored for galleries and culture."
+      "name": "Heritage & Audio Guide",
+      "description": "Warm parchment side cards paired with an interactive bottom Audio waveform bar."
     },
     "minimal": {
-      "name": "Minimal Light",
-      "description": "High-contrast crisp white cards ideal for menus, brochures, and print."
+      "name": "Minimal Editorial",
+      "description": "Asymmetric single right column with crisp divider and generous whitespace."
     },
     "product": {
-      "name": "Retail & Product",
-      "description": "Bold pricing badges and action buttons crafted for packaging and F&B."
+      "name": "Video Unbox & Retail",
+      "description": "Floating Video player on the left with stacked Price, 5★ Rating, and Buy CTA on the right."
+    },
+    "menu": {
+      "name": "Restaurant & Cafe Menu",
+      "description": "Top 5★ rating & price highlight paired with chef notes and instant booking below."
+    },
+    "event": {
+      "name": "Event Video Trailer",
+      "description": "Hero Video trailer floating above the poster with LIVE badge, schedule, and RSVP."
+    },
+    "businessCard": {
+      "name": "AR Namecard & KPIs",
+      "description": "Dual KPI highlight boxes on top, bio card on the right, and social/Zalo pill below."
+    },
+    "realEstate": {
+      "name": "Real Estate Flycam",
+      "description": "4K Flycam Video on top with 3-column area, starting price, and private tour CTA."
+    }
+  },
+  "guides": {
+    "title": "RevealAR User Guide",
+    "subtitle": "Visual step-by-step documentation to design, publish, and scan 3D WebAR experiences in minutes.",
+    "tocHeading": "Contents",
+    "ctaCreate": "Create a project",
+    "ctaTemplates": "Browse 8 templates",
+    "nav": {
+      "quickstart": "1. 4-Step Workflow",
+      "target": "2. Target Image Tips",
+      "studio": "3. 2D & 3D Studio",
+      "media": "4. Groups, Video & CTA",
+      "publish": "5. Publish & QR Test"
+    },
+    "quickstart": {
+      "heading": "From static artwork to 3D WebAR in 4 steps",
+      "intro": "No app downloads or coding required — your spatial cards run directly in any mobile browser.",
+      "steps": {
+        "s1Title": "Upload target image",
+        "s1Desc": "Upload the poster, artwork, menu, packaging, or namecard that viewers will scan.",
+        "s2Title": "Design in 2D & 3D",
+        "s2Desc": "Start from 8 diverse templates or arrange Text, Cards, Video, Audio, and CTA buttons around your image.",
+        "s3Title": "Publish to 8th Wall SLAM",
+        "s3Desc": "Click Publish to auto-enhance target contrast (960px luminance) and activate your live WebAR link.",
+        "s4Title": "Scan QR on mobile",
+        "s4Desc": "Scan the QR code right inside Preview mode and point your phone at the image for 60 FPS AR."
+      }
+    },
+    "target": {
+      "heading": "How to pick a target image for fast, rock-solid pinning",
+      "intro": "8th Wall tracks sharp visual corners (keypoints). Higher contrast and unique texture mean faster lock and zero drift.",
+      "goodTitle": "Recommended (Instant lock)",
+      "good1": "Sharp, detail-rich artwork with unique regions (posters, book covers, menus, packaging).",
+      "good2": "Strong light/dark contrast and at least 720px resolution.",
+      "good3": "Matte print finishes that avoid harsh overhead glare.",
+      "badTitle": "Avoid (Slow detect or drift)",
+      "bad1": "Large empty solid-color backgrounds or ultra-minimal logos with few corners.",
+      "bad2": "Blurry, motion-shaken, or heavily compressed photos.",
+      "bad3": "Repetitive grids or identical patterns that confuse tracking orientation."
+    },
+    "studio": {
+      "heading": "Mastering the Figma-style 2D & 3D Studio",
+      "intro": "Studio is split into 3 clean zones: Left Icon Rail (Layers / Assets / Theme), Center Canvas + Floating Bottom Dock, and Right Inspector.",
+      "mode2dTitle": "2D Mode (Konva Canvas)",
+      "mode2dDesc": "Built for precision layout: magnetic pink snaplines, marquee multi-select, 2-finger trackpad pan, pinch or ⌘+Scroll zoom, and ⇧1 fit-to-center.",
+      "mode3dTitle": "3D Mode (Three.js Space)",
+      "mode3dDesc": "Fine-tune floating depth Z, VisionOS Y-axis tilt, drag X/Y/Z handles on nested layers, and orbit 360° to inspect spatial depth."
+    },
+    "media": {
+      "heading": "Nested Groups, Clip Content, Video & Interactive CTAs",
+      "intro": "Every element is composable (Card Frames, Text, Buttons, Video, Audio) so you can customize layouts freely.",
+      "groupTitle": "Nesting layers & Clip content",
+      "groupDesc": "Drop child layers into a Card or press ⌘G to create a Group. Moving or rotating the parent transforms all nested children at 60 FPS. Enable Clip content in Layout to mask overflow.",
+      "videoTitle": "Floating Video & Action Buttons",
+      "videoDesc": "Place a floating Video player above or beside your target with an MP4 URL and poster image. Buttons support Website links, Google Maps directions, Zalo chat, and direct phone calls."
+    },
+    "publish": {
+      "heading": "Testing on mobile & sharing live campaigns",
+      "intro": "Once published, every campaign generates two clean public links and a downloadable QR code.",
+      "scanTitle": "Public WebAR Camera Link",
+      "scanDesc": "Print this link's QR code on posters, menus, or packaging so visitors can scan directly with their phone camera.",
+      "galleryTitle": "Desktop Test Gallery Link",
+      "galleryDesc": "Open this link on your laptop to display your target image full-screen with optical corner guides, then scan your laptop screen from your phone.",
+      "tipLabel": "Pro tip",
+      "tipBody": "Keep 2-Stage Anti-Jitter (60 FPS) enabled in the Project tab, and click Update publish whenever you replace a target image."
     }
   },
   "studio": {
     "backToDashboard": "Back to projects",
+    "toggleTheme": "Toggle Light / Dark mode",
     "toggleLeftPanel": "Toggle left sidebar",
+    "toggleSidebar": "Collapse sidebar",
+    "renameProject": "Rename project",
+    "unsavedBadge": "Unsaved changes",
     "mode2d": "2D",
+    "mode2D": "2D",
     "mode3d": "3D",
+    "mode3D": "3D",
     "modePreview": "Preview",
     "searchObjects": "Search layers...",
     "selectTool": "Select & Marquee (V)",
+    "toolSelect": "Select & Marquee (V)",
     "handTool": "Hand / Pan (H)",
+    "toolHand": "Hand / Pan (H)",
     "copySelected": "Copy (⌘C)",
+    "copyShortcut": "Copy",
     "pasteSelected": "Paste (⌘V)",
+    "pasteShortcut": "Paste",
     "duplicateSelected": "Duplicate (⌘D)",
     "groupSelected": "Group (⌘G)",
+    "groupShortcut": "Group",
     "ungroupSelected": "Ungroup (⇧⌘G)",
+    "ungroupShortcut": "Ungroup",
     "deleteSelected": "Delete (⌫)",
     "createGroup": "New Group",
     "dropToRoot": "Drop here to move to root",
@@ -256,6 +374,7 @@
     "undo": "Undo (⌘Z)",
     "redo": "Redo (⇧⌘Z)",
     "toggleGrid": "Grid & Snap (G)",
+    "grid": "Grid & Snap (G)",
     "preview3d": "3D Mode",
     "preview2d": "2D Mode",
     "zoomOut": "Zoom out",
@@ -266,7 +385,25 @@
     "uploadError": "Image upload failed. Supports PNG/JPEG/WebP up to 10MB.",
     "uploading": "Uploading image...",
     "studioBg": "Studio background",
+    "studioBackdrop": "Studio background",
     "quickAddObject": "Quick add object",
+    "unsavedDialog": {
+      "title": "You have unsaved changes",
+      "description": "Leaving Studio now will discard unsaved edits to this campaign. Would you like to save before exiting?",
+      "saveAndExit": "Save & Exit",
+      "discard": "Discard changes",
+      "stay": "Keep editing"
+    },
+    "shortcuts": {
+      "title": "Studio Shortcuts",
+      "selectHand": "Select / Hand pan",
+      "groupUngroup": "Group / Ungroup",
+      "copyPasteDup": "Copy / Paste / Duplicate",
+      "undoRedo": "Undo / Redo",
+      "spacePan": "Hold to pan canvas",
+      "fitCenter": "Fit & center 100%",
+      "toggleGrid": "Toggle grid"
+    },
     "tabs": {
       "layers": "Layers",
       "blocks": "Assets",
@@ -403,6 +540,9 @@
       "resetCamera": "Reset camera"
     },
     "inspector": {
+      "tabDesign": "Design",
+      "tabProject": "Project",
+      "zoomFit": "Zoom to 100%",
       "campaignTitle": "Project Properties",
       "campaignName": "Project name",
       "campaignSlug": "Public URL slug",
@@ -417,10 +557,23 @@
       "alignTop": "Align top",
       "alignCenterY": "Align vertical center",
       "alignBottom": "Align bottom",
+      "distributeH": "Distribute horizontal",
+      "distributeV": "Distribute vertical",
+      "flipH": "Flip horizontal",
+      "flipV": "Flip vertical",
+      "resetRotation": "Reset rotation to 0°",
+      "clipContent": "Clip content",
+      "toggleVisibility": "Toggle visibility",
       "batchActions": "Selection actions",
+      "sectionPosition": "Position",
+      "sectionLayout": "Layout",
       "sectionTransform": "Transform",
       "sectionContent": "Content",
-      "sectionAppearance": "Layer & Accent",
+      "sectionAppearance": "Appearance",
+      "sectionExport": "Export",
+      "exportCampaignJson": "Export campaign JSON",
+      "detachLayers": "Detach layers",
+      "accentColor": "Accent color",
       "sectionFill": "Fill",
       "sectionStroke": "Stroke",
       "sectionEffects": "Effects",
@@ -477,13 +630,19 @@
       "posX": "X",
       "posY": "Y",
       "posZ": "Depth Z",
+      "depthZ": "Depth Z",
       "width": "Width W",
       "height": "Height H",
       "rotationY": "Rotate Y",
       "borderRadius": "Corner radius",
       "independentCorners": "Independent corners",
       "linkCorners": "Uniform corners",
+      "cornerTL": "Top-left radius",
+      "cornerTR": "Top-right radius",
+      "cornerBL": "Bottom-left radius",
+      "cornerBR": "Bottom-right radius",
       "lockAspect": "Constrain proportions",
+      "lockAspectRatio": "Constrain proportions",
       "price": "Price",
       "originalPrice": "Original price",
       "rating": "Rating (1–5)",
