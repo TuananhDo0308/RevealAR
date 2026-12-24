@@ -142,11 +142,21 @@
     },
     "templatesSection": {
       "useTemplate": "Use template",
+      "scopes": {
+        "all": "All (18)",
+        "targets": "Print Targets (10)",
+        "spatial": "3D AR Cards (8)"
+      },
+      "targetSectionTitle": "Print Targets & Complete AR Scenarios",
+      "targetSectionSubtitle": "Start from print-ready menus, business cards, posters, packaging & invites paired with matching 3D AR cards.",
+      "spatialSectionTitle": "3D Spatial AR Card Layouts",
+      "spatialSectionSubtitle": "Apply ready-made floating 3D layouts (Video, Audio, 5★ Ratings, KPIs) around your own artwork.",
       "categories": {
-        "all": "All (8)",
-        "exhibition": "Exhibition & Museum",
-        "commerce": "Retail & F&B",
-        "brand": "Brand & Events"
+        "all": "All",
+        "commerce": "Menu, Retail & Box",
+        "brand": "Cards & Brand",
+        "event": "Events & Invites",
+        "exhibition": "Exhibition & Museum"
       },
       "comingSoonTitle": "Coming soon",
       "comingSoonDescription": "This section will arrive in an upcoming RevealAR update."
@@ -194,6 +204,7 @@
       "descriptionLabel": "Short description (optional)",
       "descriptionPlaceholder": "Quick note about this campaign...",
       "templateLabel": "Starter style",
+      "targetTemplateAttached": "Print target template attached — opens directly in Target Designer",
       "submit": "Create & Open Studio",
       "creating": "Creating...",
       "error": "Unable to create project. Please try again."
@@ -477,6 +488,16 @@
       "addImage": "Add image / Logo",
       "addQrBadge": "Add Scan AR QR badge",
       "addDivider": "Add divider line",
+      "elementsTitle": "Artboard Components",
+      "elementsHint": "Click to insert onto the print target, then drag to arrange.",
+      "elementDescs": {
+        "text": "Headlines, subtitles, prices, or contact details.",
+        "shape": "Borders, pills, and contrast blocks for crisp layout.",
+        "image": "Upload a brand logo, badge, or product photo.",
+        "qrBadge": "Live QR badge linked directly to your /scan WebAR URL.",
+        "divider": "Clean accent rule to separate sections."
+      },
+      "sizeSection": "Print Aspect Ratio",
       "downloadPrint": "Print PNG",
       "applyTarget": "Apply as Target",
       "applied": "Applied",

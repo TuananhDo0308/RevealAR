@@ -142,11 +142,21 @@
     },
     "templatesSection": {
       "useTemplate": "Dùng mẫu này",
+      "scopes": {
+        "all": "Tất cả (18)",
+        "targets": "Ấn phẩm mục tiêu (10)",
+        "spatial": "Thẻ AR 3D (8)"
+      },
+      "targetSectionTitle": "Ấn phẩm mục tiêu & Kịch bản trọn bộ",
+      "targetSectionSubtitle": "Chọn mẫu in sẵn (menu, danh thiếp, poster, bao bì, thiệp mời...) đã ghép sẵn bộ thẻ AR 3D tương ứng — vào Studio sửa tự do & xuất in.",
+      "spatialSectionTitle": "Bố cục Thẻ AR Không Gian 3D",
+      "spatialSectionSubtitle": "Áp dụng nhanh bố cục thẻ nổi 3D (Video, Audio, Đánh giá 5★, KPI...) quanh ảnh mục tiêu có sẵn của bạn.",
       "categories": {
-        "all": "Tất cả (8)",
-        "exhibition": "Triển lãm & Bảo tàng",
-        "commerce": "Bán lẻ & F&B",
-        "brand": "Thương hiệu & Sự kiện"
+        "all": "Tất cả",
+        "commerce": "Menu, Bán lẻ & Bao bì",
+        "brand": "Danh thiếp & Thương hiệu",
+        "event": "Sự kiện & Thiệp mời",
+        "exhibition": "Triển lãm & Bảo tàng"
       },
       "comingSoonTitle": "Tính năng đang hoàn thiện",
       "comingSoonDescription": "Khu vực này sẽ sớm có mặt trong bản cập nhật kế tiếp của RevealAR."
@@ -194,6 +204,7 @@
       "descriptionLabel": "Mô tả ngắn (tùy chọn)",
       "descriptionPlaceholder": "Ghi chú nhanh về chiến dịch...",
       "templateLabel": "Phong cách khởi tạo",
+      "targetTemplateAttached": "Đã ghép sẵn mẫu ấn phẩm mục tiêu — mở thẳng Target Designer",
       "submit": "Tạo & Mở Studio",
       "creating": "Đang khởi tạo...",
       "error": "Không thể tạo dự án lúc này. Vui lòng thử lại."
@@ -477,6 +488,16 @@
       "addImage": "Thêm ảnh / Logo",
       "addQrBadge": "Thêm nhãn QR Quét AR",
       "addDivider": "Thêm đường kẻ",
+      "elementsTitle": "Thành phần ấn phẩm",
+      "elementsHint": "Bấm để thêm vào mặt in mục tiêu rồi kéo thả chỉnh vị trí.",
+      "elementDescs": {
+        "text": "Tiêu đề, mô tả, giá món hoặc thông tin liên hệ.",
+        "shape": "Khung viền, thẻ nổi hoặc mảng màu nền tạo tương phản.",
+        "image": "Chèn logo thương hiệu, ảnh sản phẩm hoặc tem nhãn.",
+        "qrBadge": "Mã QR trỏ thẳng link quét WebAR /scan của chiến dịch.",
+        "divider": "Đường kẻ nhấn phân tách bố cục gọn gàng."
+      },
+      "sizeSection": "Khổ in ấn phẩm",
       "downloadPrint": "Tải in PNG",
       "applyTarget": "Áp dụng làm mục tiêu",
       "applied": "Đã áp dụng",

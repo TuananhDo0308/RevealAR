@@ -2,21 +2,26 @@
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { STUDIO_ZOOM } from "@/constants/studio";
 import {
+  createTargetElement,
   generateTargetElementId,
   getDefaultTargetDesign,
+  TARGET_ASPECT_PRESETS,
+  type TargetDesignStarter,
 } from "@/constants/target-designer";
 import type {
   CanvasTool2D,
   LeftSidebarTab,
   StudioViewMode,
   StudioWorkspaceProps,
+  TargetAspectPresetId,
   TargetDesign,
   TargetElement,
+  TargetElementType,
 } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useTheme } from "@/components/theme-provider";
@@ -29,7 +34,10 @@ import { LayersTab } from "./sidebar/layers-tab";
 import { LeftIconRail } from "./sidebar/left-icon-rail";
 import { LeftProjectHeader } from "./sidebar/left-project-header";
 import { TemplatesTab } from "./sidebar/templates-tab";
+import type { ARTrackabilityScore } from "./target-designer/ar-score";
+import type { TargetCanvasExporter } from "./target-designer/target-designer-canvas";
 import {
+  TargetElementsSidebar,
   TargetLayersSidebar,
   TargetTemplatesSidebar,
 } from "./target-designer/target-templates-sidebar";
@@ -95,14 +103,17 @@ const NEUTRAL_STUDIO_BGS = new Set([
 export function StudioWorkspace({
   initialCampaign,
   initialTargets,
+  initialViewMode = "2d",
 }: StudioWorkspaceProps) {
   const router = useRouter();
   const t = useTranslations("studio");
 
   const [showGrid, setShowGrid] = useState(true);
   const [showLeftPanel, setShowLeftPanel] = useState(true);
-  const [leftTab, setLeftTab] = useState<LeftSidebarTab>("layers");
-  const [viewMode, setViewMode] = useState<StudioViewMode>("2d");
+  const [leftTab, setLeftTab] = useState<LeftSidebarTab>(
+    initialViewMode === "target" ? "templates" : "layers",
+  );
+  const [viewMode, setViewMode] = useState<StudioViewMode>(initialViewMode);
   const [canvasTool, setCanvasTool] = useState<CanvasTool2D>("select");
   const [zoom, setZoom] = useState<number>(STUDIO_ZOOM.default);
   const [unsavedDialogOpen, setUnsavedDialogOpen] = useState(false);
@@ -110,6 +121,12 @@ export function StudioWorkspace({
     string | null
   >(null);
   const [applyingTarget, setApplyingTarget] = useState(false);
+  const [justAppliedTarget, setJustAppliedTarget] = useState(false);
+  const [targetArScore, setTargetArScore] = useState<ARTrackabilityScore>({
+    score: 92,
+    rating: "excellent",
+  });
+  const targetExporterRef = useRef<TargetCanvasExporter | null>(null);
 
   const state = useStudioState(initialCampaign, initialTargets, {
     saveError: t("saveError"),
@@ -217,17 +234,101 @@ export function StudioWorkspace({
     [activeTargetDesign, state],
   );
 
-  const handleApplyRenderedTarget = useCallback(
-    async (blob: Blob, aspectRatio: number, design: TargetDesign) => {
-      setApplyingTarget(true);
-      try {
-        await state.applyTargetDesign(blob, aspectRatio, design);
-      } finally {
-        setApplyingTarget(false);
-      }
+  const handleAddTargetElement = useCallback(
+    (type: TargetElementType) => {
+      const el = createTargetElement(
+        type,
+        activeTargetDesign.width,
+        activeTargetDesign.height,
+      );
+      state.updateTarget({
+        targetDesign: {
+          ...activeTargetDesign,
+          elements: [...activeTargetDesign.elements, el],
+        },
+      });
+      setSelectedTargetElementId(el.id);
+    },
+    [activeTargetDesign, state],
+  );
+
+  const handleChangeTargetAspect = useCallback(
+    (presetId: TargetAspectPresetId) => {
+      const preset = TARGET_ASPECT_PRESETS.find((p) => p.id === presetId);
+      if (!preset) return;
+      const sx = preset.width / activeTargetDesign.width;
+      const sy = preset.height / activeTargetDesign.height;
+      state.updateTarget({
+        targetDesign: {
+          ...activeTargetDesign,
+          presetId: preset.id,
+          width: preset.width,
+          height: preset.height,
+          elements: activeTargetDesign.elements.map((el) => ({
+            ...el,
+            x: Math.round(el.x * sx),
+            y: Math.round(el.y * sy),
+            width: Math.max(24, Math.round(el.width * sx)),
+            height: Math.max(4, Math.round(el.height * sy)),
+          })),
+        },
+      });
+    },
+    [activeTargetDesign, state],
+  );
+
+  const handleSelectTargetStarter = useCallback(
+    (starter: TargetDesignStarter) => {
+      state.updateTarget({
+        targetDesign: starter.create(state.campaign.title),
+      });
+      setSelectedTargetElementId(null);
     },
     [state],
   );
+
+  const handleBoostTargetAr = useCallback(() => {
+    state.updateTarget({
+      targetDesign: {
+        ...activeTargetDesign,
+        pattern:
+          activeTargetDesign.pattern === "none"
+            ? "geometric"
+            : activeTargetDesign.pattern,
+        patternOpacity: Math.max(0.32, activeTargetDesign.patternOpacity),
+      },
+    });
+  }, [activeTargetDesign, state]);
+
+  const handleApplyTarget = useCallback(async () => {
+    const exporter = targetExporterRef.current;
+    if (!exporter) return;
+    setApplyingTarget(true);
+    try {
+      const blob = await exporter.renderJpegBlob();
+      if (!blob) return;
+      await state.applyTargetDesign(
+        blob,
+        activeTargetDesign.width / Math.max(1, activeTargetDesign.height),
+        activeTargetDesign,
+      );
+      setJustAppliedTarget(true);
+      window.setTimeout(() => setJustAppliedTarget(false), 2000);
+    } finally {
+      setApplyingTarget(false);
+    }
+  }, [activeTargetDesign, state]);
+
+  const handleDownloadTargetPrint = useCallback(() => {
+    void targetExporterRef.current?.downloadPrintPng();
+  }, []);
+
+  const handleSaveAll = useCallback(async (): Promise<boolean> => {
+    if (viewMode === "target" && targetExporterRef.current) {
+      await handleApplyTarget();
+    }
+    return state.saveAll();
+  }, [handleApplyTarget, state, viewMode]);
 
   // Keyboard shortcuts while editing Target Designer elements
   useEffect(() => {
@@ -292,7 +393,7 @@ export function StudioWorkspace({
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        state.saveAll();
+        void handleSaveAll();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -303,7 +404,7 @@ export function StudioWorkspace({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [state]);
+  }, [handleSaveAll]);
 
   const handleRequestExit = useCallback(() => {
     if (state.dirty) {
@@ -343,7 +444,7 @@ export function StudioWorkspace({
             dirty={state.dirty}
             saving={state.saving}
             onChangeTitle={(title) => state.updateCampaign({ title })}
-            onSave={state.saveAll}
+            onSave={handleSaveAll}
             onExportJson={state.exportJson}
             onCollapsePanel={() => setShowLeftPanel(false)}
             onRequestExit={handleRequestExit}
@@ -359,13 +460,12 @@ export function StudioWorkspace({
                   onDuplicateElement={handleDuplicateTargetElement}
                   onDeleteElement={handleDeleteTargetElement}
                 />
+              ) : leftTab === "blocks" ? (
+                <TargetElementsSidebar onAddElement={handleAddTargetElement} />
               ) : (
                 <TargetTemplatesSidebar
                   campaignTitle={state.campaign.title}
-                  onSelectStarter={(st) => {
-                    handleChangeTargetDesign(st.create(state.campaign.title));
-                    setSelectedTargetElementId(null);
-                  }}
+                  onSelectStarter={handleSelectTargetStarter}
                 />
               )
             ) : leftTab === "layers" ? (
@@ -432,16 +532,16 @@ export function StudioWorkspace({
         {state.activeTarget ? (
           viewMode === "target" ? (
             <TargetDesignerCanvas
-              campaignTitle={state.campaign.title}
               campaignSlug={state.campaign.slug}
+              targetName={state.activeTarget.name}
               design={activeTargetDesign}
               selectedElementId={selectedTargetElementId}
               studioBg={studioBg}
-              applying={applyingTarget || state.uploading}
+              zoom={zoom}
+              exporterRef={targetExporterRef}
+              onScoreChange={setTargetArScore}
               onSelectElement={setSelectedTargetElementId}
-              onChangeDesign={handleChangeTargetDesign}
               onUpdateElement={handleUpdateTargetElement}
-              onApplyRenderedTarget={handleApplyRenderedTarget}
             />
           ) : viewMode === "2d" ? (
             <KonvaCanvas2D
@@ -514,6 +614,10 @@ export function StudioWorkspace({
           onUngroup={state.ungroupSelectedBlocks}
           onDetachBlock={state.detachBlock}
           onDelete={state.deleteSelectedBlocks}
+          selectedTargetElement={selectedTargetElement}
+          onAddTargetElement={handleAddTargetElement}
+          onDuplicateTargetElement={handleDuplicateTargetElement}
+          onDeleteTargetElement={handleDeleteTargetElement}
         />
       </div>
 
@@ -530,7 +634,7 @@ export function StudioWorkspace({
         zoom={zoom}
         onChangeViewMode={handleChangeViewMode}
         onChangeZoom={setZoom}
-        onSave={state.saveAll}
+        onSave={handleSaveAll}
         onPublished={state.setCampaign}
         onExportJson={state.exportJson}
         onUpdateCampaign={state.updateCampaign}
@@ -547,7 +651,15 @@ export function StudioWorkspace({
         onDeleteSelected={state.deleteSelectedBlocks}
         targetDesign={activeTargetDesign}
         selectedTargetElement={selectedTargetElement}
+        targetArScore={targetArScore}
+        applyingTarget={applyingTarget || state.uploading}
+        justAppliedTarget={justAppliedTarget}
         onChangeTargetDesign={handleChangeTargetDesign}
+        onChangeTargetAspect={handleChangeTargetAspect}
+        onSelectTargetStarter={handleSelectTargetStarter}
+        onBoostTargetAr={handleBoostTargetAr}
+        onApplyTarget={handleApplyTarget}
+        onDownloadTargetPrint={handleDownloadTargetPrint}
         onUpdateTargetElement={handleUpdateTargetElement}
         onDuplicateTargetElement={handleDuplicateTargetElement}
         onDeleteTargetElement={handleDeleteTargetElement}
@@ -558,10 +670,10 @@ export function StudioWorkspace({
       {/* Unsaved Changes Confirmation Dialog */}
       <UnsavedChangesDialog
         open={unsavedDialogOpen}
-        saving={state.saving}
+        saving={state.saving || applyingTarget}
         onOpenChange={setUnsavedDialogOpen}
         onSaveAndExit={async () => {
-          const ok = await state.saveAll();
+          const ok = await handleSaveAll();
           if (ok) {
             setUnsavedDialogOpen(false);
             router.push("/dashboard");

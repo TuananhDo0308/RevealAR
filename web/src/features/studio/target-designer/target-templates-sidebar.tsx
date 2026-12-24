@@ -20,6 +20,7 @@ import {
 import type {
   TargetDesign,
   TargetElement,
+  TargetElementType,
   TargetTemplateCategory,
 } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -228,6 +229,93 @@ export function TargetLayersSidebar({
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+interface TargetElementsSidebarProps {
+  onAddElement: (type: TargetElementType) => void;
+}
+
+export function TargetElementsSidebar({
+  onAddElement,
+}: TargetElementsSidebarProps) {
+  const t = useTranslations("studio.targetDesigner");
+
+  const items: {
+    type: TargetElementType;
+    icon: typeof Type;
+    title: string;
+    desc: string;
+  }[] = [
+    {
+      type: "text",
+      icon: Type,
+      title: t("addText"),
+      desc: t("elementDescs.text"),
+    },
+    {
+      type: "shape",
+      icon: Square,
+      title: t("addShape"),
+      desc: t("elementDescs.shape"),
+    },
+    {
+      type: "image",
+      icon: ImageIcon,
+      title: t("addImage"),
+      desc: t("elementDescs.image"),
+    },
+    {
+      type: "qrBadge",
+      icon: QrCode,
+      title: t("addQrBadge"),
+      desc: t("elementDescs.qrBadge"),
+    },
+    {
+      type: "divider",
+      icon: Minus,
+      title: t("addDivider"),
+      desc: t("elementDescs.divider"),
+    },
+  ];
+
+  return (
+    <div className="space-y-3 p-3">
+      <div>
+        <span className="text-[11px] font-semibold text-foreground">
+          {t("elementsTitle")}
+        </span>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {t("elementsHint")}
+        </p>
+      </div>
+
+      <div className="space-y-1.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.type}
+              type="button"
+              onClick={() => onAddElement(item.type)}
+              className="flex w-full items-start gap-2.5 rounded-lg border border-border bg-card p-2.5 text-left transition-colors hover:border-[#0d99ff] hover:bg-accent/40"
+            >
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
+                <Icon className="size-3.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-foreground">
+                  {item.title}
+                </p>
+                <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                  {item.desc}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

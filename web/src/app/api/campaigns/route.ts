@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { campaigns, targets, type ThemePreset } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { getTargetStarterById } from "@/constants/target-designer";
 import { getTemplateById } from "@/features/studio/templates";
 
 const createCampaignSchema = z.object({
@@ -23,6 +24,7 @@ const createCampaignSchema = z.object({
       "realEstate",
     ])
     .default("visionos"),
+  targetStarterId: z.string().trim().max(64).optional(),
 });
 
 function slugify(input: string): string {
@@ -101,8 +103,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const { title, description, theme } = parsed.data;
+    const { title, description, theme, targetStarterId } = parsed.data;
     const template = getTemplateById(theme as ThemePreset);
+    const targetStarter = getTargetStarterById(targetStarterId);
+    const initialTargetDesign = targetStarter
+      ? targetStarter.create(title)
+      : null;
+    const initialAspectRatio = initialTargetDesign
+      ? initialTargetDesign.width / Math.max(1, initialTargetDesign.height)
+      : 1.5;
     const campaignId = `cmp_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const targetId = `tgt_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const slug = slugify(title);
@@ -133,8 +142,9 @@ export async function POST(request: Request) {
         targetIndex: 0,
         name: "Ảnh mục tiêu #1",
         imageUrl: "/samples/default-target.svg",
-        aspectRatio: 1.5,
+        aspectRatio: initialAspectRatio,
         blocks: template.createStarterBlocks(title),
+        targetDesign: initialTargetDesign,
       })
       .returning();
 

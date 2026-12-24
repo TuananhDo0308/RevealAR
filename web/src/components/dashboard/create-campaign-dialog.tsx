@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, PenTool, Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { getTargetStarterById } from "@/constants/target-designer";
 import type { ThemePreset } from "@/db/schema";
 import { STUDIO_TEMPLATES } from "@/features/studio/templates";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,6 +27,7 @@ interface CreateCampaignDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   defaultTheme?: ThemePreset;
+  defaultTargetStarterId?: string | null;
   hideTrigger?: boolean;
 }
 
@@ -34,6 +36,7 @@ export function CreateCampaignDialog({
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
   defaultTheme = "visionos",
+  defaultTargetStarterId = null,
   hideTrigger = false,
 }: CreateCampaignDialogProps) {
   const t = useTranslations("dashboard");
@@ -46,15 +49,21 @@ export function CreateCampaignDialog({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [themeOverride, setThemeOverride] = useState<ThemePreset | null>(null);
+  const [clearedTargetStarter, setClearedTargetStarter] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const theme = themeOverride ?? defaultTheme;
+  const activeTargetStarterId = clearedTargetStarter
+    ? null
+    : defaultTargetStarterId;
+  const activeTargetStarter = getTargetStarterById(activeTargetStarterId);
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
   const setOpen = (next: boolean) => {
     if (!next) {
       setThemeOverride(null);
+      setClearedTargetStarter(false);
     }
     if (isControlled) {
       controlledOnOpenChange?.(next);
@@ -77,6 +86,7 @@ export function CreateCampaignDialog({
           title: title.trim(),
           description: description.trim() || undefined,
           theme,
+          targetStarterId: activeTargetStarterId || undefined,
         }),
       });
 
@@ -87,7 +97,10 @@ export function CreateCampaignDialog({
 
       const data = (await res.json()) as { campaign: { id: string } };
       setOpen(false);
-      router.push(`/studio/${data.campaign.id}`);
+      const nextUrl = activeTargetStarterId
+        ? `/studio/${data.campaign.id}?mode=target`
+        : `/studio/${data.campaign.id}`;
+      router.push(nextUrl);
       router.refresh();
     } catch {
       setError(tDialog("error"));
@@ -115,6 +128,29 @@ export function CreateCampaignDialog({
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
+          ) : null}
+
+          {activeTargetStarter ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-[#0d99ff]/35 bg-[#0d99ff]/8 px-3 py-2 text-xs">
+              <div className="flex min-w-0 items-center gap-2">
+                <PenTool className="size-3.5 shrink-0 text-[#0d99ff]" />
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">
+                    {tRoot(activeTargetStarter.nameKey)}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {tDialog("targetTemplateAttached")}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setClearedTargetStarter(true)}
+                className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <X className="size-3" />
+              </button>
+            </div>
           ) : null}
 
           <div className="space-y-2">

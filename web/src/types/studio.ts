@@ -1,5 +1,11 @@
-import type { SpatialBlock, TargetDesign, TargetElement } from "./ar";
+import type {
+  SpatialBlock,
+  TargetAspectPresetId,
+  TargetDesign,
+  TargetElement,
+} from "./ar";
 import type { Campaign, Target } from "./campaign";
+import type { TargetDesignStarter } from "@/constants/target-designer";
 
 export type AlignAxis =
   | "left"
@@ -38,6 +44,7 @@ export type BlockBatchUpdates = Record<string, Partial<SpatialBlock>>;
 export interface StudioWorkspaceProps {
   initialCampaign: Campaign;
   initialTargets: Target[];
+  initialViewMode?: StudioViewMode;
 }
 
 export interface InspectorPanelProps {
@@ -76,7 +83,15 @@ export interface InspectorPanelProps {
   onDeleteSelected: () => void;
   targetDesign?: TargetDesign;
   selectedTargetElement?: TargetElement | null;
+  targetArScore?: { score: number; rating: "excellent" | "good" | "weak" };
+  applyingTarget?: boolean;
+  justAppliedTarget?: boolean;
   onChangeTargetDesign?: (next: TargetDesign) => void;
+  onChangeTargetAspect?: (presetId: TargetAspectPresetId) => void;
+  onSelectTargetStarter?: (starter: TargetDesignStarter) => void;
+  onBoostTargetAr?: () => void;
+  onApplyTarget?: () => void;
+  onDownloadTargetPrint?: () => void;
   onUpdateTargetElement?: (id: string, patch: Partial<TargetElement>) => void;
   onDuplicateTargetElement?: (id: string) => void;
   onDeleteTargetElement?: (id: string) => void;

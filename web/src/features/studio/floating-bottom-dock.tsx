@@ -11,10 +11,12 @@ import {
   Hand,
   Hash,
   Image as ImageIcon,
+  Minus,
   MousePointer2,
   MousePointerClick,
   PenTool,
   Play,
+  QrCode,
   Redo2,
   Scissors,
   Square,
@@ -31,6 +33,8 @@ import type {
   SpatialBlock,
   SpatialBlockType,
   StudioViewMode,
+  TargetElement,
+  TargetElementType,
 } from "@/types";
 import { ColorPicker } from "@/components/ui/color-picker";
 import {
@@ -64,6 +68,10 @@ interface FloatingBottomDockProps {
   onUngroup: () => void;
   onDetachBlock: (id: string) => void;
   onDelete: () => void;
+  selectedTargetElement?: TargetElement | null;
+  onAddTargetElement?: (type: TargetElementType) => void;
+  onDuplicateTargetElement?: (id: string) => void;
+  onDeleteTargetElement?: (id: string) => void;
 }
 
 function DockIconButton({
@@ -139,8 +147,13 @@ export function FloatingBottomDock({
   onUngroup,
   onDetachBlock,
   onDelete,
+  selectedTargetElement,
+  onAddTargetElement,
+  onDuplicateTargetElement,
+  onDeleteTargetElement,
 }: FloatingBottomDockProps) {
   const t = useTranslations("studio");
+  const tTarget = useTranslations("studio.targetDesigner");
   const tCommon = useTranslations("common");
   const hasSelection = selectedBlocks.length > 0;
   const singleSelected =
@@ -171,6 +184,18 @@ export function FloatingBottomDock({
     { type: "badge", icon: Tag, label: t("blocks.types.badge.name") },
   ];
 
+  const targetCreateTools: {
+    type: TargetElementType;
+    icon: typeof Type;
+    label: string;
+  }[] = [
+    { type: "text", icon: Type, label: tTarget("addText") },
+    { type: "shape", icon: Square, label: tTarget("addShape") },
+    { type: "image", icon: ImageIcon, label: tTarget("addImage") },
+    { type: "qrBadge", icon: QrCode, label: tTarget("addQrBadge") },
+    { type: "divider", icon: Minus, label: tTarget("addDivider") },
+  ];
+
   const modes: {
     id: StudioViewMode;
     label: string;
@@ -186,6 +211,32 @@ export function FloatingBottomDock({
 
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
+      {/* Contextual Selection Pill for Target Mode */}
+      {viewMode === "target" &&
+      selectedTargetElement &&
+      onDuplicateTargetElement &&
+      onDeleteTargetElement ? (
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
+          <button
+            type="button"
+            onClick={() => onDuplicateTargetElement(selectedTargetElement.id)}
+            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
+          >
+            <CopyPlus className="size-3.5 text-muted-foreground" />
+            <span>{tCommon("duplicate")}</span>
+          </button>
+          <span className="mx-0.5 h-4 w-px bg-border" />
+          <button
+            type="button"
+            onClick={() => onDeleteTargetElement(selectedTargetElement.id)}
+            title={tCommon("delete")}
+            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
+          >
+            <Trash2 className="size-3.5" />
+          </button>
+        </div>
+      ) : null}
+
       {/* Contextual Selection Pill (Figma UI3 upper floating bar) */}
       {hasSelection && showSpatialTools ? (
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
@@ -281,6 +332,35 @@ export function FloatingBottomDock({
             >
               <Hand className="size-4" />
             </DockIconButton>
+            <span className="mx-1 h-5 w-px bg-border" />
+          </>
+        ) : null}
+
+        {/* Target Mode Quick Insert Tools (unified bottom dock like 2D/3D) */}
+        {viewMode === "target" && onAddTargetElement ? (
+          <>
+            {targetCreateTools.map((tool) => {
+              const Icon = tool.icon;
+              return (
+                <DockIconButton
+                  key={tool.type}
+                  label={tool.label}
+                  onClick={() => onAddTargetElement(tool.type)}
+                >
+                  <Icon className="size-4" />
+                </DockIconButton>
+              );
+            })}
+            <span className="mx-1 h-5 w-px bg-border" />
+            <ColorPicker
+              value={studioBg}
+              onChange={onChangeStudioBg}
+              swatches={STUDIO_BG_SWATCHES}
+              iconOnly
+              label={t("studioBackdrop")}
+              align="center"
+              className="size-8 rounded-lg border-transparent bg-transparent hover:bg-accent/70"
+            />
             <span className="mx-1 h-5 w-px bg-border" />
           </>
         ) : null}

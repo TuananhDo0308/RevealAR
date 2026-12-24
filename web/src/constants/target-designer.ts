@@ -4,6 +4,7 @@ import type {
   TargetElement,
   TargetPatternStyle,
   TargetTemplateCategory,
+  ThemePreset,
 } from "@/types";
 
 export interface TargetAspectPreset {
@@ -33,6 +34,7 @@ export interface TargetDesignStarter {
   nameKey: string;
   descriptionKey: string;
   category: TargetTemplateCategory;
+  pairedTheme: ThemePreset;
   aspectId: TargetAspectPresetId;
   ratioLabel: string;
   arScoreEstimate: number;
@@ -136,6 +138,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.techCard",
     descriptionKey: "studio.targetDesigner.starterDescs.techCard",
     category: "brand",
+    pairedTheme: "visionos",
     aspectId: "card-16-9",
     ratioLabel: "16:9",
     arScoreEstimate: 94,
@@ -261,6 +264,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.executiveCard",
     descriptionKey: "studio.targetDesigner.starterDescs.executiveCard",
     category: "brand",
+    pairedTheme: "businessCard",
     aspectId: "card-16-9",
     ratioLabel: "16:9",
     arScoreEstimate: 92,
@@ -384,6 +388,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.heritagePoster",
     descriptionKey: "studio.targetDesigner.starterDescs.heritagePoster",
     category: "exhibition",
+    pairedTheme: "heritage",
     aspectId: "poster-3-4",
     ratioLabel: "3:4",
     arScoreEstimate: 95,
@@ -509,6 +514,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.galleryExhibit",
     descriptionKey: "studio.targetDesigner.starterDescs.galleryExhibit",
     category: "exhibition",
+    pairedTheme: "heritage",
     aspectId: "poster-3-4",
     ratioLabel: "3:4",
     arScoreEstimate: 91,
@@ -638,6 +644,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.eventConcert",
     descriptionKey: "studio.targetDesigner.starterDescs.eventConcert",
     category: "event",
+    pairedTheme: "event",
     aspectId: "poster-3-4",
     ratioLabel: "3:4",
     arScoreEstimate: 96,
@@ -779,6 +786,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.vipGala",
     descriptionKey: "studio.targetDesigner.starterDescs.vipGala",
     category: "event",
+    pairedTheme: "event",
     aspectId: "poster-3-4",
     ratioLabel: "3:4",
     arScoreEstimate: 93,
@@ -892,6 +900,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.cafeMenu",
     descriptionKey: "studio.targetDesigner.starterDescs.cafeMenu",
     category: "commerce",
+    pairedTheme: "menu",
     aspectId: "menu-a5",
     ratioLabel: "A5",
     arScoreEstimate: 94,
@@ -1003,6 +1012,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.flashSale",
     descriptionKey: "studio.targetDesigner.starterDescs.flashSale",
     category: "commerce",
+    pairedTheme: "product",
     aspectId: "menu-a5",
     ratioLabel: "A5",
     arScoreEstimate: 95,
@@ -1116,6 +1126,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.productBox",
     descriptionKey: "studio.targetDesigner.starterDescs.productBox",
     category: "commerce",
+    pairedTheme: "product",
     aspectId: "square-1-1",
     ratioLabel: "1:1",
     arScoreEstimate: 94,
@@ -1241,6 +1252,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
     nameKey: "studio.targetDesigner.starters.minimalSquare",
     descriptionKey: "studio.targetDesigner.starterDescs.minimalSquare",
     category: "brand",
+    pairedTheme: "minimal",
     aspectId: "square-1-1",
     ratioLabel: "1:1",
     arScoreEstimate: 90,
@@ -1323,4 +1335,11 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
 
 export function getDefaultTargetDesign(title: string): TargetDesign {
   return TARGET_DESIGN_STARTERS[0].create(title);
+}
+
+export function getTargetStarterById(
+  id: string | undefined | null,
+): TargetDesignStarter | undefined {
+  if (!id) return undefined;
+  return TARGET_DESIGN_STARTERS.find((s) => s.id === id);
 }

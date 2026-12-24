@@ -58,7 +58,15 @@ export function InspectorPanel({
   onDeleteSelected,
   targetDesign,
   selectedTargetElement,
+  targetArScore,
+  applyingTarget,
+  justAppliedTarget,
   onChangeTargetDesign,
+  onChangeTargetAspect,
+  onSelectTargetStarter,
+  onBoostTargetAr,
+  onApplyTarget,
+  onDownloadTargetPrint,
   onUpdateTargetElement,
   onDuplicateTargetElement,
   onDeleteTargetElement,
@@ -151,15 +159,29 @@ export function InspectorPanel({
         effectiveTab === "design" &&
         targetDesign &&
         onChangeTargetDesign &&
+        onChangeTargetAspect &&
+        onSelectTargetStarter &&
+        onBoostTargetAr &&
+        onApplyTarget &&
+        onDownloadTargetPrint &&
         onUpdateTargetElement &&
         onDuplicateTargetElement &&
         onDeleteTargetElement &&
         onUploadTargetAsset ? (
           <TargetDesignerInspector
+            campaignTitle={campaign.title}
             design={targetDesign}
             selectedElement={selectedTargetElement ?? null}
+            arScore={targetArScore ?? { score: 90, rating: "excellent" }}
             uploading={uploading}
+            applying={Boolean(applyingTarget)}
+            justApplied={Boolean(justAppliedTarget)}
             onChangeDesign={onChangeTargetDesign}
+            onChangeAspect={onChangeTargetAspect}
+            onSelectStarter={onSelectTargetStarter}
+            onBoostAr={onBoostTargetAr}
+            onApplyTarget={onApplyTarget}
+            onDownloadPrint={onDownloadTargetPrint}
             onUpdateElement={onUpdateTargetElement}
             onDuplicateElement={onDuplicateTargetElement}
             onDeleteElement={onDeleteTargetElement}

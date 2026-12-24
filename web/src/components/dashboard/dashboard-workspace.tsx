@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { TargetDesignStarter } from "@/constants/target-designer";
 import type { CampaignCardItem, SidebarUser, ThemePreset } from "@/types";
 import { STUDIO_TEMPLATES } from "@/features/studio/templates";
 import { Button } from "@/components/ui/button";
@@ -73,6 +74,9 @@ export function DashboardWorkspace({
   const [searchQuery, setSearchQuery] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedTheme, setSelectedTheme] = useState<ThemePreset>("visionos");
+  const [selectedTargetStarterId, setSelectedTargetStarterId] = useState<
+    string | null
+  >(null);
   const [nowMs] = useState(() => Date.now());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
@@ -116,10 +120,18 @@ export function DashboardWorkspace({
     }
   }
 
-  function handleOpenCreate(theme: ThemePreset = "visionos") {
+  function handleOpenCreate(
+    theme: ThemePreset = "visionos",
+    targetStarterId: string | null = null,
+  ) {
     setSelectedTheme(theme);
+    setSelectedTargetStarterId(targetStarterId);
     setCreateOpen(true);
     setMobileNavOpen(false);
+  }
+
+  function handleSelectTargetTemplate(starter: TargetDesignStarter) {
+    handleOpenCreate(starter.pairedTheme, starter.id);
   }
 
   function handleFocusSearch() {
@@ -438,7 +450,8 @@ export function DashboardWorkspace({
             </div>
           ) : activeSection === "templates" ? (
             <TemplatesGallery
-              onSelectTemplate={(theme) => handleOpenCreate(theme)}
+              onSelectTemplate={(theme) => handleOpenCreate(theme, null)}
+              onSelectTargetTemplate={handleSelectTargetTemplate}
             />
           ) : activeSection === "settings" ? (
             <SettingsPanel user={user} />
@@ -493,6 +506,7 @@ export function DashboardWorkspace({
         open={createOpen}
         onOpenChange={setCreateOpen}
         defaultTheme={selectedTheme}
+        defaultTargetStarterId={selectedTargetStarterId}
         hideTrigger
       />
     </div>
