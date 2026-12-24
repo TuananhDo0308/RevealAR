@@ -1,39 +1,142 @@
 "use client";
 
-import { Play, Star, Volume2 } from "lucide-react";
+import { useMemo } from "react";
+import { Play, QrCode, Star, Volume2 } from "lucide-react";
+import {
+  getDefaultStarterForTheme,
+  type TargetDesignStarter,
+} from "@/constants/target-designer";
 import type { TemplateDefinition } from "@/types";
 import { cn } from "@/lib/utils";
 
 interface TemplateVisualPreviewProps {
   tpl: TemplateDefinition;
+  targetStarter?: TargetDesignStarter;
   compact?: boolean;
   className?: string;
 }
 
 function TargetBox({
-  bg,
-  label,
+  starter,
   className,
 }: {
-  bg: string;
-  label: string;
+  starter: TargetDesignStarter;
   className?: string;
 }) {
+  const design = useMemo(() => starter.create(""), [starter]);
+  const bgStyle =
+    design.backgroundType === "gradient"
+      ? `linear-gradient(${design.bgAngle}deg, ${design.bgColor}, ${design.bgColorTo})`
+      : design.bgColor;
+
   return (
     <div
       className={cn(
-        "relative flex items-center justify-center overflow-hidden rounded-md border border-white/25 shadow-lg",
+        "relative overflow-hidden rounded-[5px] border border-white/30 shadow-lg",
         className,
       )}
-      style={{ background: bg }}
+      style={{ background: bgStyle }}
     >
-      <span className="absolute top-1 left-1 h-1.5 w-1.5 border-t border-l border-white/80" />
-      <span className="absolute top-1 right-1 h-1.5 w-1.5 border-t border-r border-white/80" />
-      <span className="absolute bottom-1 left-1 h-1.5 w-1.5 border-b border-l border-white/80" />
-      <span className="absolute right-1 bottom-1 h-1.5 w-1.5 border-r border-b border-white/80" />
-      <span className="rounded bg-black/45 px-1.5 py-0.5 font-mono text-[6px] font-semibold tracking-widest text-white/90">
-        {label}
-      </span>
+      {/* Scaled real Target Design elements inside center target */}
+      {design.elements.map((el) => {
+        const left = `${(el.x / design.width) * 100}%`;
+        const top = `${(el.y / design.height) * 100}%`;
+        const width = `${(el.width / design.width) * 100}%`;
+        const height = `${(el.height / design.height) * 100}%`;
+
+        if (el.type === "shape") {
+          return (
+            <span
+              key={el.id}
+              className="pointer-events-none absolute block"
+              style={{
+                left,
+                top,
+                width,
+                height,
+                opacity: el.opacity ?? 1,
+                backgroundColor:
+                  el.fill && el.fill !== "transparent"
+                    ? el.fill
+                    : "transparent",
+                border: el.stroke ? `0.7px solid ${el.stroke}` : undefined,
+                borderRadius: el.borderRadius ? "2px" : undefined,
+              }}
+            />
+          );
+        }
+
+        if (el.type === "divider") {
+          return (
+            <span
+              key={el.id}
+              className="pointer-events-none absolute block rounded-full"
+              style={{
+                left,
+                top,
+                width,
+                height: "1.5px",
+                backgroundColor: el.fill || "#38bdf8",
+              }}
+            />
+          );
+        }
+
+        if (el.type === "qrBadge") {
+          return (
+            <span
+              key={el.id}
+              className="pointer-events-none absolute flex items-center justify-center rounded-[1.5px]"
+              style={{
+                left,
+                top,
+                width,
+                height,
+                backgroundColor: el.fill || "#ffffff",
+                color: el.color || "#09090b",
+              }}
+            >
+              <QrCode className="size-[70%]" strokeWidth={2.4} />
+            </span>
+          );
+        }
+
+        if (el.type === "text") {
+          const isHeadline = (el.fontSize ?? 16) >= 30;
+          return (
+            <span
+              key={el.id}
+              className="pointer-events-none absolute flex items-center overflow-hidden leading-none"
+              style={{
+                left,
+                top,
+                width,
+                height,
+                color: el.color || "#ffffff",
+                fontSize: isHeadline ? "5.2px" : "3.6px",
+                fontWeight: isHeadline ? 700 : 500,
+                justifyContent:
+                  el.align === "center"
+                    ? "center"
+                    : el.align === "right"
+                      ? "flex-end"
+                      : "flex-start",
+                textAlign: el.align ?? "left",
+              }}
+            >
+              <span className="truncate">{el.text}</span>
+            </span>
+          );
+        }
+
+        return null;
+      })}
+
+      {/* Optical AR tracking L-brackets */}
+      <span className="pointer-events-none absolute top-0.5 left-0.5 h-1.5 w-1.5 border-t border-l border-white/85" />
+      <span className="pointer-events-none absolute top-0.5 right-0.5 h-1.5 w-1.5 border-t border-r border-white/85" />
+      <span className="pointer-events-none absolute bottom-0.5 left-0.5 h-1.5 w-1.5 border-b border-l border-white/85" />
+      <span className="pointer-events-none absolute right-0.5 bottom-0.5 h-1.5 w-1.5 border-r border-b border-white/85" />
     </div>
   );
 }
@@ -69,9 +172,11 @@ function VideoMiniPlayer({
 
 export function TemplateVisualPreview({
   tpl,
+  targetStarter,
   compact = false,
   className,
 }: TemplateVisualPreviewProps) {
+  const resolvedStarter = targetStarter ?? getDefaultStarterForTheme(tpl.id);
   const isLightStage = tpl.id === "minimal";
   const stageBgMap: Record<string, string> = {
     visionos: "radial-gradient(circle at 50% 35%, rgba(99,102,241,0.22), #0c0d10 78%)",
@@ -133,8 +238,7 @@ export function TemplateVisualPreview({
                 <span className="h-1 w-2/3 rounded-full bg-white/25" />
               </div>
               <TargetBox
-                bg="linear-gradient(135deg,#0f172a,#1e3a5f,#0d9488)"
-                label="TARGET"
+                starter={resolvedStarter}
                 className="h-12 w-[38%]"
               />
               <div
@@ -189,8 +293,7 @@ export function TemplateVisualPreview({
                 <span className="h-1 w-full rounded-full bg-[#5b4129]/50" />
               </div>
               <TargetBox
-                bg="linear-gradient(135deg,#451a03,#92400e,#b45309)"
-                label="DI TÍCH"
+                starter={resolvedStarter}
                 className="h-11 w-[36%]"
               />
               <div
@@ -235,8 +338,7 @@ export function TemplateVisualPreview({
         {tpl.id === "minimal" ? (
           <div className="flex h-full items-center justify-center gap-2.5 px-2">
             <TargetBox
-              bg="linear-gradient(135deg,#27272a,#52525b,#18181b)"
-              label="LOOKBOOK"
+              starter={resolvedStarter}
               className="h-[72%] w-[44%]"
             />
             <div className="flex h-[78%] w-[40%] flex-col justify-between rounded-md border border-zinc-300 bg-white p-2 text-zinc-900 shadow-sm">
@@ -262,8 +364,7 @@ export function TemplateVisualPreview({
               className="h-[68%] w-[28%]"
             />
             <TargetBox
-              bg="linear-gradient(135deg,#064e3b,#047857,#065f46)"
-              label="PRODUCT"
+              starter={resolvedStarter}
               className="h-[62%] w-[34%]"
             />
             <div className="flex h-[74%] w-[29%] flex-col justify-between gap-1">
@@ -337,8 +438,7 @@ export function TemplateVisualPreview({
             </div>
 
             <TargetBox
-              bg="linear-gradient(135deg,#7c2d12,#c2410c,#431407)"
-              label="DISH PHOTO"
+              starter={resolvedStarter}
               className="h-11 w-[46%]"
             />
 
@@ -378,8 +478,7 @@ export function TemplateVisualPreview({
             </div>
 
             <TargetBox
-              bg="linear-gradient(135deg,#3b0764,#6d28d9,#1e1b4b)"
-              label="POSTER"
+              starter={resolvedStarter}
               className="h-9 w-[44%]"
             />
 
@@ -428,8 +527,7 @@ export function TemplateVisualPreview({
 
             <div className="flex w-[84%] items-center justify-center gap-1.5">
               <TargetBox
-                bg="linear-gradient(135deg,#0c4a6e,#0284c7,#0f172a)"
-                label="NAMECARD"
+                starter={resolvedStarter}
                 className="h-10 w-[48%]"
               />
               <div
@@ -471,8 +569,7 @@ export function TemplateVisualPreview({
             />
 
             <TargetBox
-              bg="linear-gradient(135deg,#292524,#57534e,#1c1917)"
-              label="BROCHURE"
+              starter={resolvedStarter}
               className="h-9 w-[46%]"
             />
 

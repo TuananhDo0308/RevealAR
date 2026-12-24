@@ -6,7 +6,11 @@ import { z } from "zod";
 import { db } from "@/db";
 import { campaigns, targets, type ThemePreset } from "@/db/schema";
 import { auth } from "@/lib/auth";
-import { getTargetStarterById } from "@/constants/target-designer";
+import {
+  getDefaultStarterForTheme,
+  getTargetStarterById,
+} from "@/constants/target-designer";
+import { renderTargetDesignToDataUri } from "@/lib/render-target-svg";
 import { getTemplateById } from "@/features/studio/templates";
 
 const createCampaignSchema = z.object({
@@ -105,13 +109,13 @@ export async function POST(request: Request) {
 
     const { title, description, theme, targetStarterId } = parsed.data;
     const template = getTemplateById(theme as ThemePreset);
-    const targetStarter = getTargetStarterById(targetStarterId);
-    const initialTargetDesign = targetStarter
-      ? targetStarter.create(title)
-      : null;
-    const initialAspectRatio = initialTargetDesign
-      ? initialTargetDesign.width / Math.max(1, initialTargetDesign.height)
-      : 1.5;
+    const targetStarter =
+      getTargetStarterById(targetStarterId) ??
+      getDefaultStarterForTheme(template.id);
+    const initialTargetDesign = targetStarter.create(title);
+    const initialImageUrl = renderTargetDesignToDataUri(initialTargetDesign);
+    const initialAspectRatio =
+      initialTargetDesign.width / Math.max(1, initialTargetDesign.height);
     const campaignId = `cmp_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const targetId = `tgt_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
     const slug = slugify(title);
@@ -141,7 +145,7 @@ export async function POST(request: Request) {
         campaignId,
         targetIndex: 0,
         name: "Ảnh mục tiêu #1",
-        imageUrl: "/samples/default-target.svg",
+        imageUrl: initialImageUrl,
         aspectRatio: initialAspectRatio,
         blocks: template.createStarterBlocks(title),
         targetDesign: initialTargetDesign,

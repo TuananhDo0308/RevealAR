@@ -47,6 +47,7 @@ export function generateTargetElementId(prefix = "tel"): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
+
 export function createTargetElement(
   type: TargetElement["type"],
   canvasW: number,
@@ -157,7 +158,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.28,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_0",
           type: "shape",
           label: "Frame Border",
           x: 20,
@@ -171,7 +172,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.45,
         },
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_1",
           type: "shape",
           label: "Kicker Pill",
           x: 44,
@@ -183,7 +184,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_2",
           type: "text",
           label: "Kicker Text",
           x: 44,
@@ -199,7 +200,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_3",
           type: "text",
           label: "Main Headline",
           x: 44,
@@ -215,7 +216,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_4",
           type: "divider",
           label: "Accent Line",
           x: 44,
@@ -227,7 +228,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_5",
           type: "text",
           label: "Subtitle",
           x: 44,
@@ -243,7 +244,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.95,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_6",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 548,
@@ -283,7 +284,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.14,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_7",
           type: "shape",
           label: "Dark Right Panel",
           x: 470,
@@ -295,7 +296,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_8",
           type: "divider",
           label: "Gold Vertical Bar",
           x: 466,
@@ -307,7 +308,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_9",
           type: "text",
           label: "Brand Monogram",
           x: 40,
@@ -323,7 +324,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_10",
           type: "text",
           label: "Executive Name",
           x: 40,
@@ -339,7 +340,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_11",
           type: "divider",
           label: "Divider",
           x: 40,
@@ -351,7 +352,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.8,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_12",
           type: "text",
           label: "Contact Details",
           x: 40,
@@ -367,7 +368,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_13",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 530,
@@ -407,7 +408,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.25,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_14",
           type: "shape",
           label: "Outer Gold Frame",
           x: 20,
@@ -421,7 +422,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.8,
         },
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_15",
           type: "shape",
           label: "Region Ribbon",
           x: 150,
@@ -433,7 +434,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_16",
           type: "text",
           label: "Region Label",
           x: 150,
@@ -449,7 +450,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_17",
           type: "text",
           label: "Poster Title",
           x: 48,
@@ -465,7 +466,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_18",
           type: "divider",
           label: "Gold Divider",
           x: 170,
@@ -477,7 +478,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_19",
           type: "text",
           label: "Poster Description",
           x: 56,
@@ -493,7 +494,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_20",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 206,
@@ -533,7 +534,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.14,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_21",
           type: "shape",
           label: "Artwork Placeholder Frame",
           x: 42,
@@ -547,7 +548,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.92,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_22",
           type: "text",
           label: "Curator Tag",
           x: 68,
@@ -563,7 +564,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_23",
           type: "text",
           label: "Artwork Title",
           x: 68,
@@ -579,7 +580,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_24",
           type: "divider",
           label: "Amber Rule",
           x: 42,
@@ -591,7 +592,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.85,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_25",
           type: "text",
           label: "Artist Note",
           x: 42,
@@ -607,7 +608,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.95,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_26",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 374,
@@ -621,7 +622,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_27",
           type: "text",
           label: "Museum Footer",
           x: 42,
@@ -663,7 +664,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.3,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_28",
           type: "shape",
           label: "Live Pill",
           x: 40,
@@ -675,7 +676,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_29",
           type: "text",
           label: "Live Label",
           x: 40,
@@ -691,7 +692,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_30",
           type: "text",
           label: "Event Headline",
           x: 40,
@@ -707,7 +708,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_31",
           type: "divider",
           label: "Cyan Beam",
           x: 40,
@@ -719,7 +720,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_32",
           type: "shape",
           label: "Schedule Card",
           x: 40,
@@ -733,7 +734,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.85,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_33",
           type: "text",
           label: "Schedule Copy",
           x: 64,
@@ -749,7 +750,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_34",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 374,
@@ -763,7 +764,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_35",
           type: "text",
           label: "Ticket Prompt",
           x: 40,
@@ -805,7 +806,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.24,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_36",
           type: "shape",
           label: "Outer Gold Frame",
           x: 24,
@@ -819,7 +820,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.85,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_37",
           type: "text",
           label: "VIP Header",
           x: 60,
@@ -835,7 +836,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_38",
           type: "text",
           label: "Gala Headline",
           x: 52,
@@ -851,7 +852,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_39",
           type: "divider",
           label: "Champagne Rule",
           x: 180,
@@ -863,7 +864,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_40",
           type: "text",
           label: "Invitation Body",
           x: 56,
@@ -879,7 +880,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.92,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_41",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 206,
@@ -919,7 +920,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.24,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_42",
           type: "shape",
           label: "Accent Header Bar",
           x: 36,
@@ -931,7 +932,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.95,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_43",
           type: "text",
           label: "Menu Title",
           x: 52,
@@ -947,7 +948,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_44",
           type: "text",
           label: "Signature List",
           x: 44,
@@ -963,7 +964,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_45",
           type: "divider",
           label: "Warm Divider",
           x: 44,
@@ -975,7 +976,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.75,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_46",
           type: "text",
           label: "Footer Prompt",
           x: 44,
@@ -991,7 +992,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.9,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_47",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 356,
@@ -1031,7 +1032,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.25,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_48",
           type: "shape",
           label: "Sale Banner",
           x: 34,
@@ -1043,7 +1044,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_49",
           type: "text",
           label: "Sale Tag",
           x: 34,
@@ -1059,7 +1060,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_50",
           type: "text",
           label: "Promo Headline",
           x: 38,
@@ -1075,7 +1076,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_51",
           type: "shape",
           label: "Offer Card",
           x: 38,
@@ -1089,7 +1090,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.88,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_52",
           type: "text",
           label: "Offer Details",
           x: 56,
@@ -1105,7 +1106,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_53",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 196,
@@ -1145,7 +1146,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.28,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_54",
           type: "shape",
           label: "Outer Seal Border",
           x: 24,
@@ -1159,7 +1160,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.6,
         },
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_55",
           type: "shape",
           label: "Edition Badge",
           x: 48,
@@ -1171,7 +1172,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_56",
           type: "text",
           label: "Edition Label",
           x: 48,
@@ -1187,7 +1188,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_57",
           type: "text",
           label: "Product Name",
           x: 48,
@@ -1203,7 +1204,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("divider"),
+          id: "divider_tpl_58",
           type: "divider",
           label: "Emerald Line",
           x: 48,
@@ -1215,7 +1216,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_59",
           type: "text",
           label: "Unboxing Note",
           x: 48,
@@ -1231,7 +1232,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 0.95,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_60",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 424,
@@ -1271,7 +1272,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
       patternOpacity: 0.16,
       elements: [
         {
-          id: generateTargetElementId("shape"),
+          id: "shape_tpl_61",
           type: "shape",
           label: "Architectural Block",
           x: 40,
@@ -1283,7 +1284,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_62",
           type: "text",
           label: "Square Headline",
           x: 64,
@@ -1299,7 +1300,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("text"),
+          id: "text_tpl_63",
           type: "text",
           label: "Editorial Note",
           x: 44,
@@ -1315,7 +1316,7 @@ export const TARGET_DESIGN_STARTERS: readonly TargetDesignStarter[] = [
           opacity: 1,
         },
         {
-          id: generateTargetElementId("qrBadge"),
+          id: "qrBadge_tpl_64",
           type: "qrBadge",
           label: "Scan AR Badge",
           x: 432,
@@ -1342,4 +1343,13 @@ export function getTargetStarterById(
 ): TargetDesignStarter | undefined {
   if (!id) return undefined;
   return TARGET_DESIGN_STARTERS.find((s) => s.id === id);
+}
+
+export function getDefaultStarterForTheme(
+  theme: ThemePreset,
+): TargetDesignStarter {
+  return (
+    TARGET_DESIGN_STARTERS.find((s) => s.pairedTheme === theme) ??
+    TARGET_DESIGN_STARTERS[0]
+  );
 }

@@ -142,6 +142,7 @@
     },
     "templatesSection": {
       "useTemplate": "Use template",
+      "creatingInstant": "Opening Studio...",
       "scopes": {
         "all": "All (18)",
         "targets": "Print Targets (10)",
@@ -445,6 +446,7 @@
       "allRatios": "All sizes",
       "noMatchingTemplates": "No templates match this filter.",
       "useTemplate": "Use template",
+      "creatingInstant": "Opening Studio...",
       "layersHeading": "Artboard layers ({count})",
       "layersEmpty": "No layers yet. Use the toolbar above to insert text, shapes, logos, or a QR badge.",
       "categories": {

@@ -142,6 +142,7 @@
     },
     "templatesSection": {
       "useTemplate": "Dùng mẫu này",
+      "creatingInstant": "Đang mở Studio...",
       "scopes": {
         "all": "Tất cả (18)",
         "targets": "Ấn phẩm mục tiêu (10)",
@@ -445,6 +446,7 @@
       "allRatios": "Tất cả khổ",
       "noMatchingTemplates": "Chưa có mẫu phù hợp bộ lọc này.",
       "useTemplate": "Dùng mẫu này",
+      "creatingInstant": "Đang mở Studio...",
       "layersHeading": "Lớp trên ấn phẩm ({count})",
       "layersEmpty": "Chưa có thành phần nào. Bấm thanh công cụ phía trên để thêm chữ, hình hoặc mã QR.",
       "categories": {
