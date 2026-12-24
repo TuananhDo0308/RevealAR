@@ -749,6 +749,7 @@ export function TargetDesignerCanvas({
   }, [selectedElementIds, design.elements]);
 
   // Cleanly render ONLY the exact Artboard group at desired pixelRatio
+  // Note: Konva node.toCanvas({ x, y, width, height }) uses Stage coordinates!
   const renderArtboardCanvas = useCallback(
     (pixelRatio: number): HTMLCanvasElement | null => {
       const group = artboardGroupRef.current;
@@ -760,10 +761,10 @@ export function TargetDesignerCanvas({
         tr.getLayer()?.draw();
       }
       const canvas = group.toCanvas({
-        x: 0,
-        y: 0,
-        width: design.width,
-        height: design.height,
+        x: artboardX,
+        y: artboardY,
+        width: design.width * effectiveScale,
+        height: design.height * effectiveScale,
         pixelRatio: pixelRatio / Math.max(0.1, effectiveScale),
       });
       if (tr) {
@@ -772,7 +773,7 @@ export function TargetDesignerCanvas({
       }
       return canvas;
     },
-    [design.height, design.width, effectiveScale],
+    [artboardX, artboardY, design.height, design.width, effectiveScale],
   );
 
   // Recompute real-time AR Trackability Score whenever design changes
