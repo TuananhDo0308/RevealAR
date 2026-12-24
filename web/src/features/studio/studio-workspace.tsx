@@ -57,6 +57,15 @@ const SpatialViewport3D = dynamic(
   },
 );
 
+const NEUTRAL_STUDIO_BGS = new Set([
+  "#0c0c0e",
+  "#111114",
+  "#141417",
+  "#e4e4e7",
+  "#f3f4f6",
+  "#f8fafc",
+]);
+
 export function StudioWorkspace({
   initialCampaign,
   initialTargets,
@@ -78,9 +87,21 @@ export function StudioWorkspace({
   });
   const { resolvedTheme } = useTheme();
 
+  const [customBackdrop, setCustomBackdrop] = useState<{
+    theme: "light" | "dark";
+    color: string;
+  } | null>(() => {
+    const saved = initialCampaign.settings.studioBg?.toLowerCase();
+    if (!saved || NEUTRAL_STUDIO_BGS.has(saved)) return null;
+    return { theme: "dark", color: saved };
+  });
+
   const studioBg =
-    state.campaign.settings.studioBg ||
-    (resolvedTheme === "light" ? "#f3f4f6" : "#0c0c0e");
+    customBackdrop && customBackdrop.theme === resolvedTheme
+      ? customBackdrop.color
+      : resolvedTheme === "light"
+        ? "#f3f4f6"
+        : "#111114";
 
   // Browser-level guard for refresh / tab close / browser back when dirty
   useEffect(() => {
@@ -283,11 +304,12 @@ export function StudioWorkspace({
           onChangeCanvasTool={setCanvasTool}
           onAddBlock={state.addBlock}
           onToggleGrid={() => setShowGrid((g) => !g)}
-          onChangeStudioBg={(nextBg) =>
+          onChangeStudioBg={(nextBg) => {
+            setCustomBackdrop({ theme: resolvedTheme, color: nextBg });
             state.updateCampaign({
               settings: { ...state.campaign.settings, studioBg: nextBg },
-            })
-          }
+            });
+          }}
           onUndo={state.undo}
           onRedo={state.redo}
           onCopy={state.copySelectedBlocks}
