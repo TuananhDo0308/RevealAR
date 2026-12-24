@@ -11,7 +11,18 @@ import { getTemplateById } from "@/features/studio/templates";
 const createCampaignSchema = z.object({
   title: z.string().trim().min(1).max(120),
   description: z.string().trim().max(500).optional(),
-  theme: z.enum(["visionos", "heritage", "minimal", "product"]).default("visionos"),
+  theme: z
+    .enum([
+      "visionos",
+      "heritage",
+      "minimal",
+      "product",
+      "menu",
+      "event",
+      "businessCard",
+      "realEstate",
+    ])
+    .default("visionos"),
 });
 
 function slugify(input: string): string {

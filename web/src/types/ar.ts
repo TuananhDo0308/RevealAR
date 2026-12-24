@@ -1,4 +1,12 @@
-export type ThemePreset = "visionos" | "heritage" | "minimal" | "product";
+export type ThemePreset =
+  | "visionos"
+  | "heritage"
+  | "minimal"
+  | "product"
+  | "menu"
+  | "event"
+  | "businessCard"
+  | "realEstate";
 
 export type CampaignFontFamily = "sans" | "heading" | "serif" | "mono";
 export type CardSurfaceStyle = "glass" | "solid" | "outline";

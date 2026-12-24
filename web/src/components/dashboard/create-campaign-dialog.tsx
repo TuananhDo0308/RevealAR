@@ -143,7 +143,7 @@ export function CreateCampaignDialog({
 
           <div className="space-y-2">
             <Label>{tDialog("templateLabel")}</Label>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid max-h-60 grid-cols-2 gap-2 overflow-y-auto pr-1">
               {STUDIO_TEMPLATES.map((tpl) => {
                 const selected = theme === tpl.id;
                 return (
@@ -153,12 +153,12 @@ export function CreateCampaignDialog({
                     onClick={() => setThemeOverride(tpl.id)}
                     className={`rounded-lg border p-2 text-left transition-all ${
                       selected
-                        ? "border-primary ring-2 ring-primary/20"
-                        : "hover:border-muted-foreground/40"
+                        ? "border-[#0d99ff] ring-1 ring-[#0d99ff]/30"
+                        : "border-border hover:border-foreground/30"
                     }`}
                   >
                     <div
-                      className="mb-1.5 flex h-10 items-center justify-between rounded px-2.5 text-xs font-semibold"
+                      className="mb-1.5 flex h-9 items-center justify-between rounded px-2.5 text-xs font-semibold"
                       style={{
                         background: tpl.previewBg,
                         color: tpl.previewText,
@@ -167,11 +167,11 @@ export function CreateCampaignDialog({
                     >
                       <span className="truncate">{tRoot(tpl.nameKey)}</span>
                       <span
-                        className="size-2.5 shrink-0 rounded-full"
+                        className="size-2 shrink-0 rounded-full"
                         style={{ backgroundColor: tpl.accentColor }}
                       />
                     </div>
-                    <p className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
+                    <p className="line-clamp-1 text-[11px] leading-snug text-muted-foreground">
                       {tRoot(tpl.descriptionKey)}
                     </p>
                   </button>

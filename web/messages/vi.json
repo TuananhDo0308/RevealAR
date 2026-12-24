@@ -132,8 +132,22 @@
       "daysAgo": "{count} ngày trước",
       "onDate": "Cập nhật {date}"
     },
+    "recommendedTemplates": "Mẫu AR gợi ý cho bạn",
+    "seeMoreTemplates": "Xem thêm mẫu",
+    "home": {
+      "welcomeBack": "Chào mừng trở lại, {name}",
+      "recents": "Gần đây",
+      "viewAll": "Xem tất cả",
+      "startFromTemplate": "Bắt đầu nhanh từ mẫu"
+    },
     "templatesSection": {
       "useTemplate": "Dùng mẫu này",
+      "categories": {
+        "all": "Tất cả (8)",
+        "exhibition": "Triển lãm & Bảo tàng",
+        "commerce": "Bán lẻ & F&B",
+        "brand": "Thương hiệu & Sự kiện"
+      },
       "comingSoonTitle": "Tính năng đang hoàn thiện",
       "comingSoonDescription": "Khu vực này sẽ sớm có mặt trong bản cập nhật kế tiếp của RevealAR."
     },
@@ -189,13 +203,13 @@
     "title": "Cài đặt không gian làm việc",
     "description": "Tùy chỉnh chế độ sáng/tối, ngôn ngữ hiển thị, thông tin tài khoản và phím tắt trong RevealAR Studio.",
     "theme": {
-      "title": "Giao diện (Sáng / Tối)",
-      "description": "Chọn chế độ hiển thị cho toàn bộ Dashboard và Spatial Studio.",
-      "light": "Chế độ sáng",
+      "title": "Giao diện",
+      "description": "Chọn chế độ hiển thị cho toàn bộ Dashboard và Studio.",
+      "light": "Sáng",
       "lightHint": "Nền sáng sắc nét",
-      "dark": "Chế độ tối",
+      "dark": "Tối",
       "darkHint": "Tối dịu mắt cho thiết kế",
-      "system": "Theo hệ thống",
+      "system": "Hệ thống",
       "systemHint": "Tự động theo máy"
     },
     "language": {
@@ -242,6 +256,22 @@
     "product": {
       "name": "Sản phẩm & Bán lẻ",
       "description": "Nhấn mạnh giá bán và nút hành động, hợp bao bì và F&B."
+    },
+    "menu": {
+      "name": "Menu Nhà hàng & Cafe",
+      "description": "Hiển thị tên món, giá nổi bật, khẩu vị và nút đặt bàn nhanh."
+    },
+    "event": {
+      "name": "Sự kiện & Vé mời",
+      "description": "Bố cục poster sự kiện kèm nhãn LIVE, lịch trình và nút đăng ký RSVP."
+    },
+    "businessCard": {
+      "name": "Danh thiếp AR Thông minh",
+      "description": "Quét danh thiếp hiện hồ sơ năng lực, thành tích và nút kết nối Zalo."
+    },
+    "realEstate": {
+      "name": "Bất động sản & Kiến trúc",
+      "description": "Giới thiệu dự án căn hộ, diện tích, giá khởi điểm và đặt lịch xem nhà mẫu."
     }
   },
   "studio": {

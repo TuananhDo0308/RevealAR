@@ -43,7 +43,7 @@ interface CampaignCardProps {
   onDelete: (id: string) => void;
 }
 
-function useRelativeUpdatedLabel(
+export function useRelativeUpdatedLabel(
   dateValue: Date | string,
   nowMs: number,
 ): string {
@@ -109,10 +109,10 @@ export function CampaignCard({
               aria-label={t("actions.more")}
               disabled={deleting}
               className={cn(
-                "flex size-7 items-center justify-center rounded-md text-zinc-300 transition-all hover:text-white",
+                "flex size-7 items-center justify-center rounded-md transition-all",
                 viewMode === "grid"
-                  ? "border border-white/10 bg-black/70 opacity-0 backdrop-blur-sm group-hover:opacity-100 data-[popup-open]:opacity-100"
-                  : "hover:bg-white/[0.08]",
+                  ? "border border-white/15 bg-black/65 text-white opacity-0 backdrop-blur-sm group-hover:opacity-100 data-[popup-open]:opacity-100"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
               )}
             />
           }
@@ -144,7 +144,7 @@ export function CampaignCard({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleCopyLink}>
                 {copied ? (
-                  <Check className="size-4 text-emerald-400" />
+                  <Check className="size-4 text-emerald-500" />
                 ) : (
                   <Copy className="size-4" />
                 )}
@@ -187,10 +187,10 @@ export function CampaignCard({
 
   if (viewMode === "list") {
     return (
-      <div className="group flex items-center gap-3.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-white/[0.04]">
+      <div className="group flex items-center gap-3.5 rounded-lg px-2.5 py-2 transition-colors hover:bg-muted/60">
         <Link
           href={studioHref}
-          className="relative h-11 w-18 shrink-0 overflow-hidden rounded-lg border border-white/[0.07] bg-black"
+          className="relative h-10 w-16 shrink-0 overflow-hidden rounded-md border border-border bg-muted"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -218,14 +218,14 @@ export function CampaignCard({
           className={cn(
             "hidden items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] sm:inline-flex",
             isPublished
-              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-              : "border-white/[0.08] bg-white/[0.04] text-muted-foreground",
+              ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              : "border-border bg-muted/50 text-muted-foreground",
           )}
         >
           <span
             className={cn(
               "size-1.5 rounded-full",
-              isPublished ? "bg-emerald-400" : "bg-zinc-500",
+              isPublished ? "bg-emerald-500" : "bg-muted-foreground/60",
             )}
           />
           {t(`status.${campaign.status}`)}
@@ -236,9 +236,10 @@ export function CampaignCard({
     );
   }
 
+  // Unified Figma Recents Card (thumbnail stage + bottom name & icon bar inside card border)
   return (
-    <div className="group flex flex-col">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/[0.07] bg-black transition-colors duration-200 group-hover:border-white/[0.18]">
+    <div className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors duration-150 hover:border-foreground/25">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted/70 dark:bg-[#141416]">
         <Link href={studioHref} className="block h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -248,14 +249,19 @@ export function CampaignCard({
           />
         </Link>
 
-        {/* Bottom-left Spline-style status badge */}
-        <div
+        {/* Top-right hover actions menu */}
+        <div className="absolute top-2 right-2">{actionsMenu}</div>
+      </div>
+
+      {/* Bottom Metadata Strip Inside Card (Exact Figma Recents Footer) */}
+      <div className="flex items-center gap-2.5 border-t border-border bg-card px-3 py-2.5">
+        <span
           title={t(`status.${campaign.status}`)}
           className={cn(
-            "pointer-events-none absolute bottom-2.5 left-2.5 flex size-6 items-center justify-center rounded-md border backdrop-blur-md",
+            "flex size-6 shrink-0 items-center justify-center rounded-md",
             isPublished
-              ? "border-emerald-500/30 bg-emerald-950/70 text-emerald-400"
-              : "border-white/10 bg-black/70 text-zinc-400",
+              ? "bg-[#0d99ff] text-white"
+              : "border border-border bg-muted text-muted-foreground",
           )}
         >
           {isPublished ? (
@@ -263,22 +269,19 @@ export function CampaignCard({
           ) : (
             <Layers className="size-3.5" />
           )}
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <Link
+            href={studioHref}
+            className="block truncate text-[13px] font-medium leading-tight text-foreground hover:underline"
+          >
+            {campaign.title}
+          </Link>
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+            {relativeUpdated}
+          </p>
         </div>
-
-        {/* Top-right hover actions menu */}
-        <div className="absolute top-2 right-2">{actionsMenu}</div>
-      </div>
-
-      <div className="mt-2.5 px-0.5">
-        <Link
-          href={studioHref}
-          className="block truncate text-[13px] font-medium text-foreground transition-colors hover:text-white"
-        >
-          {campaign.title}
-        </Link>
-        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-          {relativeUpdated}
-        </p>
       </div>
     </div>
   );

@@ -132,8 +132,22 @@
       "daysAgo": "Edited {count}d ago",
       "onDate": "Edited {date}"
     },
+    "recommendedTemplates": "Recommended templates",
+    "seeMoreTemplates": "See more templates",
+    "home": {
+      "welcomeBack": "Welcome back, {name}",
+      "recents": "Recents",
+      "viewAll": "View all",
+      "startFromTemplate": "Start from a template"
+    },
     "templatesSection": {
       "useTemplate": "Use template",
+      "categories": {
+        "all": "All (8)",
+        "exhibition": "Exhibition & Museum",
+        "commerce": "Retail & F&B",
+        "brand": "Brand & Events"
+      },
       "comingSoonTitle": "Coming soon",
       "comingSoonDescription": "This section will arrive in an upcoming RevealAR update."
     },
@@ -189,11 +203,11 @@
     "title": "Workspace Settings",
     "description": "Customize light/dark mode, interface language, account details, and RevealAR Studio keyboard shortcuts.",
     "theme": {
-      "title": "Appearance (Light / Dark)",
-      "description": "Choose the color theme applied across Dashboard and Spatial Studio.",
-      "light": "Light mode",
+      "title": "Appearance",
+      "description": "Choose how RevealAR looks across Dashboard and Studio.",
+      "light": "Light",
       "lightHint": "Crisp bright workspace",
-      "dark": "Dark mode",
+      "dark": "Dark",
       "darkHint": "Low-glare studio graphite",
       "system": "System",
       "systemHint": "Match OS appearance"
@@ -242,6 +256,22 @@
     "product": {
       "name": "Retail & Product",
       "description": "Bold pricing badges and action buttons crafted for packaging and F&B."
+    },
+    "menu": {
+      "name": "Restaurant & Cafe Menu",
+      "description": "Showcase dish highlights, price badge, tasting notes, and table booking CTA."
+    },
+    "event": {
+      "name": "Event Poster & RSVP",
+      "description": "Interactive event stage with LIVE badge, schedule breakdown, and RSVP button."
+    },
+    "businessCard": {
+      "name": "Smart AR Business Card",
+      "description": "Scan a namecard to reveal bio, portfolio highlights, and instant Zalo/Call CTA."
+    },
+    "realEstate": {
+      "name": "Real Estate Brochure",
+      "description": "Present property specs, starting price badge, and private tour booking."
     }
   },
   "studio": {

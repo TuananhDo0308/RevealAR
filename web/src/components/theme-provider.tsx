@@ -5,12 +5,13 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
 } from "react";
 
 export type ThemeMode = "light" | "dark" | "system";
 
 const THEME_STORAGE_KEY = "revealar-theme";
+const THEME_CHANGE_EVENT = "revealar-theme-change";
 
 export const THEME_INIT_SCRIPT = `(function(){try{var m=localStorage.getItem('${THEME_STORAGE_KEY}')||'dark';var d=m==='dark'||(m==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);}catch(e){document.documentElement.classList.add('dark');}})();`;
 
@@ -26,16 +27,6 @@ const ThemeContext = createContext<ThemeContextValue>({
   setTheme: () => undefined,
 });
 
-function computeResolved(mode: ThemeMode): "light" | "dark" {
-  if (mode === "light" || mode === "dark") return mode;
-  if (typeof window !== "undefined") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  }
-  return "dark";
-}
-
 function readStoredTheme(): ThemeMode {
   if (typeof window === "undefined") return "dark";
   try {
@@ -47,12 +38,35 @@ function readStoredTheme(): ThemeMode {
   return "dark";
 }
 
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function subscribeSystemDark(onChange: () => void) {
+  const mql = window.matchMedia("(prefers-color-scheme: dark)");
+  mql.addEventListener("change", onChange);
+  return () => mql.removeEventListener("change", onChange);
+}
+
+function getSystemDarkSnapshot(): boolean {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>(readStoredTheme);
-  const [systemDark, setSystemDark] = useState<boolean>(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(prefers-color-scheme: dark)").matches
-      : true,
+  const theme = useSyncExternalStore<ThemeMode>(
+    subscribeTheme,
+    readStoredTheme,
+    () => "dark",
+  );
+  const systemDark = useSyncExternalStore<boolean>(
+    subscribeSystemDark,
+    getSystemDarkSnapshot,
+    () => true,
   );
 
   const resolvedTheme: "light" | "dark" =
@@ -62,22 +76,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
   }, [resolvedTheme]);
 
-  useEffect(() => {
-    const mql = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, []);
-
   const setTheme = useCallback((next: ThemeMode) => {
-    setThemeState(next);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       // Ignore storage errors
     }
-    const isDark = computeResolved(next) === "dark";
+    const isDark =
+      next === "dark" ||
+      (next === "system" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", isDark);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
   return (
