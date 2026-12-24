@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useThree } from "@react-three/fiber";
 import {
   GizmoHelper,
@@ -144,30 +144,10 @@ interface SpatialBlockNode3DProps {
   parentBlock: SpatialBlock | null;
   childrenByParent: Map<string, SpatialBlock[]>;
   selectedSet: Set<string>;
-  primaryId: string | null;
   previewOnly: boolean;
-  transformMode: TransformMode3D;
   settings: CampaignSettings;
-  orbitRef: React.RefObject<OrbitControlsImpl | null>;
+  onRegisterGroup: (id: string, group: THREE.Group | null) => void;
   onSelectBlock: (id: string, additive: boolean) => void;
-  onMoveBlocksByDelta: (
-    ids: string[],
-    dx: number,
-    dy: number,
-    dz?: number,
-    commitHistory?: boolean,
-  ) => void;
-  onRotateBlocksAroundPivot: (
-    ids: string[],
-    pivotId: string,
-    deltaDeg: number,
-    commitHistory?: boolean,
-  ) => void;
-  onChangeBlock: (
-    id: string,
-    patch: Partial<SpatialBlock>,
-    commitHistory?: boolean,
-  ) => void;
 }
 
 function SpatialBlockNode3D({
@@ -175,27 +155,23 @@ function SpatialBlockNode3D({
   parentBlock,
   childrenByParent,
   selectedSet,
-  primaryId,
   previewOnly,
-  transformMode,
   settings,
-  orbitRef,
+  onRegisterGroup,
   onSelectBlock,
-  onMoveBlocksByDelta,
-  onRotateBlocksAroundPivot,
-  onChangeBlock,
 }: SpatialBlockNode3DProps) {
   const { gl } = useThree();
-  const [groupObj, setGroupObj] = useState<THREE.Group | null>(null);
   const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
-  const dragStartRef = useRef<{
-    localPos: THREE.Vector3;
-    localRotY: number;
-  } | null>(null);
 
   const isSelected = selectedSet.has(block.id);
-  const isPrimarySelected = block.id === primaryId;
   const children = childrenByParent.get(block.id) ?? [];
+
+  const handleRef = useCallback(
+    (node: THREE.Group | null) => {
+      onRegisterGroup(block.id, node);
+    },
+    [block.id, onRegisterGroup],
+  );
 
   const worldW = block.width * TARGET_WORLD_WIDTH;
   const worldH = block.height * TARGET_WORLD_WIDTH;
@@ -280,160 +256,89 @@ function SpatialBlockNode3D({
   }, [texture]);
 
   return (
-    <>
-      <group ref={setGroupObj} position={position} rotation={rotation}>
-        {/* Crisp 4-edge selection frame (also visualizes logical Group bounds when selected) */}
-        {isSelected && !previewOnly ? (
-          <group position={[0, 0, 0.005]} renderOrder={35}>
-            <mesh position={[0, worldH / 2 + borderThickness / 2, 0]}>
-              <planeGeometry
-                args={[worldW + borderThickness * 2, borderThickness]}
-              />
-              <meshBasicMaterial
-                color="#2f7cf6"
-                depthWrite={false}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-            <mesh position={[0, -(worldH / 2 + borderThickness / 2), 0]}>
-              <planeGeometry
-                args={[worldW + borderThickness * 2, borderThickness]}
-              />
-              <meshBasicMaterial
-                color="#2f7cf6"
-                depthWrite={false}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-            <mesh position={[-(worldW / 2 + borderThickness / 2), 0, 0]}>
-              <planeGeometry args={[borderThickness, worldH]} />
-              <meshBasicMaterial
-                color="#2f7cf6"
-                depthWrite={false}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-            <mesh position={[worldW / 2 + borderThickness / 2, 0, 0]}>
-              <planeGeometry args={[borderThickness, worldH]} />
-              <meshBasicMaterial
-                color="#2f7cf6"
-                depthWrite={false}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-          </group>
-        ) : null}
-
-        {block.type !== "group" ? (
-          <mesh
-            renderOrder={renderOrder}
-            onClick={(e) => {
-              if (previewOnly || block.locked) return;
-              e.stopPropagation();
-              const additive =
-                e.nativeEvent.shiftKey ||
-                e.nativeEvent.metaKey ||
-                e.nativeEvent.ctrlKey;
-              onSelectBlock(block.id, additive);
-            }}
-          >
-            <planeGeometry args={[worldW, worldH]} />
+    <group ref={handleRef} position={position} rotation={rotation}>
+      {/* Crisp 4-edge selection frame (also visualizes logical Group bounds when selected) */}
+      {isSelected && !previewOnly ? (
+        <group position={[0, 0, 0.005]} renderOrder={35}>
+          <mesh position={[0, worldH / 2 + borderThickness / 2, 0]}>
+            <planeGeometry
+              args={[worldW + borderThickness * 2, borderThickness]}
+            />
             <meshBasicMaterial
-              map={texture}
-              transparent
+              color="#2f7cf6"
               depthWrite={false}
-              opacity={block.style.opacity ?? 0.96}
-              toneMapped={false}
               side={THREE.DoubleSide}
             />
           </mesh>
-        ) : null}
-
-        {/* True Nested Three.js Children — rotate/translate parent moves entire subtree natively! */}
-        {children.map((child) => (
-          <SpatialBlockNode3D
-            key={child.id}
-            block={child}
-            parentBlock={block}
-            childrenByParent={childrenByParent}
-            selectedSet={selectedSet}
-            primaryId={primaryId}
-            previewOnly={previewOnly}
-            transformMode={transformMode}
-            settings={settings}
-            orbitRef={orbitRef}
-            onSelectBlock={onSelectBlock}
-            onMoveBlocksByDelta={onMoveBlocksByDelta}
-            onRotateBlocksAroundPivot={onRotateBlocksAroundPivot}
-            onChangeBlock={onChangeBlock}
-          />
-        ))}
-      </group>
-
-      {isPrimarySelected && !previewOnly && !block.locked && groupObj ? (
-        <TransformControls
-          object={groupObj}
-          mode={transformMode}
-          size={0.85}
-          onMouseDown={() => {
-            if (orbitRef.current) orbitRef.current.enabled = false;
-            dragStartRef.current = {
-              localPos: groupObj.position.clone(),
-              localRotY: groupObj.rotation.y,
-            };
-          }}
-          onMouseUp={() => {
-            if (orbitRef.current) orbitRef.current.enabled = true;
-            const start = dragStartRef.current;
-            dragStartRef.current = null;
-            if (!start) return;
-
-            if (transformMode === "translate") {
-              const dlx =
-                (groupObj.position.x - start.localPos.x) / TARGET_WORLD_WIDTH;
-              const dly =
-                (groupObj.position.y - start.localPos.y) / TARGET_WORLD_WIDTH;
-              const dlz =
-                (groupObj.position.z - start.localPos.z) / TARGET_WORLD_WIDTH;
-
-              let dx = round2(dlx);
-              const dy = round2(dly);
-              let dz = round2(dlz);
-
-              if (
-                parentBlock &&
-                parentBlock.type === "group" &&
-                parentBlock.rotationY !== 0
-              ) {
-                const rad = (parentBlock.rotationY * Math.PI) / 180;
-                dx = round2(dlx * Math.cos(rad) + dlz * Math.sin(rad));
-                dz = round2(-dlx * Math.sin(rad) + dlz * Math.cos(rad));
-              }
-
-              if (dx !== 0 || dy !== 0 || dz !== 0) {
-                onMoveBlocksByDelta([block.id], dx, dy, dz, true);
-              }
-            } else if (transformMode === "rotate") {
-              const dDeg = Math.round(
-                ((groupObj.rotation.y - start.localRotY) * 180) / Math.PI,
-              );
-              if (dDeg !== 0) {
-                onRotateBlocksAroundPivot([block.id], block.id, dDeg, true);
-              }
-            } else if (transformMode === "scale") {
-              const nextW = round2(
-                Math.max(0.12, Math.min(2.4, block.width * groupObj.scale.x)),
-              );
-              const nextH = round2(
-                Math.max(0.06, Math.min(2.0, block.height * groupObj.scale.y)),
-              );
-              groupObj.scale.set(1, 1, 1);
-              onChangeBlock(block.id, { width: nextW, height: nextH }, true);
-            }
-          }}
-        />
+          <mesh position={[0, -(worldH / 2 + borderThickness / 2), 0]}>
+            <planeGeometry
+              args={[worldW + borderThickness * 2, borderThickness]}
+            />
+            <meshBasicMaterial
+              color="#2f7cf6"
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh position={[-(worldW / 2 + borderThickness / 2), 0, 0]}>
+            <planeGeometry args={[borderThickness, worldH]} />
+            <meshBasicMaterial
+              color="#2f7cf6"
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh position={[worldW / 2 + borderThickness / 2, 0, 0]}>
+            <planeGeometry args={[borderThickness, worldH]} />
+            <meshBasicMaterial
+              color="#2f7cf6"
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
       ) : null}
-    </>
+
+      {block.type !== "group" ? (
+        <mesh
+          renderOrder={renderOrder}
+          onClick={(e) => {
+            if (previewOnly || block.locked) return;
+            e.stopPropagation();
+            const additive =
+              e.nativeEvent.shiftKey ||
+              e.nativeEvent.metaKey ||
+              e.nativeEvent.ctrlKey;
+            onSelectBlock(block.id, additive);
+          }}
+        >
+          <planeGeometry args={[worldW, worldH]} />
+          <meshBasicMaterial
+            map={texture}
+            transparent
+            depthWrite={false}
+            opacity={block.style.opacity ?? 0.96}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ) : null}
+
+      {/* True Nested Three.js Children — rotate/translate parent moves entire subtree natively! */}
+      {children.map((child) => (
+        <SpatialBlockNode3D
+          key={child.id}
+          block={child}
+          parentBlock={block}
+          childrenByParent={childrenByParent}
+          selectedSet={selectedSet}
+          previewOnly={previewOnly}
+          settings={settings}
+          onRegisterGroup={onRegisterGroup}
+          onSelectBlock={onSelectBlock}
+        />
+      ))}
+    </group>
   );
 }
 
@@ -455,10 +360,15 @@ export function SpatialViewport3D({
   const t = useTranslations("studio.canvas");
   const tBlocks = useTranslations("studio.blocks");
   const orbitRef = useRef<OrbitControlsImpl | null>(null);
+  const dragStartRef = useRef<{
+    localPos: THREE.Vector3;
+    localRotY: number;
+  } | null>(null);
   const [transformMode, setTransformMode] =
     useState<TransformMode3D>("translate");
   const [cameraResetKey, setCameraResetKey] = useState(0);
   const [dragOver, setDragOver] = useState(false);
+  const [groupsById, setGroupsById] = useState<Record<string, THREE.Group>>({});
 
   const selectedSet = useMemo(
     () => new Set(selectedBlockIds),
@@ -467,7 +377,7 @@ export function SpatialViewport3D({
   const primaryId = selectedBlockIds[selectedBlockIds.length - 1] ?? null;
   const lightBg = isLightHex(studioBg);
 
-  const { rootBlocks, childrenByParent } = useMemo(() => {
+  const { rootBlocks, childrenByParent, blockById } = useMemo(() => {
     const visible = blocks.filter((b) => b.visible);
     const byId = new Map(visible.map((b) => [b.id, b]));
     const roots: SpatialBlock[] = [];
@@ -483,8 +393,31 @@ export function SpatialViewport3D({
       }
     }
 
-    return { rootBlocks: roots, childrenByParent: children };
+    return { rootBlocks: roots, childrenByParent: children, blockById: byId };
   }, [blocks]);
+
+  const handleRegisterGroup = useCallback(
+    (id: string, group: THREE.Group | null) => {
+      setGroupsById((prev) => {
+        if (group) {
+          if (prev[id] === group) return prev;
+          return { ...prev, [id]: group };
+        }
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
+    },
+    [],
+  );
+
+  const primaryBlock = primaryId ? blockById.get(primaryId) ?? null : null;
+  const primaryParent =
+    primaryBlock?.parentId
+      ? blockById.get(primaryBlock.parentId) ?? null
+      : null;
+  const primaryGroupObj = primaryId ? (groupsById[primaryId] ?? null) : null;
 
   return (
     <div
@@ -552,17 +485,104 @@ export function SpatialViewport3D({
             parentBlock={null}
             childrenByParent={childrenByParent}
             selectedSet={selectedSet}
-            primaryId={primaryId}
             previewOnly={previewOnly}
-            transformMode={transformMode}
             settings={settings}
-            orbitRef={orbitRef}
+            onRegisterGroup={handleRegisterGroup}
             onSelectBlock={(id, additive) => onSelectBlock(id, additive)}
-            onMoveBlocksByDelta={onMoveBlocksByDelta}
-            onRotateBlocksAroundPivot={onRotateBlocksAroundPivot}
-            onChangeBlock={onChangeBlock}
           />
         ))}
+
+        {/* ALWAYS mount TransformControls at Scene root so nested child gizmos never double-transform! */}
+        {primaryBlock &&
+        !previewOnly &&
+        !primaryBlock.locked &&
+        primaryGroupObj ? (
+          <TransformControls
+            key={primaryBlock.id}
+            object={primaryGroupObj}
+            mode={transformMode}
+            space={primaryParent?.type === "card" ? "local" : "world"}
+            size={0.85}
+            onMouseDown={() => {
+              if (orbitRef.current) orbitRef.current.enabled = false;
+              dragStartRef.current = {
+                localPos: primaryGroupObj.position.clone(),
+                localRotY: primaryGroupObj.rotation.y,
+              };
+            }}
+            onMouseUp={() => {
+              if (orbitRef.current) orbitRef.current.enabled = true;
+              const start = dragStartRef.current;
+              dragStartRef.current = null;
+              if (!start) return;
+
+              if (transformMode === "translate") {
+                const dlx =
+                  (primaryGroupObj.position.x - start.localPos.x) /
+                  TARGET_WORLD_WIDTH;
+                const dly =
+                  (primaryGroupObj.position.y - start.localPos.y) /
+                  TARGET_WORLD_WIDTH;
+                const dlz =
+                  (primaryGroupObj.position.z - start.localPos.z) /
+                  TARGET_WORLD_WIDTH;
+
+                let dx = round2(dlx);
+                const dy = round2(dly);
+                let dz = round2(dlz);
+
+                if (
+                  primaryParent &&
+                  primaryParent.type === "group" &&
+                  primaryParent.rotationY !== 0
+                ) {
+                  const rad = (primaryParent.rotationY * Math.PI) / 180;
+                  dx = round2(dlx * Math.cos(rad) + dlz * Math.sin(rad));
+                  dz = round2(-dlx * Math.sin(rad) + dlz * Math.cos(rad));
+                }
+
+                if (dx !== 0 || dy !== 0 || dz !== 0) {
+                  onMoveBlocksByDelta([primaryBlock.id], dx, dy, dz, true);
+                }
+              } else if (transformMode === "rotate") {
+                const dDeg = Math.round(
+                  ((primaryGroupObj.rotation.y - start.localRotY) * 180) /
+                    Math.PI,
+                );
+                if (dDeg !== 0) {
+                  onRotateBlocksAroundPivot(
+                    [primaryBlock.id],
+                    primaryBlock.id,
+                    dDeg,
+                    true,
+                  );
+                }
+              } else if (transformMode === "scale") {
+                const nextW = round2(
+                  Math.max(
+                    0.12,
+                    Math.min(2.4, primaryBlock.width * primaryGroupObj.scale.x),
+                  ),
+                );
+                const nextH = round2(
+                  Math.max(
+                    0.06,
+                    Math.min(
+                      2.0,
+                      primaryBlock.height * primaryGroupObj.scale.y,
+                    ),
+                  ),
+                );
+                primaryGroupObj.scale.set(1, 1, 1);
+                onChangeBlock(
+                  primaryBlock.id,
+                  { width: nextW, height: nextH },
+                  true,
+                );
+              }
+            }}
+          />
+        ) : null}
 
         <OrbitControls
           ref={orbitRef}
