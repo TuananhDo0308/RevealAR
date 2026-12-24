@@ -8,6 +8,7 @@ import {
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { defaultLocale } from "@/i18n/config";
+import { THEME_INIT_SCRIPT, ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={defaultLocale}
+      suppressHydrationWarning
       className={cn(
         "dark h-full antialiased font-sans",
         beVietnamPro.variable,
@@ -63,10 +65,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         jetbrainsMono.variable,
       )}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
-        <Suspense fallback={null}>
-          <IntlShell>{children}</IntlShell>
-        </Suspense>
+        <ThemeProvider>
+          <Suspense fallback={null}>
+            <IntlShell>{children}</IntlShell>
+          </Suspense>
+        </ThemeProvider>
       </body>
     </html>
   );

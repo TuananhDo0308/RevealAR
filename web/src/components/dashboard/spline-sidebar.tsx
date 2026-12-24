@@ -111,7 +111,7 @@ export function SplineSidebar({
               />
             }
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-white/10 text-xs font-medium text-foreground">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-medium text-foreground">
               {getInitial(user.name)}
             </span>
             <span className="truncate text-[13px] font-medium text-foreground">

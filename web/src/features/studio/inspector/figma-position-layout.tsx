@@ -99,8 +99,8 @@ export function FigmaScrubInput({
     <div
       title={label}
       className={cn(
-        "flex h-7 items-center gap-1 rounded-md border bg-white/[0.04] px-1.5 transition-colors focus-within:border-[#2f7cf6]",
-        scrubbing ? "border-[#2f7cf6] bg-[#2f7cf6]/10" : "border-white/[0.07]",
+        "flex h-7 items-center gap-1 rounded-md border bg-muted/50 px-1.5 transition-colors focus-within:border-[#2f7cf6]",
+        scrubbing ? "border-[#2f7cf6] bg-[#2f7cf6]/10" : "border-border",
       )}
     >
       <span
@@ -166,7 +166,7 @@ export function AlignmentToolbar({
               type="button"
               title={btn.label}
               onClick={() => onAlign(btn.axis)}
-              className="flex h-7 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.03] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+              className="flex h-7 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <Icon className="size-3.5" />
             </button>
@@ -179,7 +179,7 @@ export function AlignmentToolbar({
           <button
             type="button"
             onClick={() => onDistribute("horizontal")}
-            className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-white/[0.06] bg-white/[0.03] text-[11px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+            className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <AlignHorizontalSpaceAround className="size-3.5" />
             <span>{t("distributeH")}</span>
@@ -187,7 +187,7 @@ export function AlignmentToolbar({
           <button
             type="button"
             onClick={() => onDistribute("vertical")}
-            className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-white/[0.06] bg-white/[0.03] text-[11px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+            className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <AlignVerticalSpaceAround className="size-3.5" />
             <span>{t("distributeV")}</span>
@@ -361,7 +361,7 @@ export function FigmaPositionLayout({
             type="button"
             title={t("resetRotation")}
             onClick={() => onUpdateBlock(block.id, { rotationY: 0 }, true)}
-            className="flex h-7 items-center justify-center gap-1 rounded-md border border-white/[0.06] bg-white/[0.03] text-[10px] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+            className="flex h-7 items-center justify-center gap-1 rounded-md border border-border bg-muted/40 text-[10px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <RotateCcw className="size-3" />
             <span>0°</span>
@@ -370,7 +370,7 @@ export function FigmaPositionLayout({
             type="button"
             title={t("flipH")}
             onClick={() => onFlip("horizontal")}
-            className="flex h-7 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.03] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+            className="flex h-7 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <FlipHorizontal2 className="size-3.5" />
           </button>
@@ -378,7 +378,7 @@ export function FigmaPositionLayout({
             type="button"
             title={t("flipV")}
             onClick={() => onFlip("vertical")}
-            className="flex h-7 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.03] text-muted-foreground transition-colors hover:bg-white/[0.08] hover:text-foreground"
+            className="flex h-7 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <FlipVertical2 className="size-3.5" />
           </button>
@@ -421,8 +421,8 @@ export function FigmaPositionLayout({
             className={cn(
               "flex size-7 items-center justify-center rounded-md border transition-colors",
               lockAspect
-                ? "border-[#2f7cf6] bg-[#2f7cf6]/20 text-[#60a5fa]"
-                : "border-white/[0.07] bg-white/[0.03] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
+                ? "border-[#2f7cf6] bg-[#2f7cf6]/15 text-[#2f7cf6] dark:text-[#60a5fa]"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
             {lockAspect ? (
@@ -525,8 +525,8 @@ export function FigmaPositionLayout({
             className={cn(
               "flex size-7 items-center justify-center rounded-md border transition-colors",
               independentCorners
-                ? "border-[#2f7cf6] bg-[#2f7cf6]/20 text-[#60a5fa]"
-                : "border-white/[0.07] bg-white/[0.03] text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
+                ? "border-[#2f7cf6] bg-[#2f7cf6]/15 text-[#2f7cf6] dark:text-[#60a5fa]"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
             <Scan className="size-3.5" />

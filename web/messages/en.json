@@ -187,7 +187,17 @@
   },
   "settings": {
     "title": "Workspace Settings",
-    "description": "Manage interface language, account details, and RevealAR Studio keyboard shortcuts.",
+    "description": "Customize light/dark mode, interface language, account details, and RevealAR Studio keyboard shortcuts.",
+    "theme": {
+      "title": "Appearance (Light / Dark)",
+      "description": "Choose the color theme applied across Dashboard and Spatial Studio.",
+      "light": "Light mode",
+      "lightHint": "Crisp bright workspace",
+      "dark": "Dark mode",
+      "darkHint": "Low-glare studio graphite",
+      "system": "System",
+      "systemHint": "Match OS appearance"
+    },
     "language": {
       "title": "Interface language",
       "description": "Choose the display language for Dashboard and Spatial Studio.",
@@ -236,6 +246,7 @@
   },
   "studio": {
     "backToDashboard": "Back to projects",
+    "toggleTheme": "Toggle Light / Dark mode",
     "toggleLeftPanel": "Toggle left sidebar",
     "toggleSidebar": "Collapse sidebar",
     "renameProject": "Rename project",

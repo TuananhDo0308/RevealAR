@@ -66,7 +66,7 @@ export function RightPanelHeader({
   return (
     <div className="shrink-0 border-b border-border bg-sidebar">
       {/* Row 1: Preview Play + Save + Publish (Figma UI3 Top-Right Bar) */}
-      <div className="flex h-11 items-center justify-between gap-1.5 border-b border-white/[0.06] px-3">
+      <div className="flex h-11 items-center justify-between gap-1.5 border-b border-border px-3">
         <div className="flex items-center gap-1">
           <Tooltip>
             <TooltipTrigger
@@ -79,7 +79,7 @@ export function RightPanelHeader({
                     "flex size-7 items-center justify-center rounded-md transition-colors",
                     isPreview
                       ? "bg-[#2f7cf6] text-white"
-                      : "text-muted-foreground hover:bg-white/[0.08] hover:text-foreground",
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
                   )}
                 />
               }
@@ -102,8 +102,8 @@ export function RightPanelHeader({
                   className={cn(
                     "relative flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
                     dirty
-                      ? "bg-white/[0.08] text-foreground hover:bg-white/[0.12]"
-                      : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
+                      ? "bg-accent text-foreground hover:bg-accent/80"
+                      : "text-muted-foreground hover:bg-accent hover:text-foreground",
                     "disabled:opacity-50",
                   )}
                 />

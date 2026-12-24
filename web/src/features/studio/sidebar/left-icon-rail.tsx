@@ -5,10 +5,13 @@ import {
   HelpCircle,
   Layers2,
   LayoutGrid,
+  Moon,
   Sparkles,
+  Sun,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { LeftSidebarTab } from "@/types";
+import { useTheme } from "@/components/theme-provider";
 import {
   Popover,
   PopoverContent,
@@ -35,6 +38,7 @@ export function LeftIconRail({
   onRequestExit,
 }: LeftIconRailProps) {
   const t = useTranslations("studio");
+  const { resolvedTheme, setTheme } = useTheme();
 
   const railItems: {
     id: LeftSidebarTab;
@@ -59,7 +63,7 @@ export function LeftIconRail({
   return (
     <nav
       aria-label="Studio Navigation"
-      className="flex h-full w-12 shrink-0 flex-col items-center justify-between border-r border-border bg-[#161619] py-2.5 select-none"
+      className="flex h-full w-12 shrink-0 flex-col items-center justify-between border-r border-border bg-sidebar py-2.5 select-none"
     >
       {/* Top: App Logo + Primary Vertical Rail Tabs (Figma UI3 Style) */}
       <div className="flex flex-col items-center gap-2">
@@ -109,7 +113,7 @@ export function LeftIconRail({
           </TooltipContent>
         </Tooltip>
 
-        <div className="my-0.5 h-px w-6 bg-white/[0.08]" />
+        <div className="my-0.5 h-px w-6 bg-border" />
 
         <div className="flex flex-col items-center gap-1">
           {railItems.map((item) => {
@@ -126,8 +130,8 @@ export function LeftIconRail({
                       className={cn(
                         "flex size-8 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-1 focus-visible:ring-[#2f7cf6]",
                         active
-                          ? "bg-[#2f7cf6]/18 text-[#60a5fa] ring-1 ring-[#2f7cf6]/35"
-                          : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
+                          ? "bg-[#2f7cf6]/15 text-[#2f7cf6] ring-1 ring-[#2f7cf6]/35 dark:text-[#60a5fa]"
+                          : "text-muted-foreground hover:bg-accent hover:text-foreground",
                       )}
                     />
                   }
@@ -147,8 +151,32 @@ export function LeftIconRail({
         </div>
       </div>
 
-      {/* Bottom: Back to Dashboard + Shortcuts Help */}
+      {/* Bottom: Theme Toggle + Shortcuts Help + Back to Dashboard */}
       <div className="flex flex-col items-center gap-1">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                onClick={() =>
+                  setTheme(resolvedTheme === "dark" ? "light" : "dark")
+                }
+                aria-label={t("toggleTheme")}
+                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              />
+            }
+          >
+            {resolvedTheme === "dark" ? (
+              <Sun className="size-4" />
+            ) : (
+              <Moon className="size-4" />
+            )}
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={8} className="text-[11px]">
+            {t("toggleTheme")}
+          </TooltipContent>
+        </Tooltip>
+
         <Popover>
           <Tooltip>
             <TooltipTrigger
@@ -158,7 +186,7 @@ export function LeftIconRail({
                     <button
                       type="button"
                       aria-label={t("shortcuts.title")}
-                      className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                      className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     />
                   }
                 />
@@ -184,7 +212,7 @@ export function LeftIconRail({
                   className="flex items-center justify-between gap-2 text-[11px]"
                 >
                   <span className="text-muted-foreground">{s.desc}</span>
-                  <kbd className="rounded border border-white/[0.1] bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                  <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-foreground">
                     {s.keys}
                   </kbd>
                 </div>
@@ -200,7 +228,7 @@ export function LeftIconRail({
                 type="button"
                 onClick={onRequestExit}
                 aria-label={t("backToDashboard")}
-                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
+                className="flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               />
             }
           >

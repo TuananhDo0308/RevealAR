@@ -94,8 +94,8 @@ function DockIconButton({
               active
                 ? "bg-[#2f7cf6] text-white shadow-sm"
                 : destructive
-                  ? "text-zinc-400 hover:bg-destructive/15 hover:text-destructive"
-                  : "text-zinc-300 hover:bg-white/[0.08] hover:text-white",
+                  ? "text-muted-foreground hover:bg-destructive/15 hover:text-destructive"
+                  : "text-foreground/80 hover:bg-accent hover:text-foreground",
               "disabled:pointer-events-none disabled:opacity-30",
             )}
           />
@@ -180,51 +180,51 @@ export function FloatingBottomDock({
     <div className="pointer-events-none absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
       {/* Contextual Selection Pill (Figma UI3 upper floating bar) */}
       {hasSelection && viewMode !== "preview" ? (
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-white/[0.1] bg-[#222226]/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
+        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
           <button
             type="button"
             onClick={onCopy}
-            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.08]"
+            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
           >
-            <Copy className="size-3.5 text-zinc-400" />
+            <Copy className="size-3.5 text-muted-foreground" />
             <span>{t("copyShortcut")}</span>
           </button>
           {canPaste ? (
             <button
               type="button"
               onClick={onPaste}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.08]"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
             >
-              <ClipboardPaste className="size-3.5 text-zinc-400" />
+              <ClipboardPaste className="size-3.5 text-muted-foreground" />
               <span>{t("pasteShortcut")}</span>
             </button>
           ) : null}
           <button
             type="button"
             onClick={onDuplicate}
-            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.08]"
+            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
           >
-            <CopyPlus className="size-3.5 text-zinc-400" />
+            <CopyPlus className="size-3.5 text-muted-foreground" />
             <span>{tCommon("duplicate")}</span>
           </button>
 
-          <span className="mx-0.5 h-4 w-px bg-white/[0.09]" />
+          <span className="mx-0.5 h-4 w-px bg-border" />
 
           <button
             type="button"
             onClick={onGroup}
-            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.08]"
+            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
           >
-            <Group className="size-3.5 text-zinc-400" />
+            <Group className="size-3.5 text-muted-foreground" />
             <span>{t("groupShortcut")}</span>
           </button>
           {canUngroup ? (
             <button
               type="button"
               onClick={onUngroup}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-zinc-200 transition-colors hover:bg-white/[0.08]"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
             >
-              <Ungroup className="size-3.5 text-zinc-400" />
+              <Ungroup className="size-3.5 text-muted-foreground" />
               <span>{t("ungroupShortcut")}</span>
             </button>
           ) : null}
@@ -232,20 +232,20 @@ export function FloatingBottomDock({
             <button
               type="button"
               onClick={() => onDetachBlock(singleSelected.id)}
-              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-blue-300 transition-colors hover:bg-[#2f7cf6]/15"
+              className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-[#2f7cf6] transition-colors hover:bg-[#2f7cf6]/15 dark:text-blue-300"
             >
               <Scissors className="size-3.5" />
               <span>{t("inspector.detachLayers")}</span>
             </button>
           ) : null}
 
-          <span className="mx-0.5 h-4 w-px bg-white/[0.09]" />
+          <span className="mx-0.5 h-4 w-px bg-border" />
 
           <button
             type="button"
             onClick={onDelete}
             title={tCommon("delete")}
-            className="flex size-7 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-destructive/15 hover:text-destructive"
+            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -253,7 +253,7 @@ export function FloatingBottomDock({
       ) : null}
 
       {/* Main Figma UI3 Floating Bottom Dock */}
-      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-white/[0.11] bg-[#222226]/95 px-2 py-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.55)] backdrop-blur-md">
+      <div className="pointer-events-auto flex items-center gap-1 rounded-2xl border border-border bg-popover/95 px-2 py-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.22)] backdrop-blur-md dark:shadow-[0_14px_38px_rgba(0,0,0,0.55)]">
         {/* Select & Hand Tools (2D Mode) */}
         {viewMode === "2d" ? (
           <>
@@ -328,12 +328,12 @@ export function FloatingBottomDock({
               className="size-8 rounded-lg border-transparent bg-transparent hover:bg-white/[0.08]"
             />
 
-            <span className="mx-1 h-5 w-px bg-white/[0.09]" />
+            <span className="mx-1 h-5 w-px bg-border" />
           </>
         ) : null}
 
         {/* View Mode Switcher (2D / 3D / Preview — right section of dock like Figma Dev Mode) */}
-        <div className="flex items-center gap-0.5 rounded-xl bg-black/30 p-0.5">
+        <div className="flex items-center gap-0.5 rounded-xl bg-muted/80 p-0.5">
           {modes.map((m) => {
             const Icon = m.icon;
             const active = viewMode === m.id;
@@ -346,7 +346,7 @@ export function FloatingBottomDock({
                   "flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium transition-colors",
                   active
                     ? "bg-[#2f7cf6] text-white shadow-xs"
-                    : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100",
+                    : "text-muted-foreground hover:bg-accent hover:text-foreground",
                 )}
               >
                 <Icon className="size-3.5" />

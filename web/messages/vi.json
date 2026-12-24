@@ -187,7 +187,17 @@
   },
   "settings": {
     "title": "Cài đặt không gian làm việc",
-    "description": "Tùy chỉnh ngôn ngữ hiển thị, thông tin tài khoản và phím tắt trong RevealAR Studio.",
+    "description": "Tùy chỉnh chế độ sáng/tối, ngôn ngữ hiển thị, thông tin tài khoản và phím tắt trong RevealAR Studio.",
+    "theme": {
+      "title": "Giao diện (Sáng / Tối)",
+      "description": "Chọn chế độ hiển thị cho toàn bộ Dashboard và Spatial Studio.",
+      "light": "Chế độ sáng",
+      "lightHint": "Nền sáng sắc nét",
+      "dark": "Chế độ tối",
+      "darkHint": "Tối dịu mắt cho thiết kế",
+      "system": "Theo hệ thống",
+      "systemHint": "Tự động theo máy"
+    },
     "language": {
       "title": "Ngôn ngữ giao diện",
       "description": "Chọn ngôn ngữ áp dụng cho toàn bộ Dashboard và Spatial Studio.",
@@ -236,6 +246,7 @@
   },
   "studio": {
     "backToDashboard": "Về danh sách dự án",
+    "toggleTheme": "Đổi giao diện Sáng / Tối",
     "toggleLeftPanel": "Ẩn/hiện bảng công cụ trái",
     "toggleSidebar": "Thu gọn thanh bên",
     "renameProject": "Đổi tên dự án",

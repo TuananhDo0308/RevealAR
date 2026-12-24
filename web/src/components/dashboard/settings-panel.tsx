@@ -2,11 +2,22 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Globe, Keyboard, LogOut, User } from "lucide-react";
+import {
+  Check,
+  Globe,
+  Keyboard,
+  LogOut,
+  Monitor,
+  Moon,
+  Palette,
+  Sun,
+  User,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Locale } from "@/i18n/config";
 import { signOut } from "@/lib/auth-client";
 import type { SidebarUser } from "@/types";
+import { type ThemeMode, useTheme } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +29,7 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
   const t = useTranslations("settings");
   const tCommon = useTranslations("common");
   const currentLocale = useLocale() as Locale;
+  const { theme, setTheme } = useTheme();
   const router = useRouter();
   const [switching, setSwitching] = useState(false);
 
@@ -43,6 +55,37 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
     router.push("/login");
     router.refresh();
   }
+
+  const themeOptions: {
+    id: ThemeMode;
+    label: string;
+    hint: string;
+    icon: typeof Sun;
+    previewClass: string;
+  }[] = [
+    {
+      id: "light",
+      label: t("theme.light"),
+      hint: t("theme.lightHint"),
+      icon: Sun,
+      previewClass: "bg-[#f8fafc] border-zinc-200",
+    },
+    {
+      id: "dark",
+      label: t("theme.dark"),
+      hint: t("theme.darkHint"),
+      icon: Moon,
+      previewClass: "bg-[#161619] border-zinc-800",
+    },
+    {
+      id: "system",
+      label: t("theme.system"),
+      hint: t("theme.systemHint"),
+      icon: Monitor,
+      previewClass:
+        "bg-gradient-to-br from-[#f8fafc] from-50% to-[#161619] to-50% border-zinc-400/40",
+    },
+  ];
 
   const languages: { id: Locale; label: string; hint: string; flag: string }[] =
     [
@@ -80,10 +123,84 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
         <p className="mt-1 text-xs text-muted-foreground">{t("description")}</p>
       </div>
 
-      {/* Language Switcher */}
-      <section className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-5">
+      {/* Appearance / Light & Dark Mode Switcher */}
+      <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-start gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-foreground">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
+            <Palette className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-medium text-foreground">
+              {t("theme.title")}
+            </h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {t("theme.description")}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {themeOptions.map((opt) => {
+            const Icon = opt.icon;
+            const active = theme === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTheme(opt.id)}
+                className={cn(
+                  "flex flex-col gap-3 rounded-xl border p-3 text-left transition-all",
+                  active
+                    ? "border-[#2f7cf6] bg-[#2f7cf6]/10 ring-1 ring-[#2f7cf6]/30"
+                    : "border-border bg-muted/30 hover:border-foreground/20 hover:bg-muted/60",
+                )}
+              >
+                {/* Mini Theme Preview Swatch */}
+                <div
+                  className={cn(
+                    "relative h-14 w-full overflow-hidden rounded-lg border",
+                    opt.previewClass,
+                  )}
+                >
+                  <div className="absolute top-2 left-2 flex gap-1">
+                    <span className="size-1.5 rounded-full bg-red-400/80" />
+                    <span className="size-1.5 rounded-full bg-amber-400/80" />
+                    <span className="size-1.5 rounded-full bg-emerald-400/80" />
+                  </div>
+                  <div className="absolute right-2 bottom-2 h-2 w-8 rounded-full bg-[#2f7cf6]" />
+                </div>
+
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Icon
+                      className={cn(
+                        "size-3.5 shrink-0",
+                        active ? "text-[#2f7cf6]" : "text-muted-foreground",
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-foreground">
+                        {opt.label}
+                      </p>
+                      <p className="truncate text-[10px] text-muted-foreground">
+                        {opt.hint}
+                      </p>
+                    </div>
+                  </div>
+                  {active ? (
+                    <Check className="size-3.5 shrink-0 text-[#2f7cf6]" />
+                  ) : null}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Language Switcher */}
+      <section className="rounded-xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
             <Globe className="size-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -109,7 +226,7 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
                   "flex items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-all",
                   active
                     ? "border-[#2f7cf6] bg-[#2f7cf6]/10"
-                    : "border-white/[0.07] bg-white/[0.02] hover:border-white/[0.16] hover:bg-white/[0.05]",
+                    : "border-border bg-muted/30 hover:border-foreground/20 hover:bg-muted/60",
                 )}
               >
                 <div className="flex min-w-0 items-center gap-3">
@@ -118,7 +235,7 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
                       "flex size-8 shrink-0 items-center justify-center rounded-lg font-mono text-xs font-semibold",
                       active
                         ? "bg-[#2f7cf6] text-white"
-                        : "bg-white/[0.07] text-muted-foreground",
+                        : "bg-muted text-muted-foreground",
                     )}
                   >
                     {lang.flag}
@@ -142,9 +259,9 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
       </section>
 
       {/* Account Info */}
-      <section className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-5">
+      <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-start gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-foreground">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
             <User className="size-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -157,9 +274,9 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-col justify-between gap-4 rounded-xl border border-white/[0.06] bg-white/[0.02] p-4 sm:flex-row sm:items-center">
+        <div className="mt-4 flex flex-col justify-between gap-4 rounded-xl border border-border bg-muted/30 p-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#2f7cf6]/20 text-sm font-semibold text-blue-300">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#2f7cf6]/15 text-sm font-semibold text-[#2f7cf6]">
               {user.name.trim().charAt(0).toUpperCase() || "U"}
             </div>
             <div className="min-w-0">
@@ -185,9 +302,9 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
       </section>
 
       {/* Keyboard Shortcuts Reference */}
-      <section className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-5">
+      <section className="rounded-xl border border-border bg-card p-5">
         <div className="flex items-start gap-3">
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.08] bg-white/[0.04] text-foreground">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-foreground">
             <Keyboard className="size-4" />
           </div>
           <div className="min-w-0 flex-1">
@@ -200,7 +317,7 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
           </div>
         </div>
 
-        <div className="mt-4 divide-y divide-white/[0.05] rounded-xl border border-white/[0.06]">
+        <div className="mt-4 divide-y divide-border rounded-xl border border-border">
           {shortcuts.map((sc) => (
             <div
               key={sc.label}
@@ -211,7 +328,7 @@ export function SettingsPanel({ user }: SettingsPanelProps) {
                 {sc.keys.map((k) => (
                   <kbd
                     key={k}
-                    className="rounded border border-white/[0.12] bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground"
+                    className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium text-foreground"
                   >
                     {k}
                   </kbd>
