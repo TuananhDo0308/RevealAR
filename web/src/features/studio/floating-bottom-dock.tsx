@@ -33,7 +33,6 @@ import type {
   SpatialBlock,
   SpatialBlockType,
   StudioViewMode,
-  TargetElement,
   TargetElementType,
 } from "@/types";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -68,10 +67,8 @@ interface FloatingBottomDockProps {
   onUngroup: () => void;
   onDetachBlock: (id: string) => void;
   onDelete: () => void;
-  selectedTargetElement?: TargetElement | null;
+  hasTargetSelection?: boolean;
   onAddTargetElement?: (type: TargetElementType) => void;
-  onDuplicateTargetElement?: (id: string) => void;
-  onDeleteTargetElement?: (id: string) => void;
 }
 
 function DockIconButton({
@@ -147,10 +144,8 @@ export function FloatingBottomDock({
   onUngroup,
   onDetachBlock,
   onDelete,
-  selectedTargetElement,
+  hasTargetSelection = false,
   onAddTargetElement,
-  onDuplicateTargetElement,
-  onDeleteTargetElement,
 }: FloatingBottomDockProps) {
   const t = useTranslations("studio");
   const tTarget = useTranslations("studio.targetDesigner");
@@ -208,37 +203,14 @@ export function FloatingBottomDock({
   ];
 
   const showSpatialTools = viewMode === "2d" || viewMode === "3d";
+  const showSelectionPill =
+    (viewMode === "target" && hasTargetSelection) ||
+    (showSpatialTools && hasSelection);
 
   return (
     <div className="pointer-events-none absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
-      {/* Contextual Selection Pill for Target Mode */}
-      {viewMode === "target" &&
-      selectedTargetElement &&
-      onDuplicateTargetElement &&
-      onDeleteTargetElement ? (
-        <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => onDuplicateTargetElement(selectedTargetElement.id)}
-            className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-popover-foreground transition-colors hover:bg-accent"
-          >
-            <CopyPlus className="size-3.5 text-muted-foreground" />
-            <span>{tCommon("duplicate")}</span>
-          </button>
-          <span className="mx-0.5 h-4 w-px bg-border" />
-          <button
-            type="button"
-            onClick={() => onDeleteTargetElement(selectedTargetElement.id)}
-            title={tCommon("delete")}
-            className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
-        </div>
-      ) : null}
-
-      {/* Contextual Selection Pill (Figma UI3 upper floating bar) */}
-      {hasSelection && showSpatialTools ? (
+      {/* Contextual Selection Pill (Unified across Target, 2D & 3D) */}
+      {showSelectionPill ? (
         <div className="pointer-events-auto flex items-center gap-0.5 rounded-xl border border-border bg-popover/95 px-1.5 py-1 shadow-xl backdrop-blur-md">
           <button
             type="button"
@@ -287,7 +259,7 @@ export function FloatingBottomDock({
               <span>{t("ungroupShortcut")}</span>
             </button>
           ) : null}
-          {canDetachSingle && singleSelected ? (
+          {viewMode !== "target" && canDetachSingle && singleSelected ? (
             <button
               type="button"
               onClick={() => onDetachBlock(singleSelected.id)}
@@ -313,8 +285,8 @@ export function FloatingBottomDock({
 
       {/* Main Figma UI3 Floating Bottom Dock */}
       <div className="pointer-events-auto flex items-center gap-1 rounded-xl border border-border bg-popover/95 px-1.5 py-1.5 shadow-[0_8px_28px_rgba(0,0,0,0.12)] backdrop-blur-md dark:shadow-[0_14px_38px_rgba(0,0,0,0.55)]">
-        {/* Select & Hand Tools (2D Mode) */}
-        {viewMode === "2d" ? (
+        {/* Select & Hand Tools (2D & Target Modes) */}
+        {viewMode === "2d" || viewMode === "target" ? (
           <>
             <DockIconButton
               label={t("toolSelect")}
@@ -336,7 +308,7 @@ export function FloatingBottomDock({
           </>
         ) : null}
 
-        {/* Target Mode Quick Insert Tools (unified bottom dock like 2D/3D) */}
+        {/* Target Mode Quick Insert Tools + Group + Undo/Redo/Grid/Backdrop (Identical to 2D!) */}
         {viewMode === "target" && onAddTargetElement ? (
           <>
             {targetCreateTools.map((tool) => {
@@ -351,7 +323,33 @@ export function FloatingBottomDock({
                 </DockIconButton>
               );
             })}
+            <DockIconButton label={t("createGroup")} onClick={onGroup}>
+              <FolderPlus className="size-4" />
+            </DockIconButton>
+
             <span className="mx-1 h-5 w-px bg-border" />
+
+            <DockIconButton
+              label={t("undo")}
+              disabled={!canUndo}
+              onClick={onUndo}
+            >
+              <Undo2 className="size-4" />
+            </DockIconButton>
+            <DockIconButton
+              label={t("redo")}
+              disabled={!canRedo}
+              onClick={onRedo}
+            >
+              <Redo2 className="size-4" />
+            </DockIconButton>
+            <DockIconButton
+              label={t("grid")}
+              active={showGrid}
+              onClick={onToggleGrid}
+            >
+              <Grid3X3 className="size-4" />
+            </DockIconButton>
             <ColorPicker
               value={studioBg}
               onChange={onChangeStudioBg}

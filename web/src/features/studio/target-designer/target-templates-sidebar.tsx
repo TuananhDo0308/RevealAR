@@ -2,14 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
-  CopyPlus,
   Expand,
+  FolderPlus,
   Image as ImageIcon,
   Minus,
   QrCode,
   ShieldCheck,
   Square,
-  Trash2,
   Type,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -17,16 +16,12 @@ import {
   TARGET_DESIGN_STARTERS,
   type TargetDesignStarter,
 } from "@/constants/target-designer";
-import type {
-  TargetDesign,
-  TargetElement,
-  TargetElementType,
-  TargetTemplateCategory,
-} from "@/types";
-import { Button } from "@/components/ui/button";
+import type { TargetElementType, TargetTemplateCategory } from "@/types";
 import { cn } from "@/lib/utils";
 import { TargetTemplatePreview } from "./target-template-preview";
 import { TargetTemplatesDialog } from "./target-templates-dialog";
+
+export const TARGET_ELEMENT_DRAG_MIME = "application/x-revealar-target-el";
 
 interface TargetTemplatesSidebarProps {
   campaignTitle: string;
@@ -118,11 +113,9 @@ export function TargetTemplatesSidebar({
               compact
             />
             <div className="flex items-center justify-between gap-1.5 border-t border-border px-2.5 py-2">
-              <div className="min-w-0">
-                <p className="truncate text-[11px] font-medium text-foreground">
-                  {tRoot(st.nameKey)}
-                </p>
-              </div>
+              <p className="truncate text-[11px] font-medium text-foreground">
+                {tRoot(st.nameKey)}
+              </p>
               <span className="inline-flex shrink-0 items-center gap-0.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400">
                 <ShieldCheck className="size-2.5" />
                 {st.arScoreEstimate}
@@ -135,104 +128,6 @@ export function TargetTemplatesSidebar({
   );
 }
 
-function elementIcon(type: TargetElement["type"]) {
-  switch (type) {
-    case "text":
-      return Type;
-    case "shape":
-      return Square;
-    case "image":
-      return ImageIcon;
-    case "qrBadge":
-      return QrCode;
-    case "divider":
-      return Minus;
-  }
-}
-
-interface TargetLayersSidebarProps {
-  design: TargetDesign;
-  selectedElementId: string | null;
-  onSelectElement: (id: string | null) => void;
-  onDuplicateElement: (id: string) => void;
-  onDeleteElement: (id: string) => void;
-}
-
-export function TargetLayersSidebar({
-  design,
-  selectedElementId,
-  onSelectElement,
-  onDuplicateElement,
-  onDeleteElement,
-}: TargetLayersSidebarProps) {
-  const t = useTranslations("studio.targetDesigner");
-  const tCommon = useTranslations("common");
-
-  return (
-    <div className="space-y-2 p-3">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold text-foreground">
-          {t("layersHeading", { count: design.elements.length })}
-        </span>
-      </div>
-
-      {design.elements.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-3 text-center text-[11px] text-muted-foreground">
-          {t("layersEmpty")}
-        </p>
-      ) : (
-        <div className="space-y-0.5">
-          {[...design.elements].reverse().map((el) => {
-            const Icon = elementIcon(el.type);
-            const selected = el.id === selectedElementId;
-            return (
-              <div
-                key={el.id}
-                onClick={() => onSelectElement(el.id)}
-                className={cn(
-                  "group flex h-8 cursor-pointer items-center gap-2 rounded-md px-2 text-xs transition-colors",
-                  selected
-                    ? "bg-[#0d99ff]/15 font-medium text-[#0d99ff]"
-                    : "text-foreground/85 hover:bg-muted/70",
-                )}
-              >
-                <Icon className="size-3.5 shrink-0 opacity-75" />
-                <span className="min-w-0 flex-1 truncate">{el.label}</span>
-                <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    title={tCommon("duplicate")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDuplicateElement(el.id);
-                    }}
-                  >
-                    <CopyPlus className="size-3" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    title={tCommon("delete")}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteElement(el.id);
-                    }}
-                  >
-                    <Trash2 className="size-3 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 interface TargetElementsSidebarProps {
   onAddElement: (type: TargetElementType) => void;
 }
@@ -241,6 +136,7 @@ export function TargetElementsSidebar({
   onAddElement,
 }: TargetElementsSidebarProps) {
   const t = useTranslations("studio.targetDesigner");
+  const tStudio = useTranslations("studio");
 
   const items: {
     type: TargetElementType;
@@ -278,6 +174,12 @@ export function TargetElementsSidebar({
       title: t("addDivider"),
       desc: t("elementDescs.divider"),
     },
+    {
+      type: "group",
+      icon: FolderPlus,
+      title: tStudio("createGroup"),
+      desc: tStudio("blocks.types.group.description"),
+    },
   ];
 
   return (
@@ -298,8 +200,13 @@ export function TargetElementsSidebar({
             <button
               key={item.type}
               type="button"
+              draggable
+              onDragStart={(e) => {
+                e.dataTransfer.setData(TARGET_ELEMENT_DRAG_MIME, item.type);
+                e.dataTransfer.effectAllowed = "copy";
+              }}
               onClick={() => onAddElement(item.type)}
-              className="flex w-full items-start gap-2.5 rounded-lg border border-border bg-card p-2.5 text-left transition-colors hover:border-[#0d99ff] hover:bg-accent/40"
+              className="flex w-full cursor-grab items-start gap-2.5 rounded-lg border border-border bg-card p-2.5 text-left transition-colors hover:border-[#0d99ff] hover:bg-accent/40 active:cursor-grabbing"
             >
               <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-foreground">
                 <Icon className="size-3.5" />

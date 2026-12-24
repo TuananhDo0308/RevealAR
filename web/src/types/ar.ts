@@ -170,6 +170,7 @@ export type TargetPatternStyle =
   | "botanical-dots";
 
 export type TargetElementType =
+  | "group"
   | "text"
   | "shape"
   | "image"
@@ -180,6 +181,10 @@ export interface TargetElement {
   id: string;
   type: TargetElementType;
   label: string;
+  parentId?: string | null;
+  visible?: boolean;
+  locked?: boolean;
+  collapsed?: boolean;
   x: number;
   y: number;
   width: number;
@@ -190,12 +195,23 @@ export interface TargetElement {
   fontSize?: number;
   fontWeight?: "normal" | "medium" | "semibold" | "bold";
   fontFamily?: CampaignFontFamily;
+  lineHeight?: number;
+  letterSpacing?: number;
   align?: "left" | "center" | "right";
   color?: string;
+  fillType?: "none" | "solid" | "gradient";
   fill?: string;
+  fillGradientTo?: string;
+  fillGradientAngle?: number;
   stroke?: string;
   strokeWidth?: number;
+  strokeStyle?: "solid" | "dashed";
+  shadowEnabled?: boolean;
+  shadowColor?: string;
+  shadowBlur?: number;
+  shadowY?: number;
   borderRadius?: number;
+  borderRadii?: [number, number, number, number];
   imageUrl?: string;
 }
 

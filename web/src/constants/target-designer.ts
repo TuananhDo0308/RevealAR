@@ -53,14 +53,39 @@ export function createTargetElement(
   type: TargetElement["type"],
   canvasW: number,
   canvasH: number,
+  position?: { x: number; y: number },
 ): TargetElement {
   const id = generateTargetElementId(type);
+  const place = (
+    el: Omit<TargetElement, "x" | "y"> & { x: number; y: number },
+  ): TargetElement =>
+    position
+      ? {
+          ...el,
+          x: Math.round(position.x - el.width / 2),
+          y: Math.round(position.y - el.height / 2),
+        }
+      : el;
+
   switch (type) {
+    case "group":
+      return place({
+        id,
+        type: "group",
+        label: "Group",
+        visible: true,
+        x: Math.round(canvasW * 0.2),
+        y: Math.round(canvasH * 0.2),
+        width: 240,
+        height: 160,
+        opacity: 1,
+      });
     case "text":
-      return {
+      return place({
         id,
         type: "text",
         label: "Text",
+        visible: true,
         x: Math.round(canvasW * 0.12),
         y: Math.round(canvasH * 0.35),
         width: Math.round(canvasW * 0.76),
@@ -69,30 +94,35 @@ export function createTargetElement(
         fontSize: 34,
         fontWeight: "bold",
         fontFamily: "heading",
+        lineHeight: 1.25,
         align: "left",
         color: "#ffffff",
         opacity: 1,
-      };
+      });
     case "shape":
-      return {
+      return place({
         id,
         type: "shape",
         label: "Shape",
+        visible: true,
         x: Math.round(canvasW * 0.1),
         y: Math.round(canvasH * 0.12),
         width: 160,
         height: 90,
+        fillType: "solid",
         fill: "#0d99ff",
         stroke: "#ffffff",
         strokeWidth: 2,
+        strokeStyle: "solid",
         borderRadius: 16,
         opacity: 0.9,
-      };
+      });
     case "image":
-      return {
+      return place({
         id,
         type: "image",
         label: "Image / Logo",
+        visible: true,
         x: Math.round(canvasW * 0.68),
         y: Math.round(canvasH * 0.1),
         width: 140,
@@ -102,12 +132,13 @@ export function createTargetElement(
         strokeWidth: 1.5,
         opacity: 1,
         imageUrl: "",
-      };
+      });
     case "qrBadge":
-      return {
+      return place({
         id,
         type: "qrBadge",
         label: "Scan AR Badge",
+        visible: true,
         x: Math.round(canvasW - 156),
         y: Math.round(canvasH - 156),
         width: 126,
@@ -117,12 +148,13 @@ export function createTargetElement(
         borderRadius: 14,
         text: "SCAN AR",
         opacity: 1,
-      };
+      });
     case "divider":
-      return {
+      return place({
         id,
         type: "divider",
         label: "Accent Line",
+        visible: true,
         x: Math.round(canvasW * 0.08),
         y: Math.round(canvasH * 0.56),
         width: Math.round(canvasW * 0.45),
@@ -130,7 +162,7 @@ export function createTargetElement(
         fill: "#38bdf8",
         borderRadius: 99,
         opacity: 0.95,
-      };
+      });
   }
 }
 

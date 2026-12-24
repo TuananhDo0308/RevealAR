@@ -1,18 +1,27 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  Blend,
   Check,
   CopyPlus,
   Download,
+  Eye,
+  EyeOff,
+  FlipHorizontal2,
+  FlipVertical2,
   LayoutTemplate,
+  Link2,
   Loader2,
+  RotateCcw,
+  Scan,
   ShieldCheck,
   Sparkles,
   Trash2,
+  Unlink2,
   Upload,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -23,7 +32,10 @@ import {
   type TargetDesignStarter,
 } from "@/constants/target-designer";
 import type {
+  AlignAxis,
   CampaignFontFamily,
+  DistributeAxis,
+  FlipAxis,
   TargetAspectPresetId,
   TargetDesign,
   TargetElement,
@@ -42,15 +54,20 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import {
+  AlignmentToolbar,
+  FigmaScrubInput,
+} from "../inspector/figma-position-layout";
 import type { ARTrackabilityScore } from "./ar-score";
 import { TargetTemplatesDialog } from "./target-templates-dialog";
 
 interface TargetDesignerInspectorProps {
   campaignTitle: string;
   design: TargetDesign;
-  selectedElement: TargetElement | null;
+  selectedElements: TargetElement[];
   arScore: ARTrackabilityScore;
   uploading: boolean;
   applying: boolean;
@@ -61,9 +78,20 @@ interface TargetDesignerInspectorProps {
   onBoostAr: () => void;
   onApplyTarget: () => void;
   onDownloadPrint: () => void;
-  onUpdateElement: (id: string, patch: Partial<TargetElement>) => void;
-  onDuplicateElement: (id: string) => void;
-  onDeleteElement: (id: string) => void;
+  onUpdateElement: (
+    id: string,
+    patch: Partial<TargetElement>,
+    recordHistory?: boolean,
+  ) => void;
+  onUpdateSelectedElements: (
+    patch: Partial<TargetElement>,
+    recordHistory?: boolean,
+  ) => void;
+  onAlignSelected: (axis: AlignAxis) => void;
+  onDistributeSelected: (axis: DistributeAxis) => void;
+  onFlipSelected: (axis: FlipAxis) => void;
+  onDuplicateSelected: () => void;
+  onDeleteSelected: () => void;
   onUploadImage: (file: File) => Promise<string | null>;
 }
 
@@ -74,7 +102,7 @@ function sliderVal(v: number | readonly number[]): number {
 export function TargetDesignerInspector({
   campaignTitle,
   design,
-  selectedElement,
+  selectedElements,
   arScore,
   uploading,
   applying,
@@ -86,14 +114,24 @@ export function TargetDesignerInspector({
   onApplyTarget,
   onDownloadPrint,
   onUpdateElement,
-  onDuplicateElement,
-  onDeleteElement,
+  onUpdateSelectedElements,
+  onAlignSelected,
+  onDistributeSelected,
+  onFlipSelected,
+  onDuplicateSelected,
+  onDeleteSelected,
   onUploadImage,
 }: TargetDesignerInspectorProps) {
   const t = useTranslations("studio.targetDesigner");
+  const tInsp = useTranslations("studio.inspector");
   const tCommon = useTranslations("common");
   const bgFileRef = useRef<HTMLInputElement>(null);
   const elFileRef = useRef<HTMLInputElement>(null);
+
+  const [lockRatio, setLockRatio] = useState(false);
+  const [independentCorners, setIndependentCorners] = useState(false);
+
+  const singleEl = selectedElements.length === 1 ? selectedElements[0] : null;
 
   const scoreTone =
     arScore.rating === "excellent"
@@ -102,9 +140,36 @@ export function TargetDesignerInspector({
         ? "text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-500/10"
         : "text-destructive border-destructive/30 bg-destructive/10";
 
+  function handleResize(
+    el: TargetElement,
+    dim: "width" | "height",
+    nextVal: number,
+    commit?: boolean,
+  ) {
+    const safe = Math.max(dim === "width" ? 16 : 4, Math.round(nextVal));
+    if (!lockRatio) {
+      onUpdateElement(el.id, { [dim]: safe }, commit);
+      return;
+    }
+    const ratio = el.width / Math.max(1, el.height);
+    if (dim === "width") {
+      onUpdateElement(
+        el.id,
+        { width: safe, height: Math.max(4, Math.round(safe / ratio)) },
+        commit,
+      );
+    } else {
+      onUpdateElement(
+        el.id,
+        { height: safe, width: Math.max(16, Math.round(safe * ratio)) },
+        commit,
+      );
+    }
+  }
+
   return (
     <div className="pb-8">
-      {/* Top Action & AR Score Panel (Unified on Right Inspector) */}
+      {/* Top Action & AR Score Header */}
       <div className="space-y-2.5 border-b border-border p-3.5">
         <div className="flex items-center justify-between gap-2">
           <div
@@ -163,9 +228,9 @@ export function TargetDesignerInspector({
         </div>
       </div>
 
-      {!selectedElement ? (
+      {/* 0 Selected -> Artboard Settings */}
+      {selectedElements.length === 0 ? (
         <div className="space-y-5 p-3.5">
-          {/* Print Size / Aspect Ratio + Templates Gallery */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-foreground">
@@ -393,21 +458,120 @@ export function TargetDesignerInspector({
             ) : null}
           </div>
         </div>
-      ) : (
-        <div className="space-y-4 p-3.5">
-          <div className="flex items-center gap-1.5 border-b border-border pb-2.5">
+      ) : selectedElements.length > 1 ? (
+        /* Multi-Select Figma UI3 Inspector */
+        <div>
+          <div className="flex items-center justify-between border-b border-border px-3.5 py-2.5">
+            <span className="truncate text-xs font-semibold text-foreground">
+              {tInsp("multiSelectTitle", { count: selectedElements.length })}
+            </span>
+            <div className="flex items-center gap-0.5">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                title={tCommon("duplicate")}
+                onClick={onDuplicateSelected}
+              >
+                <CopyPlus className="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                title={tCommon("delete")}
+                onClick={onDeleteSelected}
+              >
+                <Trash2 className="size-3.5 text-destructive" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="space-y-2.5 px-3.5 py-3">
+            <span className="text-[11px] font-semibold text-foreground">
+              {tInsp("sectionPosition")}
+            </span>
+            <AlignmentToolbar
+              canDistribute={selectedElements.length >= 3}
+              onAlign={onAlignSelected}
+              onDistribute={onDistributeSelected}
+            />
+            <div className="grid grid-cols-2 gap-1 pt-0.5">
+              <button
+                type="button"
+                onClick={() => onFlipSelected("horizontal")}
+                className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <FlipHorizontal2 className="size-3.5" />
+                <span>{tInsp("flipH")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onFlipSelected("vertical")}
+                className="flex h-7 items-center justify-center gap-1.5 rounded-md border border-border bg-muted/40 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <FlipVertical2 className="size-3.5" />
+                <span>{tInsp("flipV")}</span>
+              </button>
+            </div>
+          </div>
+
+          <Separator className="bg-border" />
+
+          <div className="space-y-3 px-3.5 py-3">
+            <span className="text-[11px] font-semibold text-foreground">
+              {tInsp("sectionAppearance")}
+            </span>
+            <div className="space-y-1.5">
+              <div className="flex justify-between text-xs">
+                <Label className="text-xs text-muted-foreground">
+                  {tInsp("opacity")}
+                </Label>
+                <span className="font-mono text-muted-foreground">
+                  {Math.round(
+                    (selectedElements.reduce(
+                      (acc, e) => acc + (e.opacity ?? 1),
+                      0,
+                    ) /
+                      selectedElements.length) *
+                      100,
+                  )}
+                  %
+                </span>
+              </div>
+              <Slider
+                min={0.1}
+                max={1}
+                step={0.05}
+                value={[
+                  selectedElements.reduce(
+                    (acc, e) => acc + (e.opacity ?? 1),
+                    0,
+                  ) / selectedElements.length,
+                ]}
+                onValueChange={(v) =>
+                  onUpdateSelectedElements({ opacity: sliderVal(v) }, true)
+                }
+              />
+            </div>
+          </div>
+        </div>
+      ) : singleEl ? (
+        /* Single Element Figma UI3 Inspector (2D Position/Layout/Appearance/Style — No Z axis) */
+        <div>
+          {/* Name + Duplicate / Delete Header */}
+          <div className="flex items-center gap-1.5 border-b border-border px-3 py-2">
             <Input
-              value={selectedElement.label}
+              value={singleEl.label}
               onChange={(e) =>
-                onUpdateElement(selectedElement.id, { label: e.target.value })
+                onUpdateElement(singleEl.id, { label: e.target.value })
               }
-              className="h-7 min-w-0 flex-1 border-transparent bg-transparent px-1.5 text-xs font-semibold hover:bg-muted/50 focus-visible:border-ring"
+              onBlur={() => onUpdateElement(singleEl.id, {}, true)}
+              className="h-7 min-w-0 flex-1 border-transparent bg-transparent px-1.5 text-xs font-semibold hover:bg-muted/50 focus-visible:border-[#2f7cf6]"
             />
             <Button
               variant="ghost"
               size="icon-xs"
               title={tCommon("duplicate")}
-              onClick={() => onDuplicateElement(selectedElement.id)}
+              onClick={onDuplicateSelected}
             >
               <CopyPlus className="size-3.5" />
             </Button>
@@ -415,277 +579,758 @@ export function TargetDesignerInspector({
               variant="ghost"
               size="icon-xs"
               title={tCommon("delete")}
-              onClick={() => onDeleteElement(selectedElement.id)}
+              onClick={onDeleteSelected}
             >
               <Trash2 className="size-3.5 text-destructive" />
             </Button>
           </div>
 
-          {/* Text / QR Badge Label */}
-          {selectedElement.type === "text" ||
-          selectedElement.type === "qrBadge" ? (
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">
-                {t("textContent")}
-              </Label>
-              {selectedElement.type === "text" ? (
-                <Textarea
-                  rows={3}
-                  value={selectedElement.text ?? ""}
-                  onChange={(e) =>
-                    onUpdateElement(selectedElement.id, {
-                      text: e.target.value,
-                    })
-                  }
-                  className="text-xs"
-                />
-              ) : (
-                <Input
-                  value={selectedElement.text ?? ""}
-                  onChange={(e) =>
-                    onUpdateElement(selectedElement.id, {
-                      text: e.target.value,
-                    })
-                  }
-                  className="h-8 text-xs"
-                />
-              )}
+          {/* POSITION (Align 6 + X / Y + Rotation + Flip — NO Z!) */}
+          <div className="space-y-2.5 px-3.5 py-3">
+            <span className="block text-[11px] font-semibold text-foreground">
+              {tInsp("sectionPosition")}
+            </span>
+
+            <AlignmentToolbar
+              canDistribute={false}
+              onAlign={onAlignSelected}
+              onDistribute={onDistributeSelected}
+            />
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <FigmaScrubInput
+                prefix="X"
+                label={tInsp("posX")}
+                value={singleEl.x}
+                step={1}
+                scrubStep={1}
+                onChange={(v, commit) =>
+                  onUpdateElement(singleEl.id, { x: Math.round(v) }, commit)
+                }
+              />
+              <FigmaScrubInput
+                prefix="Y"
+                label={tInsp("posY")}
+                value={singleEl.y}
+                step={1}
+                scrubStep={1}
+                onChange={(v, commit) =>
+                  onUpdateElement(singleEl.id, { y: Math.round(v) }, commit)
+                }
+              />
             </div>
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <FigmaScrubInput
+                prefix="∠"
+                label={tInsp("rotationY")}
+                value={singleEl.rotation ?? 0}
+                step={1}
+                scrubStep={1}
+                min={-180}
+                max={180}
+                suffix="°"
+                onChange={(v, commit) =>
+                  onUpdateElement(
+                    singleEl.id,
+                    { rotation: Math.round(v) },
+                    commit,
+                  )
+                }
+              />
+              <div className="grid grid-cols-3 gap-1">
+                <button
+                  type="button"
+                  title={tInsp("resetRotation")}
+                  onClick={() =>
+                    onUpdateElement(singleEl.id, { rotation: 0 }, true)
+                  }
+                  className="flex h-7 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <RotateCcw className="size-3" />
+                </button>
+                <button
+                  type="button"
+                  title={tInsp("flipH")}
+                  onClick={() => onFlipSelected("horizontal")}
+                  className="flex h-7 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <FlipHorizontal2 className="size-3" />
+                </button>
+                <button
+                  type="button"
+                  title={tInsp("flipV")}
+                  onClick={() => onFlipSelected("vertical")}
+                  className="flex h-7 items-center justify-center rounded-md border border-border bg-muted/40 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  <FlipVertical2 className="size-3" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <Separator className="bg-border" />
+
+          {/* LAYOUT (W / H + Lock Aspect Ratio) */}
+          <div className="space-y-2.5 px-3.5 py-3">
+            <span className="block text-[11px] font-semibold text-foreground">
+              {tInsp("sectionLayout")}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <div className="grid flex-1 grid-cols-2 gap-1.5">
+                <FigmaScrubInput
+                  prefix="W"
+                  label={tInsp("width")}
+                  value={singleEl.width}
+                  step={1}
+                  scrubStep={1}
+                  min={16}
+                  max={2400}
+                  onChange={(v, commit) =>
+                    handleResize(singleEl, "width", v, commit)
+                  }
+                />
+                <FigmaScrubInput
+                  prefix="H"
+                  label={tInsp("height")}
+                  value={singleEl.height}
+                  step={1}
+                  scrubStep={1}
+                  min={4}
+                  max={2400}
+                  onChange={(v, commit) =>
+                    handleResize(singleEl, "height", v, commit)
+                  }
+                />
+              </div>
+              <button
+                type="button"
+                title={tInsp("lockAspectRatio")}
+                onClick={() => setLockRatio((v) => !v)}
+                className={cn(
+                  "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
+                  lockRatio
+                    ? "border-[#2f7cf6] bg-[#2f7cf6]/15 text-[#2f7cf6]"
+                    : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
+                )}
+              >
+                {lockRatio ? (
+                  <Link2 className="size-3.5" />
+                ) : (
+                  <Unlink2 className="size-3.5" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <Separator className="bg-border" />
+
+          {/* APPEARANCE (Visibility, Opacity, Corner Radius + 4-corner toggle) */}
+          <div className="space-y-2.5 px-3.5 py-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold text-foreground">
+                {tInsp("sectionAppearance")}
+              </span>
+              <button
+                type="button"
+                title={tInsp("toggleVisibility")}
+                onClick={() =>
+                  onUpdateElement(
+                    singleEl.id,
+                    { visible: singleEl.visible === false ? true : false },
+                    true,
+                  )
+                }
+                className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+              >
+                {singleEl.visible === false ? (
+                  <EyeOff className="size-3.5" />
+                ) : (
+                  <Eye className="size-3.5" />
+                )}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <div className="grid flex-1 grid-cols-2 gap-1.5">
+                <FigmaScrubInput
+                  prefix={<Blend className="size-3" />}
+                  label={tInsp("opacity")}
+                  value={Math.round((singleEl.opacity ?? 1) * 100)}
+                  step={1}
+                  scrubStep={1}
+                  min={5}
+                  max={100}
+                  suffix="%"
+                  onChange={(v, commit) =>
+                    onUpdateElement(
+                      singleEl.id,
+                      { opacity: Math.round(v) / 100 },
+                      commit,
+                    )
+                  }
+                />
+                {singleEl.type !== "text" && singleEl.type !== "group" ? (
+                  <FigmaScrubInput
+                    prefix="⌜"
+                    label={tInsp("borderRadius")}
+                    value={singleEl.borderRadius ?? 0}
+                    step={1}
+                    scrubStep={1}
+                    min={0}
+                    max={200}
+                    onChange={(v, commit) => {
+                      const r = Math.round(v);
+                      onUpdateElement(
+                        singleEl.id,
+                        { borderRadius: r, borderRadii: [r, r, r, r] },
+                        commit,
+                      );
+                    }}
+                  />
+                ) : (
+                  <div />
+                )}
+              </div>
+
+              {singleEl.type !== "text" && singleEl.type !== "group" ? (
+                <button
+                  type="button"
+                  title={tInsp("independentCorners")}
+                  onClick={() => setIndependentCorners((v) => !v)}
+                  className={cn(
+                    "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
+                    independentCorners
+                      ? "border-[#2f7cf6] bg-[#2f7cf6]/15 text-[#2f7cf6]"
+                      : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
+                  )}
+                >
+                  <Scan className="size-3.5" />
+                </button>
+              ) : null}
+            </div>
+
+            {independentCorners &&
+            singleEl.type !== "text" &&
+            singleEl.type !== "group" ? (
+              <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                {(
+                  [
+                    { idx: 0, label: "TL" },
+                    { idx: 1, label: "TR" },
+                    { idx: 3, label: "BL" },
+                    { idx: 2, label: "BR" },
+                  ] as const
+                ).map((corner) => {
+                  const base = singleEl.borderRadius ?? 0;
+                  const radii: [number, number, number, number] =
+                    singleEl.borderRadii ?? [base, base, base, base];
+                  return (
+                    <FigmaScrubInput
+                      key={corner.label}
+                      prefix={corner.label}
+                      label={corner.label}
+                      value={radii[corner.idx]}
+                      step={1}
+                      scrubStep={1}
+                      min={0}
+                      max={200}
+                      onChange={(v, commit) => {
+                        const next: [number, number, number, number] = [
+                          ...radii,
+                        ];
+                        next[corner.idx] = Math.round(v);
+                        onUpdateElement(
+                          singleEl.id,
+                          { borderRadii: next, borderRadius: next[0] },
+                          commit,
+                        );
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+
+          {/* CONTENT (Text / QR Label / Image Upload) */}
+          {singleEl.type === "text" ||
+          singleEl.type === "qrBadge" ||
+          singleEl.type === "image" ? (
+            <>
+              <Separator className="bg-border" />
+              <div className="space-y-2.5 px-3.5 py-3">
+                <span className="block text-[11px] font-semibold text-foreground">
+                  {tInsp("sectionContent")}
+                </span>
+
+                {singleEl.type === "text" ? (
+                  <Textarea
+                    rows={3}
+                    value={singleEl.text ?? ""}
+                    onChange={(e) =>
+                      onUpdateElement(singleEl.id, { text: e.target.value })
+                    }
+                    onBlur={() => onUpdateElement(singleEl.id, {}, true)}
+                    className="text-xs"
+                  />
+                ) : singleEl.type === "qrBadge" ? (
+                  <Input
+                    value={singleEl.text ?? ""}
+                    onChange={(e) =>
+                      onUpdateElement(singleEl.id, { text: e.target.value })
+                    }
+                    onBlur={() => onUpdateElement(singleEl.id, {}, true)}
+                    className="h-8 text-xs"
+                  />
+                ) : (
+                  <div>
+                    <input
+                      ref={elFileRef}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!file) return;
+                        const url = await onUploadImage(file);
+                        if (url) {
+                          onUpdateElement(singleEl.id, { imageUrl: url }, true);
+                        }
+                      }}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={uploading}
+                      onClick={() => elFileRef.current?.click()}
+                      className="h-8 w-full text-xs"
+                    >
+                      {uploading ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="size-3.5" />
+                      )}
+                      {t("uploadLogo")}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </>
           ) : null}
 
-          {/* Typography for Text */}
-          {selectedElement.type === "text" ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground">
-                    {t("fontFamily")}
-                  </Label>
+          {/* TYPOGRAPHY (Text) */}
+          {singleEl.type === "text" ? (
+            <>
+              <Separator className="bg-border" />
+              <div className="space-y-3 px-3.5 py-3">
+                <span className="block text-[11px] font-semibold text-foreground">
+                  {tInsp("sectionTypography")}
+                </span>
+
+                <Select
+                  value={singleEl.fontFamily ?? "sans"}
+                  onValueChange={(v) =>
+                    onUpdateElement(
+                      singleEl.id,
+                      { fontFamily: v as CampaignFontFamily },
+                      true,
+                    )
+                  }
+                >
+                  <SelectTrigger className="h-7 w-full text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="sans">Be Vietnam Pro</SelectItem>
+                    <SelectItem value="heading">Plus Jakarta Sans</SelectItem>
+                    <SelectItem value="serif">Serif</SelectItem>
+                    <SelectItem value="mono">JetBrains Mono</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <div className="grid grid-cols-2 gap-1.5">
                   <Select
-                    value={selectedElement.fontFamily ?? "sans"}
+                    value={singleEl.fontWeight ?? "bold"}
                     onValueChange={(v) =>
-                      onUpdateElement(selectedElement.id, {
-                        fontFamily: v as CampaignFontFamily,
-                      })
+                      onUpdateElement(
+                        singleEl.id,
+                        {
+                          fontWeight: v as TargetElement["fontWeight"],
+                        },
+                        true,
+                      )
                     }
                   >
                     <SelectTrigger className="h-7 w-full text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="sans">Be Vietnam</SelectItem>
-                      <SelectItem value="heading">Plus Jakarta</SelectItem>
-                      <SelectItem value="serif">Serif</SelectItem>
-                      <SelectItem value="mono">Mono</SelectItem>
+                      <SelectItem value="normal">Regular</SelectItem>
+                      <SelectItem value="medium">Medium</SelectItem>
+                      <SelectItem value="semibold">SemiBold</SelectItem>
+                      <SelectItem value="bold">Bold</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
 
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground">
-                    {t("fontSize")}
-                  </Label>
-                  <Input
-                    type="number"
+                  <FigmaScrubInput
+                    prefix="T"
+                    label={t("fontSize")}
+                    value={singleEl.fontSize ?? 28}
+                    step={1}
+                    scrubStep={1}
                     min={10}
-                    max={96}
-                    value={selectedElement.fontSize ?? 28}
-                    onChange={(e) => {
-                      const val = Number.parseInt(e.target.value, 10);
-                      if (!Number.isNaN(val)) {
-                        onUpdateElement(selectedElement.id, {
-                          fontSize: Math.max(10, Math.min(96, val)),
-                        });
-                      }
-                    }}
-                    className="h-7 font-mono text-xs"
+                    max={120}
+                    onChange={(v, commit) =>
+                      onUpdateElement(
+                        singleEl.id,
+                        { fontSize: Math.round(v) },
+                        commit,
+                      )
+                    }
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-3 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
-                {(
-                  [
-                    { id: "left", icon: AlignLeft },
-                    { id: "center", icon: AlignCenter },
-                    { id: "right", icon: AlignRight },
-                  ] as const
-                ).map((a) => {
-                  const Icon = a.icon;
-                  return (
-                    <button
-                      key={a.id}
-                      type="button"
-                      onClick={() =>
-                        onUpdateElement(selectedElement.id, { align: a.id })
-                      }
-                      className={cn(
-                        "flex h-6 items-center justify-center rounded transition-colors",
-                        (selectedElement.align ?? "left") === a.id
-                          ? "bg-background text-foreground shadow-2xs dark:bg-white/[0.12]"
-                          : "text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      <Icon className="size-3.5" />
-                    </button>
-                  );
-                })}
-              </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <FigmaScrubInput
+                    prefix="↕"
+                    label={tInsp("lineHeight")}
+                    value={singleEl.lineHeight ?? 1.25}
+                    step={0.05}
+                    scrubStep={0.02}
+                    min={0.8}
+                    max={2.4}
+                    onChange={(v, commit) =>
+                      onUpdateElement(singleEl.id, { lineHeight: v }, commit)
+                    }
+                  />
+                  <FigmaScrubInput
+                    prefix="↔"
+                    label={tInsp("letterSpacing")}
+                    value={singleEl.letterSpacing ?? 0}
+                    step={0.5}
+                    scrubStep={0.2}
+                    min={-4}
+                    max={16}
+                    onChange={(v, commit) =>
+                      onUpdateElement(
+                        singleEl.id,
+                        { letterSpacing: v },
+                        commit,
+                      )
+                    }
+                  />
+                </div>
 
-              <div className="space-y-1">
-                <Label className="text-[11px] text-muted-foreground">
-                  {t("textColor")}
-                </Label>
+                <div className="grid grid-cols-3 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
+                  {(
+                    [
+                      { id: "left", icon: AlignLeft },
+                      { id: "center", icon: AlignCenter },
+                      { id: "right", icon: AlignRight },
+                    ] as const
+                  ).map((a) => {
+                    const Icon = a.icon;
+                    return (
+                      <button
+                        key={a.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdateElement(singleEl.id, { align: a.id }, true)
+                        }
+                        className={cn(
+                          "flex h-6 items-center justify-center rounded transition-colors",
+                          (singleEl.align ?? "left") === a.id
+                            ? "bg-background text-foreground shadow-2xs dark:bg-white/[0.12]"
+                            : "text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <Icon className="size-3.5" />
+                      </button>
+                    );
+                  })}
+                </div>
+
                 <ColorPicker
-                  value={selectedElement.color || "#ffffff"}
+                  value={singleEl.color || "#ffffff"}
                   onChange={(color) =>
-                    onUpdateElement(selectedElement.id, { color })
+                    onUpdateElement(singleEl.id, { color }, true)
                   }
                 />
               </div>
-            </div>
+            </>
           ) : null}
 
-          {/* Image / Logo Upload */}
-          {selectedElement.type === "image" ? (
-            <div className="space-y-2">
-              <input
-                ref={elFileRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  const url = await onUploadImage(file);
-                  if (url)
-                    onUpdateElement(selectedElement.id, { imageUrl: url });
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={uploading}
-                onClick={() => elFileRef.current?.click()}
-                className="h-8 w-full text-xs"
-              >
-                {uploading ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <Upload className="size-3.5" />
-                )}
-                {t("uploadLogo")}
-              </Button>
-            </div>
-          ) : null}
-
-          {/* Fill & Border for Shape / Divider / QR Badge */}
-          {selectedElement.type === "shape" ||
-          selectedElement.type === "divider" ||
-          selectedElement.type === "qrBadge" ? (
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <Label className="text-[11px] text-muted-foreground">
-                  {t("fillColor")}
-                </Label>
-                <ColorPicker
-                  value={
-                    selectedElement.fill &&
-                    selectedElement.fill !== "transparent"
-                      ? selectedElement.fill
-                      : "#0d99ff"
-                  }
-                  onChange={(fill) =>
-                    onUpdateElement(selectedElement.id, { fill })
-                  }
-                />
-              </div>
-
-              {selectedElement.type === "qrBadge" ? (
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground">
-                    {t("textColor")}
-                  </Label>
-                  <ColorPicker
-                    value={selectedElement.color || "#09090b"}
-                    onChange={(color) =>
-                      onUpdateElement(selectedElement.id, { color })
-                    }
-                  />
-                </div>
-              ) : null}
-
-              {selectedElement.type === "shape" ? (
-                <div className="space-y-1">
-                  <Label className="text-[11px] text-muted-foreground">
-                    {t("strokeColor")}
-                  </Label>
-                  <ColorPicker
-                    value={selectedElement.stroke || "#ffffff"}
-                    onChange={(stroke) =>
-                      onUpdateElement(selectedElement.id, {
-                        stroke,
-                        strokeWidth: selectedElement.strokeWidth || 2,
-                      })
-                    }
-                  />
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-
-          {/* Corner Radius & Opacity */}
-          <div className="space-y-3 pt-1">
-            {selectedElement.type !== "text" ? (
-              <div className="space-y-1">
-                <div className="flex justify-between text-[11px]">
-                  <Label className="text-[11px] text-muted-foreground">
-                    {t("radius")}
-                  </Label>
-                  <span className="font-mono text-muted-foreground">
-                    {selectedElement.borderRadius ?? 0}px
-                  </span>
-                </div>
-                <Slider
-                  min={0}
-                  max={64}
-                  step={2}
-                  value={[selectedElement.borderRadius ?? 0]}
-                  onValueChange={(v) =>
-                    onUpdateElement(selectedElement.id, {
-                      borderRadius: sliderVal(v),
-                    })
-                  }
-                />
-              </div>
-            ) : null}
-
-            <div className="space-y-1">
-              <div className="flex justify-between text-[11px]">
-                <Label className="text-[11px] text-muted-foreground">
-                  {t("opacity")}
-                </Label>
-                <span className="font-mono text-muted-foreground">
-                  {Math.round((selectedElement.opacity ?? 1) * 100)}%
+          {/* FILL (Shape / Divider / QR Badge) */}
+          {singleEl.type === "shape" ||
+          singleEl.type === "divider" ||
+          singleEl.type === "qrBadge" ? (
+            <>
+              <Separator className="bg-border" />
+              <div className="space-y-3 px-3.5 py-3">
+                <span className="block text-[11px] font-semibold text-foreground">
+                  {tInsp("sectionFill")}
                 </span>
+
+                {singleEl.type === "shape" ? (
+                  <div className="grid grid-cols-3 gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
+                    {(["none", "solid", "gradient"] as const).map((mode) => {
+                      const cur =
+                        singleEl.fillType ??
+                        (singleEl.fill === "transparent" ? "none" : "solid");
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() =>
+                            onUpdateElement(
+                              singleEl.id,
+                              {
+                                fillType: mode,
+                                ...(mode === "none"
+                                  ? { fill: "transparent" }
+                                  : singleEl.fill === "transparent"
+                                    ? { fill: "#0d99ff" }
+                                    : {}),
+                              },
+                              true,
+                            )
+                          }
+                          className={cn(
+                            "h-6 rounded text-[11px] transition-colors",
+                            cur === mode
+                              ? "bg-background font-medium text-foreground shadow-2xs dark:bg-white/[0.12]"
+                              : "text-muted-foreground hover:text-foreground",
+                          )}
+                        >
+                          {mode === "none"
+                            ? tInsp("fillNone")
+                            : mode === "solid"
+                              ? tInsp("fillSolid")
+                              : tInsp("fillGradient")}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+
+                {singleEl.fillType !== "none" &&
+                singleEl.fill !== "transparent" ? (
+                  singleEl.type === "shape" &&
+                  singleEl.fillType === "gradient" ? (
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <ColorPicker
+                          value={singleEl.fill || "#0d99ff"}
+                          onChange={(fill) =>
+                            onUpdateElement(singleEl.id, { fill }, true)
+                          }
+                        />
+                        <ColorPicker
+                          value={singleEl.fillGradientTo || "#6366f1"}
+                          onChange={(fillGradientTo) =>
+                            onUpdateElement(
+                              singleEl.id,
+                              { fillGradientTo },
+                              true,
+                            )
+                          }
+                        />
+                      </div>
+                      <FigmaScrubInput
+                        prefix="∠"
+                        label={tInsp("fillAngle")}
+                        value={singleEl.fillGradientAngle ?? 135}
+                        step={5}
+                        scrubStep={2}
+                        min={0}
+                        max={360}
+                        suffix="°"
+                        onChange={(v, commit) =>
+                          onUpdateElement(
+                            singleEl.id,
+                            { fillGradientAngle: Math.round(v) },
+                            commit,
+                          )
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <ColorPicker
+                      value={singleEl.fill || "#0d99ff"}
+                      onChange={(fill) =>
+                        onUpdateElement(singleEl.id, { fill }, true)
+                      }
+                    />
+                  )
+                ) : null}
+
+                {singleEl.type === "qrBadge" ? (
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-muted-foreground">
+                      {t("textColor")}
+                    </Label>
+                    <ColorPicker
+                      value={singleEl.color || "#09090b"}
+                      onChange={(color) =>
+                        onUpdateElement(singleEl.id, { color }, true)
+                      }
+                    />
+                  </div>
+                ) : null}
               </div>
-              <Slider
-                min={0.1}
-                max={1}
-                step={0.05}
-                value={[selectedElement.opacity ?? 1]}
-                onValueChange={(v) =>
-                  onUpdateElement(selectedElement.id, {
-                    opacity: sliderVal(v),
-                  })
-                }
-              />
-            </div>
-          </div>
+            </>
+          ) : null}
+
+          {/* STROKE (Shape / Image) */}
+          {singleEl.type === "shape" || singleEl.type === "image" ? (
+            <>
+              <Separator className="bg-border" />
+              <div className="space-y-2.5 px-3.5 py-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {tInsp("sectionStroke")}
+                  </span>
+                  <Switch
+                    checked={(singleEl.strokeWidth ?? 0) > 0}
+                    onCheckedChange={(checked) =>
+                      onUpdateElement(
+                        singleEl.id,
+                        checked
+                          ? {
+                              stroke: singleEl.stroke || "#ffffff",
+                              strokeWidth: Math.max(2, singleEl.strokeWidth ?? 2),
+                            }
+                          : { strokeWidth: 0 },
+                        true,
+                      )
+                    }
+                  />
+                </div>
+
+                {(singleEl.strokeWidth ?? 0) > 0 ? (
+                  <div className="space-y-2">
+                    <ColorPicker
+                      value={singleEl.stroke || "#ffffff"}
+                      onChange={(stroke) =>
+                        onUpdateElement(singleEl.id, { stroke }, true)
+                      }
+                    />
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <FigmaScrubInput
+                        prefix="W"
+                        label={tInsp("strokeWidth")}
+                        value={singleEl.strokeWidth ?? 2}
+                        step={0.5}
+                        scrubStep={0.5}
+                        min={0.5}
+                        max={20}
+                        onChange={(v, commit) =>
+                          onUpdateElement(
+                            singleEl.id,
+                            { strokeWidth: v },
+                            commit,
+                          )
+                        }
+                      />
+                      <Select
+                        value={singleEl.strokeStyle ?? "solid"}
+                        onValueChange={(v) =>
+                          onUpdateElement(
+                            singleEl.id,
+                            { strokeStyle: v as "solid" | "dashed" },
+                            true,
+                          )
+                        }
+                      >
+                        <SelectTrigger className="h-7 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="solid">
+                            {tInsp("strokeSolid")}
+                          </SelectItem>
+                          <SelectItem value="dashed">
+                            {tInsp("strokeDashed")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+
+          {/* EFFECTS (Drop Shadow) */}
+          {singleEl.type !== "group" && singleEl.type !== "divider" ? (
+            <>
+              <Separator className="bg-border" />
+              <div className="space-y-2.5 px-3.5 py-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-foreground">
+                    {tInsp("sectionEffects")}
+                  </span>
+                  <Switch
+                    checked={Boolean(singleEl.shadowEnabled)}
+                    onCheckedChange={(shadowEnabled) =>
+                      onUpdateElement(
+                        singleEl.id,
+                        {
+                          shadowEnabled,
+                          shadowBlur: singleEl.shadowBlur ?? 16,
+                          shadowY: singleEl.shadowY ?? 6,
+                          shadowColor: singleEl.shadowColor || "#000000",
+                        },
+                        true,
+                      )
+                    }
+                  />
+                </div>
+
+                {singleEl.shadowEnabled ? (
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <FigmaScrubInput
+                      prefix="B"
+                      label={tInsp("shadowBlur")}
+                      value={singleEl.shadowBlur ?? 16}
+                      step={1}
+                      scrubStep={1}
+                      min={0}
+                      max={64}
+                      onChange={(v, commit) =>
+                        onUpdateElement(
+                          singleEl.id,
+                          { shadowBlur: Math.round(v) },
+                          commit,
+                        )
+                      }
+                    />
+                    <FigmaScrubInput
+                      prefix="Y"
+                      label={tInsp("shadowY")}
+                      value={singleEl.shadowY ?? 6}
+                      step={1}
+                      scrubStep={1}
+                      min={-32}
+                      max={48}
+                      onChange={(v, commit) =>
+                        onUpdateElement(
+                          singleEl.id,
+                          { shadowY: Math.round(v) },
+                          commit,
+                        )
+                      }
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </>
+          ) : null}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

@@ -90,6 +90,7 @@ export function useStudioState(
   initialCampaign: Campaign,
   initialTargets: Target[],
   messages: { saveError: string; uploadError: string },
+  shortcutsEnabled = true,
 ) {
   const [campaign, setCampaign] = useState<Campaign>(initialCampaign);
   const [targets, setTargets] = useState<Target[]>(initialTargets);
@@ -631,6 +632,7 @@ export function useStudioState(
 
   // Global Figma / Photoshop keyboard shortcuts
   useEffect(() => {
+    if (!shortcutsEnabled) return;
     function onKeyDown(e: KeyboardEvent) {
       const el = e.target as HTMLElement | null;
       if (
@@ -709,6 +711,7 @@ export function useStudioState(
     selectAllBlocks,
     selectedBlockIds.length,
     selectedBlocks.length,
+    shortcutsEnabled,
     undo,
     ungroupSelectedBlocks,
   ]);

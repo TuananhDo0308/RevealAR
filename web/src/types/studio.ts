@@ -82,7 +82,7 @@ export interface InspectorPanelProps {
   onDuplicateSelected: () => void;
   onDeleteSelected: () => void;
   targetDesign?: TargetDesign;
-  selectedTargetElement?: TargetElement | null;
+  selectedTargetElements?: TargetElement[];
   targetArScore?: { score: number; rating: "excellent" | "good" | "weak" };
   applyingTarget?: boolean;
   justAppliedTarget?: boolean;
@@ -92,9 +92,20 @@ export interface InspectorPanelProps {
   onBoostTargetAr?: () => void;
   onApplyTarget?: () => void;
   onDownloadTargetPrint?: () => void;
-  onUpdateTargetElement?: (id: string, patch: Partial<TargetElement>) => void;
-  onDuplicateTargetElement?: (id: string) => void;
-  onDeleteTargetElement?: (id: string) => void;
+  onUpdateTargetElement?: (
+    id: string,
+    patch: Partial<TargetElement>,
+    recordHistory?: boolean,
+  ) => void;
+  onUpdateSelectedTargetElements?: (
+    patch: Partial<TargetElement>,
+    recordHistory?: boolean,
+  ) => void;
+  onAlignTargetElements?: (axis: AlignAxis) => void;
+  onDistributeTargetElements?: (axis: DistributeAxis) => void;
+  onFlipTargetElements?: (axis: FlipAxis) => void;
+  onDuplicateSelectedTargetElements?: () => void;
+  onDeleteSelectedTargetElements?: () => void;
   onUploadTargetAsset?: (file: File) => Promise<string | null>;
   onOpenTargetDesigner?: () => void;
 }

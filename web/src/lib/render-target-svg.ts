@@ -72,6 +72,7 @@ function wrapLines(text: string, maxChars: number): string[] {
 }
 
 function renderElement(el: TargetElement): string {
+  if (el.visible === false || el.type === "group") return "";
   const opacity = el.opacity ?? 1;
   const rx = el.borderRadius ?? 0;
 

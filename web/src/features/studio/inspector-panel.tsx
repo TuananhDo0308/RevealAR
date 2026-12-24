@@ -57,7 +57,7 @@ export function InspectorPanel({
   onDuplicateSelected,
   onDeleteSelected,
   targetDesign,
-  selectedTargetElement,
+  selectedTargetElements,
   targetArScore,
   applyingTarget,
   justAppliedTarget,
@@ -68,8 +68,12 @@ export function InspectorPanel({
   onApplyTarget,
   onDownloadTargetPrint,
   onUpdateTargetElement,
-  onDuplicateTargetElement,
-  onDeleteTargetElement,
+  onUpdateSelectedTargetElements,
+  onAlignTargetElements,
+  onDistributeTargetElements,
+  onFlipTargetElements,
+  onDuplicateSelectedTargetElements,
+  onDeleteSelectedTargetElements,
   onUploadTargetAsset,
   onOpenTargetDesigner,
 }: InspectorPanelProps) {
@@ -165,13 +169,17 @@ export function InspectorPanel({
         onApplyTarget &&
         onDownloadTargetPrint &&
         onUpdateTargetElement &&
-        onDuplicateTargetElement &&
-        onDeleteTargetElement &&
+        onUpdateSelectedTargetElements &&
+        onAlignTargetElements &&
+        onDistributeTargetElements &&
+        onFlipTargetElements &&
+        onDuplicateSelectedTargetElements &&
+        onDeleteSelectedTargetElements &&
         onUploadTargetAsset ? (
           <TargetDesignerInspector
             campaignTitle={campaign.title}
             design={targetDesign}
-            selectedElement={selectedTargetElement ?? null}
+            selectedElements={selectedTargetElements ?? []}
             arScore={targetArScore ?? { score: 90, rating: "excellent" }}
             uploading={uploading}
             applying={Boolean(applyingTarget)}
@@ -183,8 +191,12 @@ export function InspectorPanel({
             onApplyTarget={onApplyTarget}
             onDownloadPrint={onDownloadTargetPrint}
             onUpdateElement={onUpdateTargetElement}
-            onDuplicateElement={onDuplicateTargetElement}
-            onDeleteElement={onDeleteTargetElement}
+            onUpdateSelectedElements={onUpdateSelectedTargetElements}
+            onAlignSelected={onAlignTargetElements}
+            onDistributeSelected={onDistributeTargetElements}
+            onFlipSelected={onFlipTargetElements}
+            onDuplicateSelected={onDuplicateSelectedTargetElements}
+            onDeleteSelected={onDeleteSelectedTargetElements}
             onUploadImage={onUploadTargetAsset}
           />
         ) : effectiveTab === "project" || selectedBlocks.length === 0 ? (

@@ -92,8 +92,12 @@ const spatialBlockSchema = z.object({
 
 const targetElementSchema = z.object({
   id: z.string(),
-  type: z.enum(["text", "shape", "image", "qrBadge", "divider"]),
+  type: z.enum(["group", "text", "shape", "image", "qrBadge", "divider"]),
   label: z.string(),
+  parentId: z.string().nullable().optional(),
+  visible: z.boolean().optional(),
+  locked: z.boolean().optional(),
+  collapsed: z.boolean().optional(),
   x: z.number(),
   y: z.number(),
   width: z.number().min(4).max(2400),
@@ -104,12 +108,25 @@ const targetElementSchema = z.object({
   fontSize: z.number().optional(),
   fontWeight: z.enum(["normal", "medium", "semibold", "bold"]).optional(),
   fontFamily: z.enum(["sans", "heading", "serif", "mono"]).optional(),
+  lineHeight: z.number().optional(),
+  letterSpacing: z.number().optional(),
   align: z.enum(["left", "center", "right"]).optional(),
   color: z.string().optional(),
+  fillType: z.enum(["none", "solid", "gradient"]).optional(),
   fill: z.string().optional(),
+  fillGradientTo: z.string().optional(),
+  fillGradientAngle: z.number().optional(),
   stroke: z.string().optional(),
   strokeWidth: z.number().optional(),
+  strokeStyle: z.enum(["solid", "dashed"]).optional(),
+  shadowEnabled: z.boolean().optional(),
+  shadowColor: z.string().optional(),
+  shadowBlur: z.number().optional(),
+  shadowY: z.number().optional(),
   borderRadius: z.number().optional(),
+  borderRadii: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .optional(),
   imageUrl: z.string().optional(),
 });
 
