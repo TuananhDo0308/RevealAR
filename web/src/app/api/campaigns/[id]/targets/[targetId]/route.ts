@@ -14,6 +14,7 @@ const spatialBlockSchema = z.object({
     "text",
     "button",
     "card",
+    "shape",
     "divider",
     "image",
     "video",
@@ -44,6 +45,11 @@ const spatialBlockSchema = z.object({
     borderRadii: z
       .tuple([z.number(), z.number(), z.number(), z.number()])
       .optional(),
+    shapeKind: z
+      .enum(["rect", "ellipse", "pill", "polygon", "star"])
+      .optional(),
+    shapeSides: z.number().min(3).max(24).optional(),
+    shapeInnerRatio: z.number().min(0.1).max(0.95).optional(),
     clipContent: z.boolean().optional(),
     opacity: z.number().optional(),
     fillType: z.enum(["none", "solid", "gradient"]).optional(),

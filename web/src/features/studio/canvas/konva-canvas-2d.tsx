@@ -122,8 +122,39 @@ export function KonvaCanvas2D({
   const [spacePressed, setSpacePressed] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [editingBlockId, setEditingBlockId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState("");
   const [snapGuides, setSnapGuides] = useState<SnapGuideLine[]>([]);
   const [marquee, setMarquee] = useState<MarqueeWorld | null>(null);
+
+  const editingBlock = useMemo(
+    () =>
+      editingBlockId
+        ? blocks.find((b) => b.id === editingBlockId) ?? null
+        : null,
+    [blocks, editingBlockId],
+  );
+
+  const handleStartInlineEdit = useCallback((blk: SpatialBlock) => {
+    setEditingBlockId(blk.id);
+    setEditingText(blk.content.text || blk.content.title || "");
+  }, []);
+
+  const commitInlineEdit = useCallback(() => {
+    if (!editingBlock) {
+      setEditingBlockId(null);
+      return;
+    }
+    onBatchUpdateBlocks(
+      {
+        [editingBlock.id]: {
+          content: { ...editingBlock.content, text: editingText },
+        },
+      },
+      true,
+    );
+    setEditingBlockId(null);
+  }, [editingBlock, editingText, onBatchUpdateBlocks]);
 
   const targetImage = useKonvaImage(imageUrl);
   const isPanMode = tool === "hand" || spacePressed;
@@ -781,12 +812,14 @@ export function KonvaCanvas2D({
               childrenByParent={childrenByParent}
               selectedSet={selectedSet}
               hoveredId={hoveredId}
+              editingId={editingBlockId}
               targetWidthPx={targetWidthPx}
               settings={settings}
               isPanMode={isPanMode}
               onRegisterNode={handleRegisterNode}
               onHoverChange={setHoveredId}
               onSelect={onSelectBlock}
+              onStartInlineEdit={handleStartInlineEdit}
               onDragStartNode={handleDragStartNode}
               onDragMoveNode={handleDragMoveNode}
               onDragEndNode={handleDragEndNode}
@@ -886,6 +919,64 @@ export function KonvaCanvas2D({
           ) : null}
         </Layer>
       </Stage>
+
+      {/* Direct Inline Text Editor Overlay (Double-Click any Text layer like Figma) */}
+      {editingBlock ? (
+        <textarea
+          autoFocus
+          value={editingText}
+          onChange={(e) => setEditingText(e.target.value)}
+          onBlur={commitInlineEdit}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setEditingBlockId(null);
+            } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              e.preventDefault();
+              commitInlineEdit();
+            }
+          }}
+          style={{
+            position: "absolute",
+            left:
+              stageView.x +
+              (editingBlock.x - editingBlock.width / 2) *
+                targetWidthPx *
+                stageView.scale,
+            top:
+              stageView.y +
+              (-editingBlock.y - editingBlock.height / 2) *
+                targetWidthPx *
+                stageView.scale,
+            width: Math.max(
+              40,
+              editingBlock.width * targetWidthPx * stageView.scale,
+            ),
+            height: Math.max(
+              24,
+              editingBlock.height * targetWidthPx * stageView.scale,
+            ),
+            fontSize: `${Math.max(10, (editingBlock.style.fontSize ?? 20) * stageView.scale)}px`,
+            fontWeight:
+              editingBlock.style.fontWeight === "bold" ||
+              editingBlock.style.fontWeight === "semibold"
+                ? 700
+                : 400,
+            lineHeight: editingBlock.style.lineHeight ?? 1.25,
+            letterSpacing: `${(editingBlock.style.letterSpacing ?? 0) * stageView.scale}px`,
+            textAlign: editingBlock.style.textAlign ?? "center",
+            color: editingBlock.style.textColor || "#ffffff",
+            fontFamily:
+              (editingBlock.style.fontFamily ?? settings.fontFamily) === "serif"
+                ? "Georgia, serif"
+                : (editingBlock.style.fontFamily ?? settings.fontFamily) ===
+                    "mono"
+                  ? "'JetBrains Mono', ui-monospace, monospace"
+                  : "'Be Vietnam Pro', ui-sans-serif, sans-serif",
+          }}
+          className="z-40 resize-none overflow-hidden rounded bg-black/25 px-1.5 py-0.5 outline-none ring-2 ring-[#0d99ff] backdrop-blur-[2px]"
+        />
+      ) : null}
 
       {/* Drag-over Visual Drop Indicator */}
       {dragOver ? (

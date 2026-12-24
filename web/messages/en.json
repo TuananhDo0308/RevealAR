@@ -572,6 +572,10 @@
           "name": "Glass Card",
           "description": "Flexible spatial container with completely optional title and body."
         },
+        "shape": {
+          "name": "Dynamic Shape",
+          "description": "Floating 3D circle, polygon, star, pill, or rectangle with custom fills."
+        },
         "divider": {
           "name": "Divider",
           "description": "Sleek horizontal accent divider for clean layouts."

@@ -7,24 +7,19 @@ import {
   AlignRight,
   Blend,
   Check,
-  Circle,
   CopyPlus,
   Download,
   Eye,
   EyeOff,
   FlipHorizontal2,
   FlipVertical2,
-  Hexagon,
   LayoutTemplate,
   Link2,
   Loader2,
-  RectangleHorizontal,
   RotateCcw,
   Scan,
   ShieldCheck,
   Sparkles,
-  Square,
-  Star,
   Trash2,
   Unlink2,
   Upload,
@@ -45,7 +40,6 @@ import type {
   TargetDesign,
   TargetElement,
   TargetPatternStyle,
-  TargetShapeKind,
 } from "@/types";
 import { Button } from "@/components/ui/button";
 import { ColorPicker } from "@/components/ui/color-picker";
@@ -63,6 +57,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { DynamicShapeSection } from "../inspector/dynamic-shape-section";
 import {
   AlignmentToolbar,
   FigmaScrubInput,
@@ -175,18 +170,18 @@ export function TargetDesignerInspector({
 
   return (
     <div className="pb-8">
-      {/* Top Action & AR Score Header */}
-      <div className="space-y-2.5 border-b border-border p-3.5">
-        <div className="flex items-center justify-between gap-2">
+      {/* Top Action & AR Score Header (crisp single-line, never wraps or overflows) */}
+      <div className="space-y-2 border-b border-border p-3">
+        <div className="flex items-center justify-between gap-1.5">
           <div
             className={cn(
-              "inline-flex h-6 items-center gap-1.5 rounded-md border px-2 font-mono text-[11px] font-semibold",
+              "inline-flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-[10.5px] font-semibold whitespace-nowrap",
               scoreTone,
             )}
             title={t("scoreHint")}
           >
-            <ShieldCheck className="size-3.5" />
-            <span>
+            <ShieldCheck className="size-3 shrink-0" />
+            <span className="truncate">
               AR {arScore.score}/100 · {t(`rating.${arScore.rating}`)}
             </span>
           </div>
@@ -195,9 +190,9 @@ export function TargetDesignerInspector({
             <button
               type="button"
               onClick={onBoostAr}
-              className="inline-flex h-6 items-center gap-1 rounded-md border border-border bg-muted/60 px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-muted/60 px-2 py-1 text-[10.5px] font-medium whitespace-nowrap text-foreground transition-colors hover:bg-accent"
             >
-              <Sparkles className="size-3 text-[#0d99ff]" />
+              <Sparkles className="size-3 shrink-0 text-[#0d99ff]" />
               <span>{t("boostAr")}</span>
             </button>
           ) : null}
@@ -209,12 +204,12 @@ export function TargetDesignerInspector({
             size="sm"
             disabled={applying}
             onClick={onApplyTarget}
-            className="h-8 bg-[#0d99ff] text-[11px] font-medium text-white hover:bg-[#0b87e3]"
+            className="h-7 bg-[#0d99ff] text-[11px] font-medium text-white hover:bg-[#0b87e3]"
           >
             {applying ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <Loader2 className="size-3 animate-spin" />
             ) : justApplied ? (
-              <Check className="size-3.5" />
+              <Check className="size-3" />
             ) : null}
             <span className="truncate">
               {justApplied ? t("applied") : t("applyTarget")}
@@ -226,9 +221,9 @@ export function TargetDesignerInspector({
             size="sm"
             variant="outline"
             onClick={onDownloadPrint}
-            className="h-8 text-[11px]"
+            className="h-7 text-[11px]"
           >
-            <Download className="size-3.5" />
+            <Download className="size-3" />
             <span className="truncate">{t("downloadPrint")}</span>
           </Button>
         </div>
@@ -591,146 +586,6 @@ export function TargetDesignerInspector({
             </Button>
           </div>
 
-          {/* DYNAMIC SHAPE CONTROLS (Rect / Ellipse / Pill / Polygon / Star + Sides & Inner Ratio) */}
-          {singleEl.type === "shape" ? (
-            <>
-              <div className="space-y-2.5 px-3.5 py-3">
-                <span className="block text-[11px] font-semibold text-foreground">
-                  {t("shapeSection")}
-                </span>
-                <div className="grid grid-cols-5 gap-1">
-                  {(
-                    [
-                      { id: "rect", icon: Square, label: t("shapeKinds.rect") },
-                      {
-                        id: "ellipse",
-                        icon: Circle,
-                        label: t("shapeKinds.ellipse"),
-                      },
-                      {
-                        id: "pill",
-                        icon: RectangleHorizontal,
-                        label: t("shapeKinds.pill"),
-                      },
-                      {
-                        id: "polygon",
-                        icon: Hexagon,
-                        label: t("shapeKinds.polygon"),
-                      },
-                      { id: "star", icon: Star, label: t("shapeKinds.star") },
-                    ] as {
-                      id: TargetShapeKind;
-                      icon: typeof Square;
-                      label: string;
-                    }[]
-                  ).map((item) => {
-                    const Icon = item.icon;
-                    const active = (singleEl.shapeKind ?? "rect") === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        title={item.label}
-                        onClick={() =>
-                          onUpdateElement(
-                            singleEl.id,
-                            {
-                              shapeKind: item.id,
-                              ...(item.id === "polygon" && !singleEl.shapeSides
-                                ? { shapeSides: 6 }
-                                : {}),
-                              ...(item.id === "star"
-                                ? {
-                                    shapeSides: singleEl.shapeSides ?? 5,
-                                    shapeInnerRatio:
-                                      singleEl.shapeInnerRatio ?? 0.45,
-                                  }
-                                : {}),
-                            },
-                            true,
-                          )
-                        }
-                        className={cn(
-                          "flex h-7 items-center justify-center rounded-md border transition-colors",
-                          active
-                            ? "border-[#0d99ff] bg-[#0d99ff]/15 text-[#0d99ff]"
-                            : "border-border bg-muted/40 text-muted-foreground hover:bg-accent hover:text-foreground",
-                        )}
-                      >
-                        <Icon className="size-3.5" />
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {(singleEl.shapeKind === "polygon" ||
-                  singleEl.shapeKind === "star") ? (
-                  <div className="space-y-2.5 pt-1">
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-[11px]">
-                        <Label className="text-[11px] text-muted-foreground">
-                          {singleEl.shapeKind === "star"
-                            ? t("shapePoints")
-                            : t("shapeSides")}
-                        </Label>
-                        <span className="font-mono text-muted-foreground">
-                          {singleEl.shapeSides ??
-                            (singleEl.shapeKind === "star" ? 5 : 6)}
-                        </span>
-                      </div>
-                      <Slider
-                        min={3}
-                        max={singleEl.shapeKind === "star" ? 16 : 12}
-                        step={1}
-                        value={[
-                          singleEl.shapeSides ??
-                            (singleEl.shapeKind === "star" ? 5 : 6),
-                        ]}
-                        onValueChange={(v) =>
-                          onUpdateElement(
-                            singleEl.id,
-                            { shapeSides: Math.round(sliderVal(v)) },
-                            true,
-                          )
-                        }
-                      />
-                    </div>
-
-                    {singleEl.shapeKind === "star" ? (
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-[11px]">
-                          <Label className="text-[11px] text-muted-foreground">
-                            {t("shapeInnerRatio")}
-                          </Label>
-                          <span className="font-mono text-muted-foreground">
-                            {Math.round(
-                              (singleEl.shapeInnerRatio ?? 0.45) * 100,
-                            )}
-                            %
-                          </span>
-                        </div>
-                        <Slider
-                          min={0.2}
-                          max={0.85}
-                          step={0.02}
-                          value={[singleEl.shapeInnerRatio ?? 0.45]}
-                          onValueChange={(v) =>
-                            onUpdateElement(
-                              singleEl.id,
-                              { shapeInnerRatio: sliderVal(v) },
-                              true,
-                            )
-                          }
-                        />
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
-              <Separator className="bg-border" />
-            </>
-          ) : null}
-
           {/* POSITION (Align 6 + X / Y + Rotation + Flip — NO Z!) */}
           <div className="space-y-2.5 px-3.5 py-3">
             <span className="block text-[11px] font-semibold text-foreground">
@@ -998,6 +853,21 @@ export function TargetDesignerInspector({
               </div>
             ) : null}
           </div>
+
+          {/* SHARED DYNAMIC SHAPE SECTION (same position & component as 2D/3D Inspector!) */}
+          {singleEl.type === "shape" ? (
+            <>
+              <Separator className="bg-border" />
+              <DynamicShapeSection
+                shapeKind={singleEl.shapeKind ?? "rect"}
+                shapeSides={singleEl.shapeSides}
+                shapeInnerRatio={singleEl.shapeInnerRatio}
+                onChange={(patch, commit) =>
+                  onUpdateElement(singleEl.id, patch, commit)
+                }
+              />
+            </>
+          ) : null}
 
           {/* CONTENT (Text / QR Label / Image Upload) */}
           {singleEl.type === "text" ||

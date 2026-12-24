@@ -207,9 +207,11 @@ function TargetElementNode({
   el,
   qrImage,
   selected,
+  editing,
   draggable,
   onRegister,
   onSelect,
+  onStartEdit,
   onDragStart,
   onDragMove,
   onDragEnd,
@@ -218,9 +220,11 @@ function TargetElementNode({
   el: TargetElement;
   qrImage: HTMLImageElement | null;
   selected: boolean;
+  editing: boolean;
   draggable: boolean;
   onRegister: (id: string, node: Konva.Group | null) => void;
   onSelect: (id: string, additive: boolean) => void;
+  onStartEdit: (el: TargetElement) => void;
   onDragStart: (id: string, node: Konva.Group) => void;
   onDragMove: (id: string, node: Konva.Group) => void;
   onDragEnd: (id: string, node: Konva.Group) => void;
@@ -289,6 +293,16 @@ function TargetElementNode({
         if (!draggable || el.locked) return;
         e.cancelBubble = true;
         onSelect(el.id, false);
+      }}
+      onDblClick={(e) => {
+        if (!draggable || el.locked || el.type !== "text") return;
+        e.cancelBubble = true;
+        onStartEdit(el);
+      }}
+      onDblTap={(e) => {
+        if (!draggable || el.locked || el.type !== "text") return;
+        e.cancelBubble = true;
+        onStartEdit(el);
       }}
       onDragStart={(e) => onDragStart(el.id, e.target as unknown as Konva.Group)}
       onDragMove={(e) => onDragMove(el.id, e.target as unknown as Konva.Group)}
@@ -389,31 +403,33 @@ function TargetElementNode({
       {el.type === "text" ? (
         <>
           <Rect width={el.width} height={el.height} fill="rgba(0,0,0,0.001)" />
-          <Text
-            width={el.width}
-            height={el.height}
-            text={el.text || "Text"}
-            fontSize={el.fontSize ?? 28}
-            fontStyle={
-              el.fontWeight === "bold" || el.fontWeight === "semibold"
-                ? "bold"
-                : "normal"
-            }
-            fontFamily={resolveFont(el.fontFamily)}
-            align={el.align ?? "left"}
-            verticalAlign="middle"
-            fill={el.color || "#ffffff"}
-            lineHeight={el.lineHeight ?? 1.25}
-            letterSpacing={el.letterSpacing ?? 0}
-            shadowColor={
-              el.shadowEnabled
-                ? (el.shadowColor || "rgba(0,0,0,0.5)")
-                : undefined
-            }
-            shadowBlur={el.shadowEnabled ? (el.shadowBlur ?? 10) : 0}
-            shadowOffsetY={el.shadowEnabled ? (el.shadowY ?? 3) : 0}
-            wrap="word"
-          />
+          {!editing ? (
+            <Text
+              width={el.width}
+              height={el.height}
+              text={el.text || "Text"}
+              fontSize={el.fontSize ?? 28}
+              fontStyle={
+                el.fontWeight === "bold" || el.fontWeight === "semibold"
+                  ? "bold"
+                  : "normal"
+              }
+              fontFamily={resolveFont(el.fontFamily)}
+              align={el.align ?? "left"}
+              verticalAlign="middle"
+              fill={el.color || "#ffffff"}
+              lineHeight={el.lineHeight ?? 1.25}
+              letterSpacing={el.letterSpacing ?? 0}
+              shadowColor={
+                el.shadowEnabled
+                  ? (el.shadowColor || "rgba(0,0,0,0.5)")
+                  : undefined
+              }
+              shadowBlur={el.shadowEnabled ? (el.shadowBlur ?? 10) : 0}
+              shadowOffsetY={el.shadowEnabled ? (el.shadowY ?? 3) : 0}
+              wrap="word"
+            />
+          ) : null}
         </>
       ) : null}
 
@@ -598,6 +614,30 @@ export function TargetDesignerCanvas({
   const [snapLines, setSnapLines] = useState<SnapLine[]>([]);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [dropActive, setDropActive] = useState(false);
+  const [editingElId, setEditingElId] = useState<string | null>(null);
+  const [editingText, setEditingText] = useState("");
+
+  const editingEl = useMemo(
+    () =>
+      editingElId
+        ? design.elements.find((e) => e.id === editingElId) ?? null
+        : null,
+    [design.elements, editingElId],
+  );
+
+  const handleStartEdit = useCallback((el: TargetElement) => {
+    setEditingElId(el.id);
+    setEditingText(el.text || "");
+  }, []);
+
+  const commitInlineEdit = useCallback(() => {
+    if (!editingEl) {
+      setEditingElId(null);
+      return;
+    }
+    onBatchUpdateElements({ [editingEl.id]: { text: editingText } }, true);
+    setEditingElId(null);
+  }, [editingEl, editingText, onBatchUpdateElements]);
 
   const panDragRef = useRef<{
     startX: number;
@@ -1164,9 +1204,11 @@ export function TargetDesignerCanvas({
                 el={el}
                 qrImage={qrImage}
                 selected={selectedSet.has(el.id)}
-                draggable={!isHandMode}
+                editing={editingElId === el.id}
+                draggable={!isHandMode && editingElId !== el.id}
                 onRegister={handleRegister}
                 onSelect={(id, additive) => onSelectElement(id, additive)}
+                onStartEdit={handleStartEdit}
                 onDragStart={handleNodeDragStart}
                 onDragMove={handleNodeDragMove}
                 onDragEnd={handleNodeDragEnd}
@@ -1221,6 +1263,48 @@ export function TargetDesignerCanvas({
           ) : null}
         </Layer>
       </Stage>
+
+      {/* Direct Inline Text Editor Overlay (Double-Click any Text layer on Target Artboard) */}
+      {editingEl ? (
+        <textarea
+          autoFocus
+          value={editingText}
+          onChange={(e) => setEditingText(e.target.value)}
+          onBlur={commitInlineEdit}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.preventDefault();
+              setEditingElId(null);
+            } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              e.preventDefault();
+              commitInlineEdit();
+            }
+          }}
+          style={{
+            position: "absolute",
+            left: artboardX + editingEl.x * effectiveScale,
+            top: artboardY + editingEl.y * effectiveScale,
+            width: Math.max(40, editingEl.width * effectiveScale),
+            height: Math.max(24, editingEl.height * effectiveScale),
+            transform: editingEl.rotation
+              ? `rotate(${editingEl.rotation}deg)`
+              : undefined,
+            transformOrigin: "top left",
+            fontSize: `${Math.max(10, (editingEl.fontSize ?? 28) * effectiveScale)}px`,
+            fontWeight:
+              editingEl.fontWeight === "bold" ||
+              editingEl.fontWeight === "semibold"
+                ? 700
+                : 400,
+            fontFamily: resolveFont(editingEl.fontFamily),
+            lineHeight: editingEl.lineHeight ?? 1.25,
+            letterSpacing: `${(editingEl.letterSpacing ?? 0) * effectiveScale}px`,
+            textAlign: editingEl.align ?? "left",
+            color: editingEl.color || "#ffffff",
+          }}
+          className="z-40 resize-none overflow-hidden rounded bg-black/25 px-1 outline-none ring-2 ring-[#0d99ff] backdrop-blur-[2px]"
+        />
+      ) : null}
 
       {/* Bottom-Left Canvas Hint (matching 2D Canvas) */}
       <div className="pointer-events-none absolute bottom-4 left-4 hidden max-w-xs truncate rounded-lg border border-border bg-popover/85 px-2.5 py-1 text-[10px] text-muted-foreground backdrop-blur-md xl:block">

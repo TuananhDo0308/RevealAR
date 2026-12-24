@@ -572,6 +572,10 @@
           "name": "Thẻ kính",
           "description": "Khung nền trong suốt đa năng, nội dung hoàn toàn tùy chọn."
         },
+        "shape": {
+          "name": "Khối hình 3D",
+          "description": "Hình tròn, đa giác, ngôi sao hoặc viên thuốc nổi 3D tùy chỉnh tự do."
+        },
         "divider": {
           "name": "Đường kẻ",
           "description": "Thanh phân cách thanh mảnh tạo bố cục gọn gàng."

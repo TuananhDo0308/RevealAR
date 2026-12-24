@@ -18,6 +18,7 @@ export type SpatialBlockType =
   | "text"
   | "button"
   | "card"
+  | "shape"
   | "divider"
   | "image"
   | "video"
@@ -58,6 +59,12 @@ export interface SpatialBlockStyle {
   borderRadius?: number;
   /** Optional individual 4-corner radii: [topLeft, topRight, bottomRight, bottomLeft] */
   borderRadii?: [number, number, number, number];
+  /** Dynamic geometric shape kind for shape & card blocks */
+  shapeKind?: TargetShapeKind;
+  /** Sides (polygon 3-12) or points (star 3-16) */
+  shapeSides?: number;
+  /** Inner radius ratio (0.2-0.85) for star shapes */
+  shapeInnerRatio?: number;
   /** Figma Clip content: clip child layers inside container bounds */
   clipContent?: boolean;
   opacity?: number;

@@ -21,6 +21,7 @@ import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { BlockContentForm } from "./inspector/block-content-form";
 import { CampaignInspector } from "./inspector/campaign-inspector";
+import { DynamicShapeSection } from "./inspector/dynamic-shape-section";
 import {
   AlignmentToolbar,
   FigmaPositionLayout,
@@ -124,6 +125,7 @@ export function InspectorPanel({
     singleBlock &&
       singleBlock.type !== "group" &&
       singleBlock.type !== "divider" &&
+      singleBlock.type !== "shape" &&
       !(
         singleBlock.type === "card" &&
         !singleBlock.content.title?.trim() &&
@@ -389,6 +391,25 @@ export function InspectorPanel({
               onDistribute={onDistributeSelected}
               onFlip={onFlipSelected}
             />
+
+            {/* Shared Dynamic Shape Section for Shape & Card blocks */}
+            {singleBlock.type === "shape" || singleBlock.type === "card" ? (
+              <>
+                <Separator className="bg-border" />
+                <DynamicShapeSection
+                  shapeKind={singleBlock.style.shapeKind ?? "rect"}
+                  shapeSides={singleBlock.style.shapeSides}
+                  shapeInnerRatio={singleBlock.style.shapeInnerRatio}
+                  onChange={(patch, commit) =>
+                    onUpdateBlock(
+                      singleBlock.id,
+                      { style: { ...singleBlock.style, ...patch } },
+                      commit,
+                    )
+                  }
+                />
+              </>
+            ) : null}
 
             {/* Content (for blocks with text/media/CTA) */}
             {showContentSection ? (

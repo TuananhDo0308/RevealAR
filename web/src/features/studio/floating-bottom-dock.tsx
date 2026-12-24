@@ -10,6 +10,7 @@ import {
   Group,
   Hand,
   Hash,
+  Hexagon,
   Image as ImageIcon,
   Minus,
   MousePointer2,
@@ -169,6 +170,7 @@ export function FloatingBottomDock({
     label: string;
   }[] = [
     { type: "card", icon: Hash, label: t("blocks.types.card.name") },
+    { type: "shape", icon: Hexagon, label: t("blocks.types.shape.name") },
     { type: "text", icon: Type, label: t("blocks.types.text.name") },
     {
       type: "button",
