@@ -15,10 +15,8 @@ import {
 } from "react-konva";
 import {
   Check,
-  ChevronDown,
   Download,
   Image as ImageIcon,
-  LayoutTemplate,
   Loader2,
   Minus,
   QrCode,
@@ -32,7 +30,6 @@ import QRCode from "qrcode";
 import {
   createTargetElement,
   TARGET_ASPECT_PRESETS,
-  TARGET_DESIGN_STARTERS,
 } from "@/constants/target-designer";
 import type {
   CampaignFontFamily,
@@ -43,18 +40,13 @@ import type {
   TargetPatternStyle,
 } from "@/types";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useKonvaImage } from "../canvas/konva-block-node";
 import {
   analyzeCanvasTrackability,
   type ARTrackabilityScore,
 } from "./ar-score";
+import { TargetTemplatesDialog } from "./target-templates-dialog";
 
 function resolveFont(family?: CampaignFontFamily): string {
   switch (family) {
@@ -425,7 +417,6 @@ export function TargetDesignerCanvas({
   onApplyRenderedTarget,
 }: TargetDesignerCanvasProps) {
   const t = useTranslations("studio.targetDesigner");
-  const tRoot = useTranslations();
 
   const stageRef = useRef<Konva.Stage | null>(null);
   const transformerRef = useRef<Konva.Transformer | null>(null);
@@ -633,39 +624,14 @@ export function TargetDesignerCanvas({
 
         <span className="h-4 w-px bg-border" />
 
-        {/* Starter Target Templates Dropdown */}
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <button
-                type="button"
-                className="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-[11px] font-medium text-foreground transition-colors hover:bg-accent"
-              />
-            }
-          >
-            <LayoutTemplate className="size-3.5 text-muted-foreground" />
-            <span>{t("starterButton")}</span>
-            <ChevronDown className="size-3 text-muted-foreground" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
-            {TARGET_DESIGN_STARTERS.map((st) => (
-              <DropdownMenuItem
-                key={st.id}
-                onClick={() => {
-                  onChangeDesign(st.create(campaignTitle));
-                  onSelectElement(null);
-                }}
-                className="gap-2 text-xs"
-              >
-                <span
-                  className="size-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: st.accentColor }}
-                />
-                <span>{tRoot(st.nameKey)}</span>
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* Visual Target Templates Gallery Dialog */}
+        <TargetTemplatesDialog
+          campaignTitle={campaignTitle}
+          onSelectStarter={(st) => {
+            onChangeDesign(st.create(campaignTitle));
+            onSelectElement(null);
+          }}
+        />
 
         {/* Aspect Ratio Selector */}
         <div className="inline-flex items-center rounded-md bg-muted/70 p-0.5">

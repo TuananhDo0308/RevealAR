@@ -156,6 +156,12 @@ export type TargetAspectPresetId =
   | "square-1-1"
   | "menu-a5";
 
+export type TargetTemplateCategory =
+  | "brand"
+  | "event"
+  | "commerce"
+  | "exhibition";
+
 export type TargetPatternStyle =
   | "none"
   | "geometric"

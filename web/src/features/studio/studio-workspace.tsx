@@ -29,6 +29,10 @@ import { LayersTab } from "./sidebar/layers-tab";
 import { LeftIconRail } from "./sidebar/left-icon-rail";
 import { LeftProjectHeader } from "./sidebar/left-project-header";
 import { TemplatesTab } from "./sidebar/templates-tab";
+import {
+  TargetLayersSidebar,
+  TargetTemplatesSidebar,
+} from "./target-designer/target-templates-sidebar";
 import { UnsavedChangesDialog } from "./unsaved-changes-dialog";
 
 const TargetDesignerCanvas = dynamic(
@@ -149,6 +153,8 @@ export function StudioWorkspace({
       setViewMode(nextMode);
       if (nextMode === "target") {
         state.selectBlock(null);
+        setLeftTab("templates");
+        setShowLeftPanel(true);
       } else {
         setSelectedTargetElementId(null);
       }
@@ -344,7 +350,25 @@ export function StudioWorkspace({
           />
 
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {leftTab === "layers" ? (
+            {viewMode === "target" ? (
+              leftTab === "layers" ? (
+                <TargetLayersSidebar
+                  design={activeTargetDesign}
+                  selectedElementId={selectedTargetElementId}
+                  onSelectElement={setSelectedTargetElementId}
+                  onDuplicateElement={handleDuplicateTargetElement}
+                  onDeleteElement={handleDeleteTargetElement}
+                />
+              ) : (
+                <TargetTemplatesSidebar
+                  campaignTitle={state.campaign.title}
+                  onSelectStarter={(st) => {
+                    handleChangeTargetDesign(st.create(state.campaign.title));
+                    setSelectedTargetElementId(null);
+                  }}
+                />
+              )
+            ) : leftTab === "layers" ? (
               <LayersTab
                 targets={state.targets}
                 activeTarget={state.activeTarget}
